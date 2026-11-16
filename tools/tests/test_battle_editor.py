@@ -47,10 +47,33 @@ class ResourceFreeTests(unittest.TestCase):
             output = Path(directory) / 'scene.json'
             output.write_bytes(b'existing output')
             result = self.invoke('create', '--preset', 'trial-basic', '--output', output)
-            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.returncode, 2)
             self.assertFalse(json.loads(result.stderr)['Ok'])
             self.assertIn('--resources', json.loads(result.stderr)['Message'])
             self.assertEqual(output.read_bytes(), b'existing output')
+
+    def test_invalid_command_lines_exit_2(self):
+        example = REPO / 'examples/battles/trial.json'
+        for args in ((), ('bogus',), ('inspect',), ('inspect', '--input'), ('inspect', '--input', example, '--input', example),
+                     ('inspect', '--input', example, '--seed', '1'), ('catalog', '--resources', 'r', '--master-version', '202601010000',
+                                                                      '--kind', 'units', '--limit', 'many')):
+            with self.subTest(args=args):
+                result = self.invoke(*args)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertEqual(result.stdout, '')
+                if args:
+                    self.assertEqual(json.loads(result.stderr)['Error'], 'UsageException')
+
+    def test_help_after_a_command(self):
+        result = self.invoke('create', '--help')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('--preset', result.stdout)
+
+    def test_missing_masterdata_names_its_path(self):
+        with tempfile.TemporaryDirectory(prefix='openpcr-editor-public-') as directory:
+            result = self.invoke('catalog', '--resources', directory, '--master-version', '202601010000', '--kind', 'units')
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(str(Path(directory) / 'masterdata' / '202601010000_unhashed.db'), json.loads(result.stderr)['Message'])
 
     def test_inspect_rejects_invalid_input(self):
         with tempfile.TemporaryDirectory(prefix='openpcr-editor-public-') as directory:
@@ -98,9 +121,10 @@ class BattleEditorTests(unittest.TestCase):
     @classmethod
     def invoke(cls, *args, ok=True):
         process = subprocess.run(['dotnet', str(EDITOR), *map(str, args)], capture_output=True, text=True, cwd=REPO)
-        if process.returncode != (0 if ok else 1):
-            raise AssertionError(f'{args}\nexit={process.returncode}\n{process.stdout}\n{process.stderr}')
         result = json.loads(process.stdout if ok else process.stderr)
+        # Exit 2 belongs to command lines the editor cannot act on, exit 1 to requests and edits it rejects.
+        if process.returncode != (0 if ok else 2 if result['Error'] == 'UsageException' else 1):
+            raise AssertionError(f'{args}\nexit={process.returncode}\n{process.stdout}\n{process.stderr}')
         if result['Ok'] != ok:
             raise AssertionError(result)
         return result['Result'] if ok else result

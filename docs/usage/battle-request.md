@@ -169,7 +169,7 @@
 
 | 方式 | 用法 |
 | --- | --- |
-| CLI | `OpenPCR.Runner run --resources <根> --request <请求> --max-engine-frames <N> [--csv-dir <目录>] [--clock <时钟>]`：stdout 为结果 JSON，stderr 为进度；`--csv-dir` 为每场写 `battle-<序号>.csv`。完成返回 0，输入或运行错误返回 1，帧预算耗尽返回 3 |
+| CLI | `OpenPCR.Runner run --resources <根> --request <请求> --max-engine-frames <N> [--csv-dir <目录>] [--clock <时钟>]`：stdout 为结果 JSON，stderr 为进度；`--csv-dir` 为每场写 `battle-<序号>.csv`。完成返回 0，输入或运行错误返回 1，命令行无效返回 2，帧预算耗尽返回 3 |
 | Worker | `prepare`／`create`，见 [Worker 协议](worker.md) |
 | C# | `BattleRequest.Read(path)` → `BattleRunner.Run(request, options)`；逐场控制用 `BattleSequence.Start(request, options)`；单场也可 `BattlePreparer.Prepare` 后 `BattleSession.Create(inputs, options, execution)` |
 

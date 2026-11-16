@@ -4,9 +4,12 @@ using System.Linq;
 using System.Text.Json;
 using OpenPCR.BattleEditor;
 
-if (args.Length == 0 || args is ["--help"] or ["help"])
+Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+// Names and messages are written as they are; \uXXXX escapes are kept for control characters only.
+var json = new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+if (args.Length == 0 || args[0] == "help" || args.Contains("--help"))
 {
-	Console.WriteLine("""
+	(args.Length == 0 ? Console.Error : Console.Out).WriteLine("""
 OpenPCR.BattleEditor — create/edit openpcr-battle/v2 requests (no in-battle operations).
   catalog   --resources ROOT --master-version VERSION --kind units|enemies|backgrounds|clan-maps|equipment|stories|labyrinth-enemies|labyrinth-quests|labyrinth-relics
             [--query TEXT] [--id ID] [--limit 30]
@@ -43,9 +46,9 @@ Presets start at level/team-level 100, rarity 3, rank 1, skills at unit level,
 no equipment/stories/team enhancement/support, seed 12345. labyrinth-basic is category 59 with
 the created units as owned USER sources and no relics, reinforcement nodes or AlphaRupee.
 Other context/settings come from the named example preset. Use inspect to review them.
-stdout: JSON results; stderr: JSON errors. Exit 0 = success, 1 = rejected/error.
+stdout: JSON results; stderr: JSON errors. Exit 0 = success, 1 = rejected/error, 2 = the command line is not valid.
 """);
-	return 0;
+	return args.Length == 0 ? 2 : 0;
 }
 
 try
@@ -55,16 +58,17 @@ try
 	if (command is "catalog" or "unit-info")
 	{
 		string resources = options.Require("resources"), version = options.Require("master-version");
-		using var catalog = new Catalog(resources, version);
 		if (command == "catalog")
 		{
 			string kind = options.Require("kind"); string? query = options.Take("query");
 			int? id = options.Integer("id"); int limit = options.Integer("limit") ?? 30; options.Complete();
+			using var catalog = new Catalog(resources, version);
 			result = new { MasterVersion = version, Kind = kind, Items = catalog.Search(kind, query, id, limit) };
 		}
 		else
 		{
-			int id = options.Integer("id") ?? throw new ArgumentException("Required: --id"); options.Complete();
+			int id = options.Integer("id") ?? throw new UsageException("Required: --id"); options.Complete();
+			using var catalog = new Catalog(resources, version);
 			result = catalog.DescribeUnit(id);
 		}
 	}
@@ -81,7 +85,7 @@ try
 	else if (command is "create" or "scene" or "party" or "unit-add" or "unit-edit" or "unit-remove" or "stories" or "set" or "labyrinth")
 	{
 		string resources = options.Require("resources"); string? output = options.Take("output"); bool dryRun = options.Boolean("dry-run") ?? false;
-		if (output is null && !dryRun) throw new ArgumentException("Required: --output FILE or --dry-run true.");
+		if (output is null && !dryRun) throw new UsageException("Required: --output FILE or --dry-run true.");
 		SceneDocument document;
 		if (command == "create")
 		{
@@ -112,7 +116,7 @@ try
 				using (var catalog = new Catalog(resources, document.Version)) document.EditUnit(catalog, options, command == "unit-add");
 				break;
 			case "unit-remove":
-				int id = int.Parse(options.Require("id"), System.Globalization.CultureInfo.InvariantCulture);
+				int id = options.Integer("id") ?? throw new UsageException("Required: --id");
 				if (!document.RemoveUnit(id)) throw new ArgumentException("Unit is not owned: " + id);
 				break;
 			case "stories": document.Stories(options.Require("ids")); break;
@@ -123,12 +127,12 @@ try
 		}
 		options.Complete(); result = document.Save(resources, dryRun ? null : output);
 	}
-	else throw new ArgumentException("Unknown command: " + command + ". Use --help.");
-	Console.WriteLine(JsonSerializer.Serialize(new { Ok = true, Result = result }, new JsonSerializerOptions { WriteIndented = true }));
+	else throw new UsageException("Unknown command: " + command + ". Use --help.");
+	Console.WriteLine(JsonSerializer.Serialize(new { Ok = true, Result = result }, new JsonSerializerOptions(json) { WriteIndented = true }));
 	return 0;
 }
 catch (Exception exception)
 {
-	Console.Error.WriteLine(JsonSerializer.Serialize(new { Ok = false, Error = exception.GetType().Name, Message = exception.Message }));
-	return 1;
+	Console.Error.WriteLine(JsonSerializer.Serialize(new { Ok = false, Error = exception.GetType().Name, Message = exception.Message }, json));
+	return exception is UsageException ? 2 : 1;
 }

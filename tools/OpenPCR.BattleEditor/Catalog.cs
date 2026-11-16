@@ -14,10 +14,7 @@ internal sealed class Catalog : IDisposable
 	internal Catalog(string resources, string version)
 	{
 		if (version.Length != 12 || version.Any(c => c is < '0' or > '9')) throw new ArgumentException("Master version must have twelve digits.");
-		string path = Path.GetFullPath(Path.Combine(resources, "masterdata", version + "_unhashed.db"));
-		if (!File.Exists(path)) throw new FileNotFoundException("Masterdata deployment is missing.", path);
-		database = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
-		try { database.Open(); } catch { database.Dispose(); throw; }
+		database = OpenPCR.Host.ResourceDatabases.OpenMaster(Path.GetFullPath(Path.Combine(resources, "masterdata", version + "_unhashed.db")));
 	}
 	internal List<Dictionary<string, object>> Query(string sql, params (string Name, object Value)[] parameters)
 	{

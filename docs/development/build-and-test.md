@@ -29,10 +29,11 @@ dotnet run --no-build -c Release --project tests/OpenPCR.PrefabExtractor.Tests
 dotnet run --no-build -c Release --project tests/OpenPCR.Bindings.Tests
 python tools/tests/test_battle_editor.py -v
 python tools/tests/test_labyrinth_editor.py -v
+python tools/tests/test_runner_cli.py -v
 dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --check docs/reference/schemas
 ```
 
-两个 Python 编辑器测试只运行无资源用例，跳过资源集成部分；`schema --check` 确认 `docs/reference/schemas/` 与代码生成的 schema 一致，改动请求或时钟的记录类型后用 `schema --write docs/reference/schemas` 重新生成。其它项目使用合成数据或数值测试样本。编辑器的资源集成参数见 [编辑器说明](../tools/battle-editor.md)。
+两个 Python 编辑器测试只运行无资源用例，跳过资源集成部分；`test_runner_cli.py` 检查 Runner 的帮助、退出码和错误输出；`schema --check` 确认 `docs/reference/schemas/` 与代码生成的 schema 一致，改动请求或时钟的记录类型后用 `schema --write docs/reference/schemas` 重新生成。其它项目使用合成数据或数值测试样本。编辑器的资源集成参数见 [编辑器说明](../tools/battle-editor.md)。
 
 Host 默认包含活动发布、协程激活、动画分派、视频播放边界、结算输出及多目标演出的显式开关契约测试；`-- --list` 列出用例组，`-- --only <组名>[,<组名>...]` 只运行指定的组（`-- --activity` 等同于 `--only SceneActivity`）。一个断言失败后其余用例组照常运行，结束时汇总失败项并以退出码 1 返回。测试项目是控制台程序，应使用 `dotnet run`；`dotnet test` 不是这些断言的运行入口。
 

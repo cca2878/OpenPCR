@@ -31,8 +31,9 @@ class Cli:
             with (self.root / 'commands.jsonl').open('a') as trace:
                 trace.write(json.dumps({'args': list(map(str, args)), 'exit': process.returncode,
                                         'stdout': process.stdout, 'stderr': process.stderr}) + '\n')
-        self.assertEqual(process.returncode, 0 if ok else 1, process.stdout + process.stderr)
         value = json.loads(process.stdout if ok else process.stderr)
+        # Exit 2 belongs to command lines the editor cannot act on, exit 1 to requests and edits it rejects.
+        self.assertEqual(process.returncode, 0 if ok else 2 if value['Error'] == 'UsageException' else 1, process.stdout + process.stderr)
         self.assertEqual(value['Ok'], ok)
         return value['Result'] if ok else value
 

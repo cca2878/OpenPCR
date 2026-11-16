@@ -115,7 +115,7 @@ editor set --input /tmp/battle.json --resources /data/openpcr-resources --output
 
 ## 输出与验证边界
 
-除帮助文本外，成功命令向 stdout 输出 JSON `{ "Ok": true, "Result": ... }`；错误向 stderr 输出 `{ "Ok": false, "Error": ..., "Message": ... }`。退出码 0 为成功，1 为拒绝／错误。写入／预览结果包含摘要和 JSON Pointer `ChangedPaths`，`inspect` 只读当前输入。
+除帮助文本外，成功命令向 stdout 输出 JSON `{ "Ok": true, "Result": ... }`；错误向 stderr 输出 `{ "Ok": false, "Error": ..., "Message": ... }`。退出码 0 为成功，1 为拒绝／错误，2 为命令行无效（未知命令或选项、缺少必需选项、选项值不是所需的数字或布尔值）。写入／预览结果包含摘要和 JSON Pointer `ChangedPaths`，`inspect` 只读当前输入。
 
 写入前先运行 `BattleRequest` 的完整输入校验，再按玩法运行 `BattlePreparer.Prepare` 或 `LabyrinthBattlePreparer.Prepare`，核对场景所需的 masterdata 与资源。通过后才在目标目录写临时文件并原子替换，编辑支持输入输出同一路径。`--output` 明确指定替换目标；`--dry-run true` 进行相同校验与准备但不写文件。失败不替换现有文件。`validate` 的成功表示请求解析、上述资源检查与产品准备通过；它不运行战斗，不替代整场回归或客户端验证。
 
