@@ -11,8 +11,8 @@ REPO = Path(__file__).resolve().parents[2]
 EDITOR = REPO / 'tools/OpenPCR.BattleEditor/bin/Release/net10.0/OpenPCR.BattleEditor.dll'
 RUNNER = REPO / 'tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll'
 RESOURCES = None
-# Integration assertions below require this exact data set, including rank-38 equipment holes.
-SUPPORTED_VERSION = '202609081902'
+# Integration assertions below require this exact data set, including rank-39 equipment holes.
+SUPPORTED_VERSION = '202611101034'
 VERSION = SUPPORTED_VERSION
 
 
@@ -204,10 +204,10 @@ class BattleEditorTests(unittest.TestCase):
         self.edit('unit-remove', '--id', 100201)
         self.assertNotIn(100201, [item['id'] for item in self.read()['Player']['unit_list']])
 
-    def test_rank38_equipment_preserves_unreleased_slot_positions(self):
+    def test_rank39_equipment_preserves_unreleased_slot_positions(self):
         with sqlite3.connect(f'file:{RESOURCES}/masterdata/{VERSION}_unhashed.db?mode=ro', uri=True) as master:
             expected = master.execute('SELECT equip_slot_1,equip_slot_2,equip_slot_3,equip_slot_4,equip_slot_5,equip_slot_6 '
-                                      'FROM unit_promotion WHERE unit_id=100101 AND promotion_level=38').fetchone()
+                                      'FROM unit_promotion WHERE unit_id=100101 AND promotion_level=39').fetchone()
         self.assertEqual(expected[0], 999999)
         self.assertIn(999999, expected[1:])  # Also cover holes between real equipment, not just the first slot.
 
@@ -223,7 +223,7 @@ class BattleEditorTests(unittest.TestCase):
             return slots
 
         self.invoke('create', '--preset', 'trial-basic', '--resources', RESOURCES,
-                    '--master-version', VERSION, '--units', '100101', '--rank', 38,
+                    '--master-version', VERSION, '--units', '100101', '--rank', 39,
                     '--equipment', 'all', '--enhance', 5, '--output', self.input)
         check_slots()
         self.edit('unit-edit', '--id', 100101, '--enhance', 3)

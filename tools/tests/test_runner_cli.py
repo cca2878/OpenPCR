@@ -45,11 +45,11 @@ class RunnerCliTests(unittest.TestCase):
             unsupported.write_text(json.dumps({**json.loads(EXAMPLE.read_text()), 'Schema': 'openpcr-battle/v1'}))
             unrestored = root / 'unrestored'
             (unrestored / 'masterdata').mkdir(parents=True)
-            (unrestored / 'masterdata' / '202609081902_unhashed.db').write_text('x' * 4096)
+            (unrestored / 'masterdata' / '202611101034_unhashed.db').write_text('x' * 4096)
             cases = (
                 (('--resources', root, '--request', root / 'absent.json'), 'absent.json'),
                 (('--resources', root, '--request', unsupported), 'openpcr-battle/v1'),
-                (('--resources', root / 'absent', '--request', EXAMPLE), '202609081902_unhashed.db'),
+                (('--resources', root / 'absent', '--request', EXAMPLE), '202611101034_unhashed.db'),
                 (('--resources', unrestored, '--request', EXAMPLE), 'not a plain SQLite database'),
             )
             for args, expected in cases:

@@ -114,7 +114,7 @@ class ResourceTests(Cli, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         if RESOURCES is None:
-            raise unittest.SkipTest('Provide --resources with master 202611031924 and format-1 prefabs.')
+            raise unittest.SkipTest('Provide --resources with master 202611101034 and format-1 prefabs.')
 
     def edit(self, command, *args, ok=True):
         return self.invoke(command, '--input', self.source, '--resources', RESOURCES,
@@ -130,10 +130,10 @@ class ResourceTests(Cli, unittest.TestCase):
             self.assertEqual(result['Prepared']['Enemies'], 3)
         raw = self.read()
         for kind, identity in [('labyrinth-enemies', 770110101), ('labyrinth-quests', raw['Labyrinth']['quest_id'])]:
-            result = self.invoke('catalog', '--resources', RESOURCES, '--master-version', '202611031924',
+            result = self.invoke('catalog', '--resources', RESOURCES, '--master-version', '202611101034',
                                  '--kind', kind, '--id', identity)
             self.assertEqual(result['Items'][0]['Id'], identity)
-        relics = self.invoke('catalog', '--resources', RESOURCES, '--master-version', '202611031924',
+        relics = self.invoke('catalog', '--resources', RESOURCES, '--master-version', '202611101034',
                              '--kind', 'labyrinth-relics', '--limit', 1)['Items']
         self.assertEqual(len(relics), 1)
         self.assertIn('EffectGroupId', relics[0])
@@ -230,7 +230,7 @@ class ResourceTests(Cli, unittest.TestCase):
 
     def test_create_labyrinth_preset(self):
         output = self.root / 'created.json'
-        args = ['create', '--resources', RESOURCES, '--master-version', '202611031924', '--preset', 'labyrinth-basic',
+        args = ['create', '--resources', RESOURCES, '--master-version', '202611101034', '--preset', 'labyrinth-basic',
                 '--units', '100101,100201', '--quest-id', 770110101, '--difficulty', 2, '--output', output]
         for missing in ('--quest-id', '--difficulty'):
             partial = list(args)
