@@ -96,6 +96,14 @@ internal sealed class PrefabInputs
 		}
 		return carriers;
 	}
+	public bool HasTree(int prefabId)
+	{
+		if (trees.ContainsKey(prefabId)) return true;
+		using var command = database.CreateCommand();
+		command.CommandText = "SELECT 1 FROM prefab_tree WHERE prefab_id=$id";
+		command.Parameters.AddWithValue("$id", prefabId);
+		return command.ExecuteScalar() != null;
+	}
 	public UnitPrefab ReadTree(int prefabId)
 	{
 		if (!trees.TryGetValue(prefabId, out var bytes))

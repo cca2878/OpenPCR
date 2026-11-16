@@ -14,7 +14,7 @@ internal static class SkillEffectResourceIdentityTests
 		try
 		{
 			using (var master = Open(Path.Combine(root, "masterdata", version + "_unhashed.db")))
-			using (var command = master.CreateCommand()) { command.CommandText = "CREATE TABLE synthetic_marker(id INTEGER);"; command.ExecuteNonQuery(); }
+			using (var command = master.CreateCommand()) { command.CommandText = "CREATE TABLE unit_data(unit_id INTEGER); CREATE TABLE skill_data(skill_id INTEGER); CREATE TABLE enemy_parameter(enemy_id INTEGER)"; command.ExecuteNonQuery(); }
 			using (var prefab = Open(Path.Combine(root, "prefab", "unit_prefab_native.sqlite3")))
 			{
 				using var command = prefab.CreateCommand();

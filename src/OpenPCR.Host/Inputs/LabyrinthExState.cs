@@ -29,7 +29,7 @@ public sealed record LabyrinthExState(
 	public static LabyrinthExState Initial(string resources, string masterVersion, int questId)
 	{
 		ArgumentNullException.ThrowIfNull(resources); ArgumentNullException.ThrowIfNull(masterVersion);
-		using var connection = ResourceDatabases.Open(Path.Combine(Path.GetFullPath(resources), "masterdata", masterVersion + "_unhashed.db"));
+		using var connection = ResourceDatabases.OpenMaster(Path.Combine(Path.GetFullPath(resources), "masterdata", masterVersion + "_unhashed.db"));
 		return Initial(new GrowthMasterData(connection), questId);
 	}
 	internal static LabyrinthExState Initial(GrowthMasterData master, int questId)

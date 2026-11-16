@@ -34,6 +34,7 @@ var suites = new (string Name, Action Run)[]
 	("LabyrinthRequest", () => LabyrinthRequestTests.Run(Check)),
 	("PlayerWire", () => PlayerWireTests.Run(Check)),
 	("CheckpointLayout", () => CheckpointLayoutTests.Run(Check)),
+	("ResourceDeployment", () => ResourceDeploymentTests.Run(Check)),
 };
 
 string[] selected;

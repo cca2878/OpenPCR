@@ -70,6 +70,7 @@ public static class LabyrinthBattlePreparer
 			var products = new PreparedBattleProducts(request.MasterVersion, owned, null, stage.EnemyIds.Select(calculator.CalculateLabyrinthEnemy), limited,
 				new(calculator.CalculateTeam(), calculator.CalculateTeam(true)), calculator.PrepareAccountGrowth(),
 				calculator.PrepareLabyrinthParameters(stage.Category, context.QuestId, context.Difficulty));
+			database.RequireUnitPrefabs(products);
 			var labyrinth = new PreparedLabyrinthContext(context.QuestId, 0, 0, mode.Runtime, units.Values, mode.Reinforcement, mode.RelicPassive, ex, account.Values);
 			return new(new(definition, products, labyrinth), BattlePlanner.Execution(battle), isEx ? state : null);
 		}

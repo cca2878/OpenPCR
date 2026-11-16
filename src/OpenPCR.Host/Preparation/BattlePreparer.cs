@@ -48,6 +48,7 @@ public static class BattlePreparer
 		var account = calculator.PrepareAccountGrowth();
 		var team = new OpenPCR.BattleInputs.PreparedTeamGrowth(calculator.CalculateTeam(), calculator.CalculateTeam(true));
 		var products = new PreparedBattleProducts(definition.MasterVersion, owned, support, enemies, limited, team, account, parameters);
+		resources.RequireUnitPrefabs(products);
 		return new(definition, products);
 	}
 }

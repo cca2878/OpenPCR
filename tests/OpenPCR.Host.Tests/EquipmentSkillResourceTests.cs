@@ -17,7 +17,7 @@ internal static class EquipmentSkillResourceTests
 		try
 		{
 			using (var master = Open(Path.Combine(root, "masterdata", version + "_unhashed.db")))
-			using (var command = master.CreateCommand()) { command.CommandText = "CREATE TABLE marker(id INTEGER)"; command.ExecuteNonQuery(); }
+			using (var command = master.CreateCommand()) { command.CommandText = "CREATE TABLE unit_data(unit_id INTEGER); CREATE TABLE skill_data(skill_id INTEGER); CREATE TABLE enemy_parameter(enemy_id INTEGER)"; command.ExecuteNonQuery(); }
 			using var prefab = Open(Path.Combine(root, "prefab", "unit_prefab_native.sqlite3"));
 			void Execute(string sql) { using var command = prefab.CreateCommand(); command.CommandText = sql; command.ExecuteNonQuery(); }
 			Execute("CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT); INSERT INTO prefab_meta VALUES('schema_version','11'),('unity_version','6000.0.58f2'); CREATE TABLE equipment_skill(skill_id INTEGER PRIMARY KEY,bundle TEXT,asset_path TEXT,data TEXT)");

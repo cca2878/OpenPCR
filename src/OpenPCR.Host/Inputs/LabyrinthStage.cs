@@ -20,7 +20,7 @@ internal sealed record LabyrinthStage(int Category, int[] EnemyIds, float TimeLi
 		ArgumentNullException.ThrowIfNull(resources); ArgumentNullException.ThrowIfNull(masterVersion);
 		if (masterVersion.Length != 12 || !masterVersion.All(char.IsAsciiDigit))
 			throw new ArgumentException("Specify the twelve-digit masterdata deployment version.", nameof(masterVersion));
-		using var connection = ResourceDatabases.Open(Path.Combine(Path.GetFullPath(resources), "masterdata", masterVersion + "_unhashed.db"));
+		using var connection = ResourceDatabases.OpenMaster(Path.Combine(Path.GetFullPath(resources), "masterdata", masterVersion + "_unhashed.db"));
 		return Read(new GrowthMasterData(connection), questId, difficulty);
 	}
 
