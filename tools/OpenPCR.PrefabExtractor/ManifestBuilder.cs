@@ -55,7 +55,7 @@ internal static class ManifestBuilder
 				}
 				Insert(rootKey, null, null, "every", 0, null, "manifest");
 				using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-				fetch ??= client.GetStringAsync;
+				fetch ??= url => Network.Retry(() => client.GetStringAsync(url));
 				var stack = new Stack<(string Url, bool Exit)>(); stack.Push((rootKey, false)); var active = new HashSet<string>(StringComparer.Ordinal); int fetched = 0;
 				while (stack.Count != 0)
 				{

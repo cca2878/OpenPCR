@@ -1,65 +1,179 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
 
 namespace OpenPCR.PrefabExtractor;
 
 internal static class Program
 {
+	public const string Usage = """
+		OpenPCR.PrefabExtractor - builds and updates the prefab database of a resource deployment.
+
+		  sync    --resources ROOT --version VERSION [--server HTTPS_URL] [--cache DIR] [--jobs N] [--rebuild]
+		          Bring ROOT/prefab/unit_prefab_native.sqlite3 to the resource version: create it when it
+		          is absent, otherwise re-extract what changed since it was written and remove what the
+		          version no longer has. --rebuild starts from an empty database.
+		  status  --resources ROOT
+		          Show what the database holds and whether this build can use it. Exit 0 = usable.
+
+		--server is the address of the resource server. Nothing is downloaded without it and no server
+		is preset. The manifest of VERSION and the bundles a run reads are kept under --cache (default
+		ROOT/cache) and checked against the manifest's size and MD5, so a sync without --server works
+		when the cache already holds them. The cache may be deleted after a sync; the next one fetches
+		only what changed. A failed run leaves the existing database untouched.
+		Exit codes: 0 = done, 1 = failed, 2 = the command line is not valid.
+
+		Maintenance:
+		  sync    ... [--manifest FILE] [--bundles DIR] [--source SOURCE ...]
+		          --manifest names an existing manifest database instead of --version, --bundles a bundle
+		          directory instead of CACHE/bundles; --source limits the sync to the named sources.
+		  extract --resources ROOT (--version VERSION | --manifest FILE) --source SOURCE ... [--keys KEY ...]
+		          [--server HTTPS_URL] [--cache DIR] [--bundles DIR] [--jobs N]
+		          Extract the named sources again, or the given keys of one source, whether or not
+		          their bundles changed.
+		  compare REFERENCE CANDIDATE
+		          Compare two prefab databases by content. Exit 0 = identical.
+		  sources
+		          List the sources and the tables each one writes.
+		""";
+
 	public static async Task<int> Main(string[] args)
 	{
-		string? temporary = null;
 		try
 		{
-			var options = Options.Parse(args);
-			if (options.Help) { Console.WriteLine(Options.Usage); return 0; }
-			if (options.List) { foreach (var (source, tables) in Table.Sources) Console.WriteLine(source + ": " + string.Join(", ", tables.Select(t => t.Name))); return 0; }
-			if (options.BuildManifest != null) { await ManifestBuilder.Build(options.BuildManifest, options.Output!, options.ResourceRoot!); return 0; }
-			if (options.Compare != null) return DatabaseComparison.Compare(options.Output!, options.Compare);
-			var resources = new Resources(options.Manifest!, options.Bundles!, options.Download, options.ResourceRoot);
-			string output = Path.GetFullPath(options.Output!); Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-			if (Path.GetFullPath(options.Manifest!) == output) throw new ArgumentException("Output cannot overwrite the manifest");
-			temporary = output + "." + Guid.NewGuid().ToString("N") + ".part";
-			if (options.Update && !File.Exists(output)) throw new ArgumentException("--update requires an existing output database");
-			if (File.Exists(output) && (!options.All || options.Merge))
+			if (args.Length == 0) { Console.Error.WriteLine(Usage); return 2; }
+			if (args.Any(a => a is "--help" or "-h") || args[0] == "help") { Console.WriteLine(Usage); return 0; }
+			switch (args[0])
 			{
-				using var original = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = output, Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
-				using var staging = new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
+				case "sync" or "extract": return await Deploy(Request.Parse(args));
+				case "status":
+					var status = new Arguments(args.Skip(1), ["--resources"], [], [], 0);
+					return Status(status.Required("--resources"));
+				case "compare":
+					var compare = new Arguments(args.Skip(1), [], [], [], 2);
+					return DatabaseComparison.Compare(compare.Positional[1], compare.Positional[0]);
+				case "sources":
+					_ = new Arguments(args.Skip(1), [], [], [], 0);
+					foreach (var (source, tables) in Table.Sources) Console.WriteLine(source + ": " + string.Join(", ", tables.Select(t => t.Name)));
+					return 0;
+				default: throw new UsageException("Unknown command: " + args[0]);
+			}
+		}
+		catch (UsageException ex) { Console.Error.WriteLine(ex.Message + "\nRun OpenPCR.PrefabExtractor --help for the commands and their options."); return 2; }
+		catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+	}
+
+	/// <summary>The prefab database of a resource root, at the path the host opens.</summary>
+	internal static string DatabasePath(string root) => Path.Combine(Path.GetFullPath(root), "prefab", "unit_prefab_native.sqlite3");
+
+	private static async Task<int> Deploy(Request request)
+	{
+		string output = DatabasePath(request.Root), cache = Path.GetFullPath(request.Cache ?? Path.Combine(request.Root, "cache"));
+		string manifest = request.Manifest ?? Path.Combine(cache, "manifest_" + request.Version + ".db");
+		if (!File.Exists(manifest))
+		{
+			if (request.Manifest != null) throw new FileNotFoundException("Manifest not found: " + manifest);
+			if (request.Server == null) throw new FileNotFoundException("No manifest of version " + request.Version + " in " + cache + ". Pass --server to download it.");
+			try { await ManifestBuilder.Build(request.Version!, manifest, request.Server); }
+			catch (System.Net.Http.HttpRequestException ex)
+			{
+				throw new IOException(ex.StatusCode == System.Net.HttpStatusCode.NotFound
+					? "The server has no manifest of resource version " + request.Version + " (HTTP 404). Check --version and --server."
+					: "Cannot download the manifest of resource version " + request.Version + ": " + ex.Message, ex);
+			}
+			catch (TaskCanceledException ex) { throw new IOException("Cannot download the manifest of resource version " + request.Version + ": the server did not answer in time.", ex); }
+		}
+		var resources = new Resources(manifest, request.Bundles ?? Path.Combine(cache, "bundles"), request.Server);
+		bool sync = request.Command == "sync", complete = sync && request.Sources.Count == 0;
+		if (complete && resources.Version == null) throw new InvalidDataException("The manifest does not record its resource version: " + manifest);
+		bool existing = !request.Rebuild && File.Exists(output) && new FileInfo(output).Length != 0;
+		Console.WriteLine((existing ? "Updating " : "Creating ") + output + (resources.Version == null ? "" : " from resource version " + resources.Version));
+		Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+		string temporary = output + "." + Guid.NewGuid().ToString("N") + ".part";
+		try
+		{
+			if (existing)
+			{
+				using var original = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = output, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+				using var staging = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
 				original.Open(); staging.Open(); original.BackupDatabase(staging);
 			}
+			int extracted = 0, removed = 0; bool changed;
 			using (var database = new Database(temporary))
 			{
-				foreach (string source in Sources.Names.Where(n => options.All || options.Update && options.Sources.Count == 0 || options.Sources.Contains(n)))
+				foreach (string source in Sources.Names.Where(name => complete || request.Sources.Contains(name)))
 				{
-					var keys = (options.Keys.Count != 0 ? options.Keys : Sources.Keys(source, resources, database).ToList());
-					if (keys.Count == 0 && !options.Update) throw new InvalidDataException(source + ": no keys selected");
+					var keys = request.Keys.Count != 0 ? request.Keys : Sources.Keys(source, resources, database).ToList();
 					if (keys.Distinct(StringComparer.Ordinal).Count() != keys.Count) throw new ArgumentException(source + ": duplicate keys");
-					if (options.Merge)
+					if (!sync)
 					{
-						var table = Table.Sources[source][0];
-						if (table.Scope.Length == 0) throw new ArgumentException("--merge unsupported for " + source);
-						var have = database.Keys(table.Name, table.Scope[0]).ToHashSet(StringComparer.Ordinal); keys = keys.Where(k => !have.Contains(k)).ToList();
+						if (keys.Count == 0) throw new InvalidDataException(source + ": the manifest has no keys for this source");
+						Console.WriteLine(source + ": " + keys.Count + " keys");
 					}
-					if (options.Update)
+					else
 					{
 						var plan = Update.For(source, keys, database.SourceBundles(source), resources);
 						foreach (string key in plan.Removed) database.Write(source, key, new Rows(source));
-						Console.WriteLine(source + ": " + plan.Changed.Count + " changed, " + plan.Removed.Count + " removed, " + (keys.Count - plan.Changed.Count) + " unchanged");
-						keys = plan.Changed;
-						if (keys.Count == 0) continue;
+						Console.WriteLine(source + ": " + plan.Changed.Count + " to extract, " + plan.Removed.Count + " removed, " + (keys.Count - plan.Changed.Count) + " unchanged");
+						removed += plan.Removed.Count; keys = plan.Changed;
 					}
-					else Console.WriteLine(source + ": " + keys.Count + " keys");
-					await Extract(source, keys, resources, database, options.Jobs);
+					if (keys.Count == 0) continue;
+					await Extract(source, keys, resources, database, request.Jobs); extracted += keys.Count;
 				}
-				if (options.All) database.RequireNonempty();
-				database.Commit();
+				if (complete) database.RequireComplete();
+				// A complete sync records its version; any other run keeps the record only while it still describes the content.
+				string? recorded = database.Meta(Database.ResourceVersion), version = complete || recorded == resources.Version ? resources.Version : null;
+				if (recorded != version) database.SetMeta(Database.ResourceVersion, version);
+				changed = !existing || database.Upgraded || extracted != 0 || removed != 0 || recorded != version;
+				if (changed) database.Commit();
 			}
-			File.Move(temporary, output, true); temporary = null; Console.WriteLine("Saved " + output); return 0;
+			string summary = extracted + " scopes extracted, " + removed + " removed, " + resources.Downloads + " bundles downloaded";
+			if (!changed) { Console.WriteLine("Already up to date: " + output); return 0; }
+			File.Move(temporary, output, true);
+			Console.WriteLine("Saved " + output + ": " + summary);
+			return 0;
 		}
-		catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
-		finally { if (temporary != null && File.Exists(temporary)) File.Delete(temporary); }
+		finally { if (File.Exists(temporary)) File.Delete(temporary); }
+	}
+
+	private static int Status(string root)
+	{
+		string path = DatabasePath(root);
+		if (!File.Exists(path) || new FileInfo(path).Length == 0) { Console.Error.WriteLine("No prefab database at " + path + ". Create it with sync."); return 1; }
+		using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+		connection.Open();
+		List<(string, long)> Query(string sql)
+		{
+			using var command = connection.CreateCommand(); command.CommandText = sql; using var reader = command.ExecuteReader();
+			var rows = new List<(string, long)>(); while (reader.Read()) rows.Add((reader.GetString(0), reader.FieldCount > 1 ? reader.GetInt64(1) : 0));
+			return rows;
+		}
+		bool Has(string table) => Query("SELECT name FROM sqlite_master WHERE type='table' AND name='" + table + "'").Count != 0;
+		if (!Has("prefab_meta")) { Console.Error.WriteLine("Not a prefab database: " + path); return 1; }
+		var meta = new Dictionary<string, string>(StringComparer.Ordinal);
+		using (var command = connection.CreateCommand())
+		{
+			command.CommandText = "SELECT key,value FROM prefab_meta"; using var reader = command.ExecuteReader();
+			while (reader.Read()) meta[reader.GetString(0)] = reader.GetString(1);
+		}
+		string schema = meta.GetValueOrDefault("schema_version", "missing"), unity = meta.GetValueOrDefault("unity_version", "missing");
+		Console.WriteLine("Database:         " + path + " (" + (new FileInfo(path).Length / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " MB)");
+		Console.WriteLine("Schema:           " + schema);
+		Console.WriteLine("Unity version:    " + unity);
+		Console.WriteLine("Resource version: " + meta.GetValueOrDefault(Database.ResourceVersion, "not recorded"));
+		if (Has("source_bundle"))
+		{
+			var counts = Query("SELECT source,COUNT(DISTINCT scope_key) FROM source_bundle GROUP BY source").ToDictionary(row => row.Item1, row => row.Item2, StringComparer.Ordinal);
+			foreach (string source in Sources.Names) Console.WriteLine(("  " + source).PadRight(18) + counts.GetValueOrDefault(source) + " keys");
+		}
+		if (schema == Database.SchemaVersion && unity == UnitPrefabBuilder.UnityVersion) { Console.WriteLine("Usable by this build."); return 0; }
+		Console.Error.WriteLine("Not usable by this build, which reads schema " + Database.SchemaVersion + " for Unity " + UnitPrefabBuilder.UnityVersion + ". " +
+			(Database.Upgradable(schema) && unity == UnitPrefabBuilder.UnityVersion ? "Run sync to upgrade it." : "Run sync with --rebuild."));
+		return 1;
 	}
 
 	/// <summary>
@@ -99,87 +213,61 @@ internal static class Program
 	}
 }
 
-internal sealed class Options
-{
-	public const string Usage = """
-		OpenPCR.PrefabExtractor --manifest <manifest_VERSION.db> --bundles <version-cache-directory>
-		  --output <unit_prefab_native.sqlite3> (--all | --only <source> [--only <source> ...])
-		  [--keys <key> ...] [--jobs <1..64>] [--merge] [--download --resource-root <https-url>]
-		OpenPCR.PrefabExtractor --manifest <manifest_VERSION.db> --bundles <version-cache-directory>
-		  --output <existing unit_prefab_native.sqlite3> --update [--only <source> ...] [--jobs <1..64>] [--download ...]
-		OpenPCR.PrefabExtractor --list | --help
-		OpenPCR.PrefabExtractor --build-manifest <version> --output <manifest_VERSION.db> --resource-root <https-url>
-		OpenPCR.PrefabExtractor --compare <reference.sqlite3> --output <extracted.sqlite3>
+/// <summary>A command line the tool cannot act on; reported with a pointer to --help and exit code 2.</summary>
+internal sealed class UsageException(string message) : ArgumentException(message);
 
-		Offline by default. An explicit manifest selects the resource version. --all rebuilds from
-		scratch; partial runs copy existing outputs and replace selected scopes in a temporary
-		database. Only a successful run publishes it.
-		Existing schema 10 databases are upgraded to schema 11 without rebuilding retained sources.
-		Use --update --only equipment_skill to add EX equipment resources from the matching manifest.
-		--keys requires one --only. --merge skips existing primary scopes without refreshing them.
-		--update compares the bundles each scope recorded (source_bundle) with the manifest, re-extracts
-		changed or new scopes and removes scopes the manifest no longer produces; --only limits sources.
-		--download and --build-manifest require an explicit HTTPS --resource-root. No server is preset.
-		""";
-	public string? Manifest, Bundles, Output;
-	public string? BuildManifest;
-	public string? Compare;
-	public string? ResourceRoot;
-	public bool All, List, Help, Download, Merge, Update;
-	public int Jobs = 4;
-	public List<string> Sources { get; } = new();
-	public List<string> Keys { get; } = new();
-	public static Options Parse(string[] args)
+/// <summary>Options of one command: single values, lists (one or more values per occurrence), flags and positionals.</summary>
+internal sealed class Arguments
+{
+	private readonly Dictionary<string, List<string>> values = new(StringComparer.Ordinal);
+	public List<string> Positional { get; } = new();
+	public Arguments(IEnumerable<string> args, string[] single, string[] lists, string[] flags, int positional)
 	{
-		var result = new Options();
-		for (int i = 0; i < args.Length; i++)
+		string[] input = args.ToArray();
+		for (int i = 0; i < input.Length; i++)
 		{
-			string Value() => ++i < args.Length && !args[i].StartsWith("--", StringComparison.Ordinal) ? args[i] : throw new ArgumentException("Missing value for " + args[i - 1]);
-			switch (args[i])
+			string name = input[i];
+			bool Next() => i + 1 < input.Length && !input[i + 1].StartsWith("--", StringComparison.Ordinal);
+			if (!name.StartsWith("--", StringComparison.Ordinal)) { Positional.Add(name); continue; }
+			if (flags.Contains(name)) { if (!values.TryAdd(name, [])) throw new UsageException("Repeated option: " + name); continue; }
+			if (single.Contains(name))
 			{
-				case "--manifest": result.Manifest = Value(); break;
-				case "--bundles": result.Bundles = Value(); break;
-				case "--output": result.Output = Value(); break;
-				case "--all": result.All = true; break;
-				case "--list": result.List = true; break;
-				case "--help": result.Help = true; break;
-				case "--download": result.Download = true; break;
-				case "--merge": result.Merge = true; break;
-				case "--update": result.Update = true; break;
-				case "--build-manifest": result.BuildManifest = Value(); break;
-				case "--compare": result.Compare = Value(); break;
-				case "--jobs": result.Jobs = int.Parse(Value(), System.Globalization.CultureInfo.InvariantCulture); break;
-				case "--resource-root": result.ResourceRoot = Value(); break;
-				case "--only": result.Sources.Add(Value()); break;
-				case "--keys":
-					result.Keys.Add(Value()); while (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal)) result.Keys.Add(args[++i]); break;
-				default: throw new ArgumentException("Unknown option: " + args[i]);
+				if (!Next()) throw new UsageException("Missing value for " + name);
+				if (!values.TryAdd(name, [input[++i]])) throw new UsageException("Repeated option: " + name);
+				continue;
 			}
+			if (!lists.Contains(name)) throw new UsageException("Unknown option: " + name);
+			if (!Next()) throw new UsageException("Missing value for " + name);
+			if (!values.TryGetValue(name, out var list)) values[name] = list = new();
+			while (Next()) list.Add(input[++i]);
 		}
-		if (result.List || result.Help) return result;
-		if (result.Compare != null)
-		{
-			if (result.Output == null || result.BuildManifest != null || result.All || result.Sources.Count != 0 || result.Manifest != null || result.Bundles != null || result.Keys.Count != 0 || result.Merge || result.Update || result.Download) throw new ArgumentException("--compare requires --output and cannot be combined with extraction");
-			return result;
-		}
-		if (result.BuildManifest != null)
-		{
-			if (result.Output == null || result.All || result.Sources.Count != 0 || result.Keys.Count != 0 || result.Merge || result.Update || result.Manifest != null || result.Bundles != null) throw new ArgumentException("--build-manifest requires --output and cannot be combined with extraction");
-			RequireRoot(result.ResourceRoot);
-			return result;
-		}
-		if (result.Manifest == null || result.Bundles == null || result.Output == null) throw new ArgumentException(Usage);
-		if (result.Update && (result.All || result.Merge || result.Keys.Count != 0)) throw new ArgumentException("--update cannot be combined with --all, --merge or --keys");
-		if (!result.Update && result.All == (result.Sources.Count != 0)) throw new ArgumentException("Choose --all or --only");
-		if (result.Sources.Any(s => !Table.Sources.ContainsKey(s))) throw new ArgumentException("Unknown source");
-		if (result.Sources.Distinct(StringComparer.Ordinal).Count() != result.Sources.Count) throw new ArgumentException("Duplicate --only source");
-		if (result.Keys.Count != 0 && (result.All || result.Sources.Count != 1)) throw new ArgumentException("--keys requires exactly one --only");
-		if (result.Jobs is < 1 or > 64) throw new ArgumentException("--jobs must be in 1..64");
-		if (result.Download || result.ResourceRoot != null) RequireRoot(result.ResourceRoot);
-		return result;
+		if (Positional.Count != positional) throw new UsageException(positional == 0 ? "Unexpected argument: " + Positional[0] : "Expected " + positional + " file arguments");
 	}
-	private static void RequireRoot(string? root)
+	public bool Flag(string name) => values.ContainsKey(name);
+	public string? Value(string name) => values.TryGetValue(name, out var list) ? list[0] : null;
+	public string Required(string name) => Value(name) ?? throw new UsageException("Required option: " + name);
+	public List<string> List(string name) => values.TryGetValue(name, out var list) ? list : new();
+}
+
+/// <summary>A validated sync or extract command.</summary>
+internal sealed record Request(string Command, string Root, string? Version, string? Manifest, string? Server, string? Cache, string? Bundles, int Jobs, bool Rebuild, List<string> Sources, List<string> Keys)
+{
+	public static Request Parse(string[] args)
 	{
-		if (!Uri.TryCreate(root, UriKind.Absolute, out var uri) || uri.Scheme != "https") throw new ArgumentException("An explicit HTTPS --resource-root is required for network operations");
+		bool sync = args[0] == "sync";
+		var a = new Arguments(args.Skip(1), ["--resources", "--version", "--manifest", "--server", "--cache", "--bundles", "--jobs"], sync ? ["--source"] : ["--source", "--keys"], sync ? ["--rebuild"] : [], 0);
+		string? version = a.Value("--version"), manifest = a.Value("--manifest"), server = a.Value("--server");
+		if ((version == null) == (manifest == null)) throw new UsageException("Give the resource version with --version, or an existing manifest database with --manifest");
+		if (version != null && (version.Length == 0 || !version.All(char.IsAsciiDigit))) throw new UsageException("--version must contain digits only");
+		if (server != null && (!Uri.TryCreate(server, UriKind.Absolute, out var uri) || uri.Scheme != "https")) throw new UsageException("--server must be an HTTPS address");
+		int jobs = Math.Min(Environment.ProcessorCount, 8);
+		if (a.Value("--jobs") is { } text && (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out jobs) || jobs is < 1 or > 64)) throw new UsageException("--jobs must be in 1..64");
+		var sources = a.List("--source"); var keys = a.List("--keys");
+		if (sources.FirstOrDefault(s => !Table.Sources.ContainsKey(s)) is { } unknown) throw new UsageException("Unknown source: " + unknown + ". The sources command lists them.");
+		if (sources.Distinct(StringComparer.Ordinal).Count() != sources.Count) throw new UsageException("Repeated source");
+		if (!sync && sources.Count == 0) throw new UsageException("extract needs at least one --source");
+		if (keys.Count != 0 && sources.Count != 1) throw new UsageException("--keys needs exactly one --source");
+		if (a.Flag("--rebuild") && sources.Count != 0) throw new UsageException("--rebuild rebuilds every source and cannot be combined with --source");
+		return new(args[0], a.Required("--resources"), version, manifest, server?.TrimEnd('/'), a.Value("--cache"), a.Value("--bundles"), jobs, a.Flag("--rebuild"), sources, keys);
 	}
 }

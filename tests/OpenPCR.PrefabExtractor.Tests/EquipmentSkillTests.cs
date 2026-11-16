@@ -10,8 +10,8 @@ internal static class EquipmentSkillTests
 {
 	internal static async Task Run(string scratch, Action<bool, string> check)
 	{
-		string path = Path.Combine(scratch, "equipment-upgrade.sqlite3"), manifest = Path.Combine(scratch, "equipment-manifest.db"), bundles = Path.Combine(scratch, "equipment-bundles");
-		Directory.CreateDirectory(bundles);
+		string root = Path.Combine(scratch, "equipment-upgrade"), path = OpenPCR.PrefabExtractor.Program.DatabasePath(root), manifest = Path.Combine(scratch, "equipment-manifest.db"), bundles = Path.Combine(scratch, "equipment-bundles");
+		Directory.CreateDirectory(bundles); Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		byte[] corrupt = [0, 1, 2, 3];
 		string md5 = Convert.ToHexStringLower(MD5.HashData(corrupt));
 		using (var connection = Open(manifest))
@@ -30,8 +30,8 @@ internal static class EquipmentSkillTests
 			check((long)Scalar(connection, "SELECT count(*) FROM sqlite_master WHERE name='equipment_skill'") == 0, "Uncommitted schema upgrade rolls back the new table.");
 		}
 		byte[] original = SHA256.HashData(File.ReadAllBytes(path));
-		string[] cli = ["--manifest", manifest, "--bundles", bundles, "--output", path, "--update", "--only", "equipment_skill"];
-		var resources = new Resources(manifest, bundles, false, null);
+		string[] cli = ["sync", "--resources", root, "--manifest", manifest, "--bundles", bundles, "--source", "equipment_skill"];
+		var resources = new Resources(manifest, bundles, null);
 		check(Sources.Keys("equipment_skill", resources, null!).SequenceEqual(["123"]) && Sources.BundleNames("equipment_skill", "123", resources).Single() == "all_equipment_skill_123.unity3d", "Equipment skills use manifest-derived numeric source keys.");
 		check(await OpenPCR.PrefabExtractor.Program.Main(cli) == 1, "Upgrade rejects missing equipment bundle.");
 		check(SHA256.HashData(File.ReadAllBytes(path)).SequenceEqual(original), "Failed equipment upgrade preserves the original database bytes.");

@@ -84,7 +84,15 @@ internal sealed class Rows : Dictionary<string, List<object?[]>>
 
 internal sealed class Database : IDisposable
 {
+	/// <summary>The schema this build writes and the host reads.</summary>
+	public const string SchemaVersion = "11";
+	/// <summary>Metadata key of the resource version a complete sync brought the database to.</summary>
+	public const string ResourceVersion = "resource_version";
+	/// <summary>Schema 11 only adds equipment_skill; all schema 10 data and bundle records remain valid.</summary>
+	public static bool Upgradable(string schema) => schema == "10";
 	public SqliteConnection Connection { get; }
+	/// <summary>The opened database was raised from an upgradable schema inside this transaction.</summary>
+	public bool Upgraded { get; private set; }
 	private readonly SqliteTransaction transaction;
 	public Database(string path)
 	{
@@ -95,19 +103,18 @@ internal sealed class Database : IDisposable
 		try
 		{
 			foreach (var table in Table.All) Execute(table.Ddl());
-			foreach (var (key, expected) in new[] { ("schema_version", "11"), ("unity_version", UnitPrefabBuilder.UnityVersion) })
+			foreach (var (key, expected) in new[] { ("schema_version", SchemaVersion), ("unity_version", UnitPrefabBuilder.UnityVersion) })
 			{
 				using var command = Connection.CreateCommand(); command.Transaction = transaction;
 				command.CommandText = "SELECT value FROM prefab_meta WHERE key=$key"; command.Parameters.AddWithValue("$key", key);
 				object? actual = command.ExecuteScalar();
-				if (actual == null && !initialize) throw new InvalidDataException("Missing existing prefab " + key);
-				// Schema 11 only adds equipment_skill; all schema 10 data and bundle records remain valid.
-				if (key == "schema_version" && Equals(actual, "10"))
+				if (actual == null && !initialize) throw new InvalidDataException("The existing file is not a prefab database: it records no " + key + ".");
+				if (key == "schema_version" && actual is string schema && Upgradable(schema))
 				{
-					command.CommandText = "UPDATE prefab_meta SET value='11' WHERE key=$key"; command.ExecuteNonQuery();
-					continue;
+					command.CommandText = "UPDATE prefab_meta SET value=$value WHERE key=$key"; command.Parameters.AddWithValue("$value", expected); command.ExecuteNonQuery();
+					Upgraded = true; continue;
 				}
-				if (actual != null && !Equals(actual, expected)) throw new InvalidDataException("Unsupported existing prefab " + key + ": " + actual);
+				if (actual != null && !Equals(actual, expected)) throw new InvalidDataException("The existing database has " + key + " " + actual + ", which this build (" + expected + ") cannot update. Rebuild it with sync --rebuild.");
 				if (actual != null) continue;
 				command.CommandText = "INSERT INTO prefab_meta VALUES($key,$value)"; command.Parameters.AddWithValue("$value", expected); command.ExecuteNonQuery();
 			}
@@ -117,6 +124,20 @@ internal sealed class Database : IDisposable
 	private void Execute(string sql)
 	{
 		using var command = Connection.CreateCommand(); command.Transaction = transaction; command.CommandText = sql; command.ExecuteNonQuery();
+	}
+	public string? Meta(string key)
+	{
+		using var command = Connection.CreateCommand(); command.Transaction = transaction;
+		command.CommandText = "SELECT value FROM prefab_meta WHERE key=$key"; command.Parameters.AddWithValue("$key", key);
+		return command.ExecuteScalar() as string;
+	}
+	/// <summary>Store a metadata value; null removes the key.</summary>
+	public void SetMeta(string key, string? value)
+	{
+		using var command = Connection.CreateCommand(); command.Transaction = transaction;
+		command.CommandText = value == null ? "DELETE FROM prefab_meta WHERE key=$key" : "INSERT OR REPLACE INTO prefab_meta VALUES($key,$value)";
+		command.Parameters.AddWithValue("$key", key); if (value != null) command.Parameters.AddWithValue("$value", value);
+		command.ExecuteNonQuery();
 	}
 	public List<string> Keys(string table, string column)
 	{
@@ -200,15 +221,15 @@ internal sealed class Database : IDisposable
 		return value is bool flag ? (flag ? 1 : 0) : value;
 	}
 	public void Commit() => transaction.Commit();
-	public void RequireNonempty()
+	/// <summary>A complete database has rows in every table the host cannot run without.</summary>
+	public void RequireComplete()
 	{
-		// Optional tables (for example authored tweeners) may be empty; these are required full-build inputs.
+		// Optional tables (for example authored tweeners) may be empty.
 		string[] required = ["equipment_skill", "prefab_tree", "spine_bone", "spine_pose_setup", "spine_bounding_box", "spine_bounding_box_vertex", "firearm_prefab", "battle_manager_field", "battle_manager_transform", "battle_spine_transform", "cysp_animation", "cysp_pose", "cysp_event", "circle_effect_prefab", "circle_effect_child", "skill_effect_component", "skill_effect_particle", "count_down_effect", "count_down_end_effect", "skill_spine_animation", "skill_spine_data", "skill_spine_timeline", "mode_spine_animation", "mode_spine_pose", "mode_spine_setup", "mode_spine_data", "unit_spine_data"];
 		foreach (string name in required)
 		{
 			using var command = Connection.CreateCommand(); command.Transaction = transaction; command.CommandText = "SELECT COUNT(*) FROM " + Table.Quote(name);
-			long count = (long)command.ExecuteScalar()!; Console.WriteLine(name + ": " + count + " rows");
-			if (count == 0) throw new InvalidDataException("Required full-build table is empty: " + name);
+			if ((long)command.ExecuteScalar()! == 0) throw new InvalidDataException("The resource version provides nothing for the required table " + name);
 		}
 	}
 	public void Dispose() { transaction.Dispose(); Connection.Dispose(); }
