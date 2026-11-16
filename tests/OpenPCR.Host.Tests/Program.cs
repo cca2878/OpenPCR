@@ -27,6 +27,7 @@ var suites = new (string Name, Action Run)[]
 	("PrincessMovie", () => PrincessMovieTests.Run(Check)),
 	("ClanOutput", () => ClanOutputTests.Run(Check)),
 	("SkillEffectResourceIdentity", () => SkillEffectResourceIdentityTests.Run(Check)),
+	("EquipmentSkillResource", () => EquipmentSkillResourceTests.Run(Check)),
 	("PreparedResourceLoad", () => PreparedResourceLoadTests.Run(Check)),
 	("SlowEffectInput", () => SlowEffectInputTests.Run(Check)),
 	("MultiTargetAppearance", () => MultiTargetAppearanceTests.Run(Check)),

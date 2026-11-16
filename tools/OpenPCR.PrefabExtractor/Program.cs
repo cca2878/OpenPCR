@@ -13,7 +13,6 @@ internal static class Program
 		string? temporary = null;
 		try
 		{
-			if (args.Length > 0 && args[0] == "equipment-skills") return EquipmentSkillExporter.Run(args[1..]);
 			var options = Options.Parse(args);
 			if (options.Help) { Console.WriteLine(Options.Usage); return 0; }
 			if (options.List) { foreach (var (source, tables) in Table.Sources) Console.WriteLine(source + ": " + string.Join(", ", tables.Select(t => t.Name))); return 0; }
@@ -35,7 +34,7 @@ internal static class Program
 				foreach (string source in Sources.Names.Where(n => options.All || options.Update && options.Sources.Count == 0 || options.Sources.Contains(n)))
 				{
 					var keys = (options.Keys.Count != 0 ? options.Keys : Sources.Keys(source, resources, database).ToList());
-					if (keys.Count == 0) throw new InvalidDataException(source + ": no keys selected");
+					if (keys.Count == 0 && !options.Update) throw new InvalidDataException(source + ": no keys selected");
 					if (keys.Distinct(StringComparer.Ordinal).Count() != keys.Count) throw new ArgumentException(source + ": duplicate keys");
 					if (options.Merge)
 					{
@@ -115,6 +114,8 @@ internal sealed class Options
 		Offline by default. An explicit manifest selects the resource version. --all rebuilds from
 		scratch; partial runs copy existing outputs and replace selected scopes in a temporary
 		database. Only a successful run publishes it.
+		Existing schema 10 databases are upgraded to schema 11 without rebuilding retained sources.
+		Use --update --only equipment_skill to add EX equipment resources from the matching manifest.
 		--keys requires one --only. --merge skips existing primary scopes without refreshing them.
 		--update compares the bundles each scope recorded (source_bundle) with the manifest, re-extracts
 		changed or new scopes and removes scopes the manifest no longer produces; --only limits sources.

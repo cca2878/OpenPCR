@@ -143,6 +143,7 @@ Check(animationReader.Position == animationReader.Length && drawAnimation.Timeli
 string scratch = Path.Combine(Path.GetTempPath(), "openpcr-prefab-tests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(scratch);
 try
 {
+	await EquipmentSkillTests.Run(scratch, Check);
 	string comparisonPath = Path.Combine(scratch, "comparison.db");
 	using (var comparison = new Database(comparisonPath)) comparison.Commit();
 	using (var connection = new SqliteConnection("Data Source=" + comparisonPath + ";Pooling=False"))
@@ -215,7 +216,7 @@ try
 	string databasePath = Path.Combine(scratch, "prefab.sqlite3");
 	using (var database = new Database(databasePath))
 	{
-		Check(database.Keys("prefab_meta", "value").SequenceEqual(new[] { "10", "6000.0.58f2" }), "Host schema/unity deployment metadata");
+		Check(database.Keys("prefab_meta", "value").SequenceEqual(new[] { "11", "6000.0.58f2" }), "Host schema/unity deployment metadata");
 		Reject(database.RequireNonempty, "empty full-build tables");
 		var rows = new Rows("circle_effect"); rows.AddRow("circle_effect_prefab", "bundle", "name", 0, 0, -0.0, 1.25, 2.5, 0.0, 3.0);
 		database.Write("circle_effect", "bundle", rows);

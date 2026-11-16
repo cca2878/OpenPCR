@@ -95,12 +95,18 @@ internal sealed class Database : IDisposable
 		try
 		{
 			foreach (var table in Table.All) Execute(table.Ddl());
-			foreach (var (key, expected) in new[] { ("schema_version", "10"), ("unity_version", UnitPrefabBuilder.UnityVersion) })
+			foreach (var (key, expected) in new[] { ("schema_version", "11"), ("unity_version", UnitPrefabBuilder.UnityVersion) })
 			{
 				using var command = Connection.CreateCommand(); command.Transaction = transaction;
 				command.CommandText = "SELECT value FROM prefab_meta WHERE key=$key"; command.Parameters.AddWithValue("$key", key);
 				object? actual = command.ExecuteScalar();
 				if (actual == null && !initialize) throw new InvalidDataException("Missing existing prefab " + key);
+				// Schema 11 only adds equipment_skill; all schema 10 data and bundle records remain valid.
+				if (key == "schema_version" && Equals(actual, "10"))
+				{
+					command.CommandText = "UPDATE prefab_meta SET value='11' WHERE key=$key"; command.ExecuteNonQuery();
+					continue;
+				}
 				if (actual != null && !Equals(actual, expected)) throw new InvalidDataException("Unsupported existing prefab " + key + ": " + actual);
 				if (actual != null) continue;
 				command.CommandText = "INSERT INTO prefab_meta VALUES($key,$value)"; command.Parameters.AddWithValue("$value", expected); command.ExecuteNonQuery();
@@ -197,7 +203,7 @@ internal sealed class Database : IDisposable
 	public void RequireNonempty()
 	{
 		// Optional tables (for example authored tweeners) may be empty; these are required full-build inputs.
-		string[] required = ["prefab_tree", "spine_bone", "spine_pose_setup", "spine_bounding_box", "spine_bounding_box_vertex", "firearm_prefab", "battle_manager_field", "battle_manager_transform", "battle_spine_transform", "cysp_animation", "cysp_pose", "cysp_event", "circle_effect_prefab", "circle_effect_child", "skill_effect_component", "skill_effect_particle", "count_down_effect", "count_down_end_effect", "skill_spine_animation", "skill_spine_data", "skill_spine_timeline", "mode_spine_animation", "mode_spine_pose", "mode_spine_setup", "mode_spine_data", "unit_spine_data"];
+		string[] required = ["equipment_skill", "prefab_tree", "spine_bone", "spine_pose_setup", "spine_bounding_box", "spine_bounding_box_vertex", "firearm_prefab", "battle_manager_field", "battle_manager_transform", "battle_spine_transform", "cysp_animation", "cysp_pose", "cysp_event", "circle_effect_prefab", "circle_effect_child", "skill_effect_component", "skill_effect_particle", "count_down_effect", "count_down_end_effect", "skill_spine_animation", "skill_spine_data", "skill_spine_timeline", "mode_spine_animation", "mode_spine_pose", "mode_spine_setup", "mode_spine_data", "unit_spine_data"];
 		foreach (string name in required)
 		{
 			using var command = Connection.CreateCommand(); command.Transaction = transaction; command.CommandText = "SELECT COUNT(*) FROM " + Table.Quote(name);

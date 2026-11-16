@@ -13,7 +13,7 @@ dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor
 
 `--manifest`、`--bundles` 和 `--output` 必须指定。工具默认离线；加上 `--download` 后，才会下载 manifest 中列出但本地缺失的 bundle。缓存文件和下载内容都按 manifest 核对大小与 MD5；新缓存通过临时文件写入，保留其它版本的缓存。联网的 `--download` 与 `--build-manifest` 必须显式提供 HTTPS `--resource-root`；没有预设服务器。离线缓存提取无需填写服务器地址。
 
-使用 `--all` 完整重建数据库，按依赖顺序处理以下 10 类数据源（source）：
+使用 `--all` 完整重建数据库，按依赖顺序处理以下 11 类数据源（source）：
 
 | Source | 输入与产物 |
 | --- | --- |
@@ -27,8 +27,9 @@ dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor
 | `cysp` | battle/common_battle 动画时长、原始时间线、damage 事件 |
 | `circle_effect` | 环形效果参数与有序子节点 |
 | `skill_effect` | 效果组件、粒子、倒计时、tweener、bundle/container 身份 |
+| `equipment_skill` | EX 装备技能 ExSkillScriptable → `equipment_skill` |
 
-局部更新可重复指定 `--only`。只选择一类数据源时，可用 `--keys` 限定键；`unit_prefab` / `firearm` 使用 prefab ID，Spine 类使用对应资源键，效果类使用带 `a/` 前缀的 bundle 名。
+局部更新可重复指定 `--only`。只选择一类数据源时，可用 `--keys` 限定键；`unit_prefab` / `firearm` 使用 prefab ID，`equipment_skill` 使用技能 ID，Spine 类使用对应资源键，效果类使用带 `a/` 前缀的 bundle 名。
 
 `unit_spine` 的普通资源键为皮肤 ID（如 `106361`），暗影资源键为 `shadow_` 加皮肤 ID（如 `shadow_106361`）。它们分别读取 `spine_sdnormal_106361.unity3d` 和 `spine_sdshadow_106361.unity3d`，保留在同一表的独立 bundle 行；不能用普通资源代替缺失的暗影资源。提取器要求这些包已缓存，或显式提供 `--download --resource-root`。
 `firearm` 默认从输出库的 `prefab_tree` 选键，所以新库需要先提取单位树，或显式指定键。
@@ -68,21 +69,28 @@ dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor
 
 manifest 按深度优先顺序展开，同一 URL 后出现的行覆盖先前的行。支持 MD5 寻址和独立短 pool key 两种行格式；生成失败时保留已有 manifest。版本自动查询和旧缓存自动清理不在此工具的功能范围内。
 
-## EX 装备技能
+## EX 装备技能与旧库升级
 
-`equipment-skills` 子命令将 EX 装备技能导出为独立的 `prefab/equipment_skills.json`：
+`equipment_skill` 数据源从 manifest 列出的 `all_equipment_skill_*.unity3d` 提取 `ExSkillScriptable`，将技能 ID、bundle、asset 路径和完整序列化数据写入 prefab 数据库的 `equipment_skill` 表。Host 从该表读取两条击退曲线和 `EffectType`；来源 bundle 的 MD5 和大小随其它数据源一起记录在 `source_bundle`，参与增量更新与数据库比较。
+
+已有 **schema 10** prefab 库可以直接增量升级。指定与原库配套的 manifest 和 bundle 缓存，执行：
 
 ```bash
-dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor.dll equipment-skills \
+dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor.dll \
   --manifest /data/manifest_202611031924.db --bundles /data/bundles/202611031924 \
-  --output /data/resources/prefab/equipment_skills.json
+  --output /data/resources/prefab/unit_prefab_native.sqlite3 \
+  --update --only equipment_skill
 ```
 
-工具从 manifest 列出的 `all_equipment_skill_*.unity3d` 提取 `ExSkillScriptable`，保留两条击退曲线、EffectType、资源路径、bundle SHA-256 和 manifest 摘要。格式为 `openpcr-equipment-skills/v1`，Unity 版本为 `6000.0.58f2`。输出已存在、缺资源、非法选项、损坏 bundle 或 manifest 版本错误时失败。联网需提供 `--download --resource-root <URL>`；Host 核对部署文件的 schema、版本、资源身份和曲线支持范围。
+命令复制已有库，在临时库中将 schema 升为 11 并补入装备技能，保留其它数据源和来源记录；只读取装备技能 bundle。缺包、摘要不符或解析失败时保留原输出。离线缓存不全时，可显式加上 `--download --resource-root <HTTPS-URL>`。
+
+`--all`、`--only equipment_skill [--keys <技能ID> ...]`、`--merge` 和 `--update` 都使用同一数据源。schema 10 的局部提取会自动执行加表升级；仅更新其它数据源时，不会补齐装备技能。schema 9 及更早的库需要重建。资源版本是否配套由部署者确认；更换 manifest 版本时，应使用不带 `--only` 的 `--update` 更新全部数据源。
+
+Host 只接受 schema 11，不再读取独立的 `equipment_skills.json`；旧文件可在升级完成后删除。
 
 ## 数据契约与验证
 
-提取器直接链接 Host 的 [unit_prefab.proto](../../src/OpenPCR.Host/Schema/unit_prefab.proto) 与 [spine_animation.proto](../../src/OpenPCR.Host/Schema/spine_animation.proto)。[Tables.json](../../tools/OpenPCR.PrefabExtractor/Tables.json) 定义 SQL 表的列名、主键、范围、索引与浮点位宽。`prefab_meta` 必须包含 `schema_version=10`、`unity_version=6000.0.58f2`；版本不匹配时须用同版 manifest 和 bundle 重建，不能只改版本标记。
+提取器直接链接 Host 的 [unit_prefab.proto](../../src/OpenPCR.Host/Schema/unit_prefab.proto) 与 [spine_animation.proto](../../src/OpenPCR.Host/Schema/spine_animation.proto)。[Tables.json](../../tools/OpenPCR.PrefabExtractor/Tables.json) 定义 SQL 表的列名、主键、范围、索引与浮点位宽。`prefab_meta` 必须包含 `schema_version=11`、`unity_version=6000.0.58f2`；schema 10 按上文增量升级，其它不支持的版本须用配套 manifest 和 bundle 重建，不能只改版本标记。
 
 | 列 | 存储格式 |
 | --- | --- |
@@ -104,7 +112,7 @@ dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor
   --output /data/resources/prefab/unit_prefab_native.sqlite3
 ```
 
-测试覆盖 manifest 格式与遍历顺序、整数身份、浮点位模式、CYSP 边界、空范围替换、重复主键、离线缺包、损坏缓存，以及解析失败时保留原输出的行为。比较命令只读扫描全部已定义表，要求行数、主键和全部列一致：
+测试覆盖 manifest 格式与遍历顺序、整数身份、浮点位模式、CYSP 边界、空范围替换、重复主键、离线缺包、损坏缓存，schema 10 增量升级、EX 装备技能及其来源记录的删除，以及解析失败时保留原输出的行为。比较命令只读扫描全部已定义表，要求行数、主键和全部列一致：
 protobuf/BLOB 逐字节比较，`zproto` 列解压后逐字节比较，`zjson` 列先解压再按 JSON 比较，JSON 忽略空白与对象键顺序，保留数组顺序及负零差异。
 JSON 数学整数按精确数值比较，包括小数点或指数写法；双方均为非整数时，按有限 double 比较，以兼容不同语言对同一 double 的十进制表示（如 `0.1` 和 `0.10000000000000001`）。
 JSON 对象键不得重复；非整数超出非零有限 double 范围时拒绝比较。退出码 0 表示一致。

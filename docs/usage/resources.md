@@ -7,8 +7,7 @@
 | 输入 | 要求 | 准备责任 |
 | --- | --- | --- |
 | `masterdata/<version>_unhashed.db` | 明文、可由标准 SQLite 读取；表名和列名为消费代码使用的名称；十二位版本与场景一致 | 调用者提供。项目不包含获取、解密、解压或表名／列名还原工具；仅修改扩展名或文件名不完成转换 |
-| `prefab/unit_prefab_native.sqlite3` | 按当前 Host schema 提取，`prefab_meta` 中 `schema_version=10`、`unity_version=6000.0.58f2`，单位树 `UnitPrefab.format_version=1` | 用 [PrefabExtractor](../tools/prefab-extractor.md) 从同一部署的 manifest 和 bundle 生成 |
-| `prefab/equipment_skills.json` | `openpcr-equipment-skills/v1`，`manifest_version` 与场景 masterdata 版本相同；只在战斗用到 EX 装备技能（例如黎明界）时读取，缺失或版本不符时明确失败 | 用 [PrefabExtractor](../tools/prefab-extractor.md) 的 `equipment-skills` 子命令从同一 manifest 导出 |
+| `prefab/unit_prefab_native.sqlite3` | 按当前 Host schema 提取，`prefab_meta` 中 `schema_version=11`、`unity_version=6000.0.58f2`，单位树 `UnitPrefab.format_version=1` | 用 [PrefabExtractor](../tools/prefab-extractor.md) 从同一部署的 manifest 和 bundle 生成 |
 | 战斗请求 | `openpcr-battle/v2`，其 `MasterVersion` 对应部署目录，角色与场景 ID 来自该版数据 | 使用 [BattleEditor](../tools/battle-editor.md) 创建或显式提供 |
 
 masterdata 查询涉及养成、技能、行动、敌人、召唤和玩法上下文，需要提供相应的完整数据库。
@@ -37,6 +36,8 @@ master_version=202609081902
   masterdata/202609081902_unhashed.db
   prefab/unit_prefab_native.sqlite3
 ```
+
+EX 装备技能也存放在 prefab 库的 `equipment_skill` 表中；用到该技能时缺行会明确失败。旧 schema 10 库可按[增量升级说明](../tools/prefab-extractor.md#ex-装备技能与旧库升级)补齐，无需全量重建。
 
 每个资源根只有一个 prefab 数据库，因此不同资源部署使用不同根目录。保留调用者自己的原始版本、manifest 与摘要记录，确认两库和场景确实属于同一部署；不要在会话或 worker 运行期间替换文件。
 
@@ -74,7 +75,7 @@ for relative, queries in checks.items():
                 raise ValueError(f'Missing sample data: {relative}: {query}')
         if relative.startswith('prefab/'):
             meta = dict(db.execute('SELECT key, value FROM prefab_meta'))
-            if meta.get('schema_version') != '10' or meta.get('unity_version') != '6000.0.58f2':
+            if meta.get('schema_version') != '11' or meta.get('unity_version') != '6000.0.58f2':
                 raise ValueError('Unsupported prefab metadata')
     print('Readable:', relative)
 PY

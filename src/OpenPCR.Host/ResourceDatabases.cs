@@ -27,7 +27,7 @@ internal sealed class ResourceDatabases : IDisposable
 			Prefab = Open(Path.Combine(Root, "prefab", "unit_prefab_native.sqlite3"));
 			try
 			{
-				RequireMeta("schema_version", "10"); RequireMeta("unity_version", "6000.0.58f2");
+				RequireMeta("schema_version", "11"); RequireMeta("unity_version", "6000.0.58f2");
 				Prefabs = new PrefabInputs(Prefab); MasterData = new MasterInputs(Master);
 			}
 			catch { Prefab.Dispose(); throw; }

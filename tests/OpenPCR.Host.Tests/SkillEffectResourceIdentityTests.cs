@@ -20,7 +20,7 @@ internal static class SkillEffectResourceIdentityTests
 				using var command = prefab.CreateCommand();
 				command.CommandText = """
 					CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT);
-					INSERT INTO prefab_meta VALUES('schema_version','10'),('unity_version','6000.0.58f2');
+					INSERT INTO prefab_meta VALUES('schema_version','11'),('unity_version','6000.0.58f2');
 					CREATE TABLE skill_effect_component(bundle TEXT,prefab_path_id INTEGER,prefab_name TEXT,component_class TEXT,
 					 is_repeat INTEGER,particle_path_id INTEGER,root_position_x BLOB,root_position_y BLOB,root_position_z BLOB,component_index INTEGER);
 					CREATE TABLE skill_effect_component_data(bundle TEXT,prefab_path_id INTEGER,component_index INTEGER,data TEXT);

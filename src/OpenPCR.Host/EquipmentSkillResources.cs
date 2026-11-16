@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Elements;
@@ -11,48 +10,36 @@ using Pcr.Prefab;
 
 namespace OpenPCR.Host;
 
-/// <summary>Authored equipment skill scriptables from an explicitly deployed, versioned resource document.</summary>
+/// <summary>Authored equipment skill scriptables from the explicitly deployed prefab database.</summary>
 internal sealed class EquipmentSkillResources
 {
 	private readonly ResourceDatabases databases;
-	private Dictionary<int, ExSkillScriptable>? assets;
+	private readonly Dictionary<int, ExSkillScriptable> assets = new();
 	internal EquipmentSkillResources(ResourceDatabases databases) { this.databases = databases; }
 	internal ExSkillScriptable Read(long id)
 	{
-		if (assets is null)
-		{
-			string path = Path.Combine(databases.Root, "prefab", "equipment_skills.json");
-			using var document = JsonDocument.Parse(File.ReadAllBytes(path)); var root = document.RootElement;
-			JsonInputValidation.RejectDuplicateProperties(root);
-			if (root.GetProperty("schema").GetString() != "openpcr-equipment-skills/v1" || root.GetProperty("unity_version").GetString() != "6000.0.58f2" || root.GetProperty("manifest_version").GetString() != databases.MasterVersion)
-				throw new InvalidDataException("Equipment skill deployment schema, Unity or manifest differs.");
-			RequireHash(root.GetProperty("manifest_sha256"));
-			var prepared = new Dictionary<int, ExSkillScriptable>();
-			foreach (var entry in root.GetProperty("assets").EnumerateArray())
-			{
-				int skillId = entry.GetProperty("skill_id").GetInt32();
-				RequireHash(entry.GetProperty("source_sha256"));
-				if (skillId <= 0 || entry.GetProperty("bundle").GetString() != $"a/all_equipment_skill_{skillId}.unity3d" ||
-					entry.GetProperty("asset_path").GetString() != $"assets/_elementsresources/resources/all/battle/equipmentskill/equipment_skill_{skillId}.asset")
-					throw new InvalidDataException("Equipment skill resource identity differs.");
-				var source = entry.GetProperty("data");
-				var asset = (ExSkillScriptable)RuntimeHelpers.GetUninitializedObject(typeof(ExSkillScriptable));
-				asset.KnockAnimationCurve = Curve(source.GetProperty("KnockAnimationCurve"));
-				asset.KnockDownAnimationCurve = Curve(source.GetProperty("KnockDownAnimationCurve"));
-				asset.EffectType = (eEffectType)source.GetProperty("EffectType").GetInt32();
-				if (!Enum.IsDefined(asset.EffectType)) throw new InvalidDataException("Unknown authored equipment effect type.");
-				prepared.Add(skillId, asset);
-			}
-			if (prepared.Count == 0) throw new InvalidDataException("Equipment skill deployment is empty.");
-			assets = prepared;
-		}
-		return id is > 0 and <= int.MaxValue && assets.TryGetValue((int)id, out var value) ? value : throw new InvalidDataException("Missing authored equipment skill: " + id);
-	}
-	private static void RequireHash(JsonElement value)
-	{
-		string? hash = value.GetString();
-		if (hash is null || hash.Length != 64 || hash.Any(c => c is not (>= '0' and <= '9') and not (>= 'a' and <= 'f')))
-			throw new InvalidDataException("Equipment skill SHA256 must contain 64 lowercase hexadecimal characters.");
+		if (id is <= 0 or > int.MaxValue) throw new InvalidDataException("Invalid equipment skill ID: " + id);
+		int skillId = (int)id;
+		if (assets.TryGetValue(skillId, out var cached)) return cached;
+		using var command = databases.Prefab.CreateCommand();
+		command.CommandText = "SELECT bundle,asset_path,data FROM equipment_skill WHERE skill_id=$id";
+		command.Parameters.AddWithValue("$id", skillId);
+		using var reader = command.ExecuteReader();
+		if (!reader.Read()) throw new InvalidDataException("Missing authored equipment skill: " + id);
+		if (reader.GetString(0) != $"a/all_equipment_skill_{skillId}.unity3d" ||
+			reader.GetString(1) != $"assets/_elementsresources/resources/all/battle/equipmentskill/equipment_skill_{skillId}.asset")
+			throw new InvalidDataException("Equipment skill resource identity differs.");
+		using var document = JsonDocument.Parse(reader.GetString(2));
+		JsonInputValidation.RejectDuplicateProperties(document.RootElement);
+		if (reader.Read()) throw new InvalidDataException("Duplicate authored equipment skill: " + id);
+		var source = document.RootElement;
+		var asset = (ExSkillScriptable)RuntimeHelpers.GetUninitializedObject(typeof(ExSkillScriptable));
+		asset.KnockAnimationCurve = Curve(source.GetProperty("KnockAnimationCurve"));
+		asset.KnockDownAnimationCurve = Curve(source.GetProperty("KnockDownAnimationCurve"));
+		asset.EffectType = (eEffectType)source.GetProperty("EffectType").GetInt32();
+		if (!Enum.IsDefined(asset.EffectType)) throw new InvalidDataException("Unknown authored equipment effect type.");
+		assets.Add(skillId, asset);
+		return asset;
 	}
 	private static global::OpenPCR.Runtime.Api.AnimationCurve Curve(JsonElement source)
 	{

@@ -1042,5 +1042,35 @@
         ]
       ]
     }
+  ],
+  "equipment_skill": [
+    {
+      "name": "equipment_skill",
+      "columns": [
+        {
+          "name": "skill_id",
+          "kind": "i"
+        },
+        {
+          "name": "bundle",
+          "kind": "t"
+        },
+        {
+          "name": "asset_path",
+          "kind": "t"
+        },
+        {
+          "name": "data",
+          "kind": "t"
+        }
+      ],
+      "primaryKey": [
+        "skill_id"
+      ],
+      "scope": [
+        "skill_id"
+      ],
+      "indexes": []
+    }
   ]
 }

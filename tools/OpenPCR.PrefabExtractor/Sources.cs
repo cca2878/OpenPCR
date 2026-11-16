@@ -19,6 +19,7 @@ internal static class Sources
 		return source switch
 		{
 			"unit_prefab" => Match(@"^all_battleunitprefab_\d+\.unity3d$", "all_battleunitprefab_", ".unity3d").OrderBy(int.Parse),
+			"equipment_skill" => Match(@"^all_equipment_skill_\d+\.unity3d$", "all_equipment_skill_", ".unity3d").OrderBy(int.Parse),
 			"spine" => Match(@"^spine_.+_chara_base\.cysp\.unity3d$", "spine_", "_chara_base.cysp.unity3d"),
 			"unit_spine" => Match(@"^spine_sdnormal_.+\.unity3d$", "spine_sdnormal_", ".unity3d")
 				.Concat(Match(@"^spine_sdshadow_.+\.unity3d$", "spine_sdshadow_", ".unity3d").Select(key => "shadow_" + key)),
@@ -35,6 +36,7 @@ internal static class Sources
 	public static string[] BundleNames(string source, string key, Resources? resources) => source switch
 	{
 		"unit_prefab" or "firearm" => [$"all_battleunitprefab_{key}.unity3d"],
+		"equipment_skill" => [$"all_equipment_skill_{key}.unity3d"],
 		"spine" => [$"spine_{key}_chara_base.cysp.unity3d"],
 		"unit_spine" => [$"spine_{UnitSpineIdentity(key).Kind}_{UnitSpineIdentity(key).Skin}.unity3d"],
 		"mode_spine" => [$"spine_sdmodechange_{key}_1.unity3d"],
@@ -57,6 +59,14 @@ internal static class Sources
 			case "unit_prefab":
 				var message = UnitPrefabBuilder.Build(int.Parse(key, CultureInfo.InvariantCulture), bytes, bundle);
 				rows.AddRow("prefab_tree", message.PrefabId, message.SourceSha256, message.UnityVersion, "ok", PrefabSerialization.Encode(message)); break;
+			case "equipment_skill":
+				int skillId = int.Parse(key, CultureInfo.InvariantCulture);
+				if (skillId <= 0) throw new InvalidDataException("Equipment skill ID must be positive.");
+				var equipment = bundle.Container.Single(pair => pair.Value.Type == AssetClassID.MonoBehaviour && pair.Value.ClassName == "ExSkillScriptable");
+				if (equipment.Key != $"assets/_elementsresources/resources/all/battle/equipmentskill/equipment_skill_{skillId}.asset")
+					throw new InvalidDataException("Equipment skill asset identity differs.");
+				foreach (string field in new[] { "KnockAnimationCurve", "KnockDownAnimationCurve", "EffectType" }) equipment.Value.Tree.Required(field);
+				rows.AddRow("equipment_skill", skillId, "a/" + names[0], equipment.Key, Tree.Json(equipment.Value.Tree)); break;
 			case "firearm":
 				var found = Firearms(bundle);
 				foreach (string dependency in bundle.Dependencies)
