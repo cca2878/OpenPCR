@@ -33,6 +33,7 @@ var suites = new (string Name, Action Run)[]
 	("MultiTargetAppearance", () => MultiTargetAppearanceTests.Run(Check)),
 	("LabyrinthRequest", () => LabyrinthRequestTests.Run(Check)),
 	("PlayerWire", () => PlayerWireTests.Run(Check)),
+	("CheckpointLayout", () => CheckpointLayoutTests.Run(Check)),
 };
 
 string[] selected;
