@@ -31,6 +31,9 @@ var legacy = ManifestBuilder.ParseLine("a/test.unity3d,0123456789abcdef012345678
 Check(legacy.PoolKey == legacy.Md5 && legacy.Size == 123, "legacy manifest address");
 var extended = ManifestBuilder.ParseLine("a/test.unity3d,0123456789abcdef0123456789abcdef,abcd0123456789ef,asset,123,0")!;
 Check(extended.PoolKey == "abcd0123456789ef", "short pool key must not use MD5");
+var listed = ManifestBuilder.ParseLine("a/test.unity3d,abcd0123456789ef,asset,123,")!;
+Check(listed.Md5 == null && listed.PoolKey == "abcd0123456789ef" && listed.Size == 123, "short listing row has a pool key and no MD5");
+Reject(() => ManifestBuilder.ParseLine("a/test.unity3d,0123456789abcdef,abcd0123456789ef,asset,123,0"), "extended row with a short MD5");
 Check(ManifestBuilder.ParseLine("  ") == null, "blank manifest line");
 Reject(() => ManifestBuilder.ParseLine("bad,row"), "short manifest row");
 Reject(() => ManifestBuilder.ParseLine("../escape,0123456789abcdef0123456789abcdef,asset,1,0"), "manifest traversal");
@@ -208,6 +211,19 @@ try
 		Check((long)command.ExecuteScalar()! == 2, "manifest depth first overwrite");
 		command.CommandText = "SELECT ver FROM manifest_meta"; Check((string)command.ExecuteScalar()! == "123", "explicit manifest version metadata");
 	}
+	// Each listing has a *_s twin without MD5s; whichever is read first, the row with the MD5 is the one kept.
+	string Short(string name, int size) => name + ",abcd0123456789ef,asset," + size + ",";
+	foreach (string order in new[] { "manifest/x\nmanifest/x_s", "manifest/x_s\nmanifest/x" })
+	{
+		string listing = string.Join('\n', order.Split('\n').Select(name => Row(name, 0)));
+		await ManifestBuilder.Build("124", generatedManifest, "https://fixture.invalid", url => Task.FromResult(url.EndsWith("manifest_assetmanifest", StringComparison.Ordinal) ? listing : url.EndsWith("_s", StringComparison.Ordinal) ? Short("a/twin.unity3d", 7) : Row("a/twin.unity3d", 7)));
+		using var connection = new SqliteConnection("Data Source=" + generatedManifest + ";Mode=ReadOnly;Pooling=False");
+		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "SELECT md5||'/'||parent_url FROM manifest_entries WHERE url='a/twin.unity3d'";
+		Check((string)command.ExecuteScalar()! == "0123456789abcdef0123456789abcdef/manifest/x", "short listing does not displace the MD5 row: " + order);
+	}
+	try { await ManifestBuilder.Build("124", generatedManifest, "https://fixture.invalid", url => Task.FromResult(url.EndsWith("manifest_assetmanifest", StringComparison.Ordinal) ? Row("manifest/x_s", 0) : Short("a/only-short.unity3d", 7))); throw new Exception("Accepted a bundle without an MD5"); }
+	catch (InvalidDataException) { assertions++; }
+	await ManifestBuilder.Build("123", generatedManifest, "https://fixture.invalid", url => Task.FromResult(url.EndsWith("manifest_assetmanifest", StringComparison.Ordinal) ? Row("manifest/child", 0) + "\n" + Row("a/repeated.unity3d", 1) : Row("a/repeated.unity3d", 2)));
 	byte[] manifestDigest = SHA256.HashData(File.ReadAllBytes(generatedManifest));
 	try { await ManifestBuilder.Build("123", generatedManifest, "https://fixture.invalid", _ => Task.FromResult(Row("manifest/manifest_assetmanifest", 0))); throw new Exception("Accepted manifest cycle"); }
 	catch (InvalidDataException) { assertions++; }
