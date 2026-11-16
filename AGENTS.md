@@ -20,7 +20,7 @@
 
 - 修改前先看工作树，保留无关改动。改了工具，顺带测一下它会拒绝的输入。
 - 文档和注释写当前的接口、限制和行为，保留必要的来源署名与许可信息。报告验证结果时说明实际跑了什么。
-- 提交前按 [构建与测试](docs/development/build-and-test.md) 设置构建模式、运行格式化，检查 diff 并做相关验证。精确暂存，不用 `git add -A` 或 `git add .`。
-- 提交遵守 [提交规范](docs/standards/README.md) 的 Conventional Commits。读写同一程序集输出的构建和检查按顺序执行。
+- 提交前按 [开发指南](docs/development.md) 设置构建模式、运行格式化，检查 diff 并做相关验证。精确暂存，不用 `git add -A` 或 `git add .`。
+- 提交遵守 [提交规范](docs/development.md#提交规范) 的 Conventional Commits。读写同一程序集输出的构建和检查按顺序执行。
 
-命令见 [构建与测试](docs/development/build-and-test.md)，场景与产品契约见 [战斗输入](docs/architecture/battle-inputs.md) 和 [Core I/O 参考](docs/reference/core-io.md)。
+命令见 [开发指南](docs/development.md)，请求与结果契约见 [战斗请求](docs/requests.md) 和 [战斗结果](docs/results.md)。

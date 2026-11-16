@@ -1,0 +1,62 @@
+# 战斗结果
+
+一份请求的运行结果是 `openpcr-battle-result/v2`。Runner 的 `run` 把它写到 stdout，Worker 的 `result` 命令和 C# 的 `BattleRunner.Run`、`BattleSequence.ReadResult()` 返回同一结构。
+
+```jsonc
+{
+  "Schema": "openpcr-battle-result/v2",
+  "Completed": true,                 // 整个序列已经结束
+  "Battles": [ { "Index": 0, "Battle": { }, "Settlement": { }, "Next": null } ],
+  "Outcome": null                    // 黎明界 EX 的整场结算，其它玩法为 null
+}
+```
+
+`Battles` 每场一项。`Next` 只用于黎明界 EX，见 [黎明界](labyrinth.md#结果)。
+
+## Battle
+
+| 字段 | 说明 |
+| --- | --- |
+| `Completed` | 本场已经正常结束（胜利、失败或时间到，且结束流程已走完） |
+| `Result` | `WIN`、`LOSE`、`TIME_OVER` 等；是否结束以 `Completed` 为准 |
+| `EngineFrame` | 宿主已经推进的帧数，即 `--max-engine-frames` 计数的对象 |
+| `BattleFrame` | 战斗内部的帧号。UB 演出等暂停期间宿主照常推进，两者会不同，不能互相换算 |
+| `TimeRemaining` | 战斗倒计时的剩余秒数 |
+| `Units` | 开战时已在场的单位的终态 `{UnitId, Enemy, Hp, MaxHp, Energy}`，不含之后召唤出的单位 |
+| `FrameRate` | 本场实际运行的帧率 |
+| `SystemId` | 本场玩法的处理器 ID：公会战 107、训练场 909、黎明界 136 |
+| `Csv` | 战斗日志，格式与客户端生成的日志相同，按 `Player.ini_setting.battle_log_type` 开启的类型记录 |
+| `RandomState` | 读取结果时的随机数状态 |
+| `ScriptExceptions` | 战斗脚本中发生的异常，按发生顺序记录；没有异常时省略此字段，见下文 |
+
+## Settlement
+
+本场的结算，本场未完成时为 null。
+
+| 玩法 | 内容 |
+| --- | --- |
+| 公会战、训练场 | `ClanBattleId`、`Phase`、`OrderNum`、`TotalDamage`、`Hp[{UnitId, ViewerId, Hp}]`、`Damage[{UnitId, ViewerId, Damage, Rarity}]` |
+| 黎明界普通／困难 | `openpcr-labyrinth-settlement/v2`：`QuestId`、`RemainTime`（毫秒）、`AutoClear`、`Hp` |
+| 黎明界 EX | `openpcr-labyrinth-ex-settlement/v2`：本队的队号、是否最终队、敌我状态 |
+
+`Hp` 列表不含召唤单位。
+
+结果中的 `ViewerId` 是归属标记：己方为 1，训练场支援为 2。
+
+## 帧预算与完成
+
+每场最多推进 `MaxEngineFrames` 个宿主帧（Runner 的 `--max-engine-frames`）。它是安全上限，不是战斗时限；UB 演出等暂停期间宿主帧照常增加，预算要留足余量，示例使用 20000。
+
+某场用完预算仍未结束时，该场 `Completed` 为 false、`Settlement` 为 null，序列停在这一场，结果的 `Completed` 也为 false。Runner 以退出码 3 表示这种情况。
+
+## 脚本异常
+
+战斗脚本在某一帧内抛出异常时，OpenPCR 记录它，中断这一帧中该段脚本剩余的语句，然后继续推进：已经写入的状态和随机数消耗保留原样，下一帧照常执行。
+
+每条记录包含 `EngineFrame`、`BattleFrame`、`TimeRemaining`、`Callback`、`ExceptionType`、`Message` 和 `StackTrace`。同一场多次发生时分别记录；恢复检查点时，记录回到检查点时的状态。
+
+无法确定出处的异常，以及输入、资源或 OpenPCR 自身的错误，不会被这样处理，而是直接让运行失败。
+
+## 确定性
+
+相同的请求、资源和运行设置每次产生逐字节相同的结果和日志。
