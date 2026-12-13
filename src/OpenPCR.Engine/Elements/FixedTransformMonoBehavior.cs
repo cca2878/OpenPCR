@@ -28,9 +28,15 @@ namespace Elements
 			public Vector3 position
 			{
 				[global::OpenPCR.Migration("f711659c-34c6-43c6-a2de-57d1fe8f8763")]
+				[global::OpenPCR.Optimization("49d8aae8-7335-481a-8bfb-c6dc209ae231")]
 				get
 				{
+#if OPENPCR_OPTIMIZED
+					Transform parent = TargetTransform.parent;
+					return parent == null ? localPosition : parent.TransformPoint(localPosition);
+#else
 					return TargetTransform.parent == null ? localPosition : TargetTransform.parent.TransformPoint(localPosition);
+#endif
 				}
 
 				[global::OpenPCR.Migration("8f6aeb9f-cb4f-485a-bce4-cf333695a165")]

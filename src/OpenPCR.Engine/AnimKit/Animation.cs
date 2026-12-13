@@ -12,6 +12,33 @@ namespace OpenPCR.AnimKit
 		internal Timeline[] activeTimelines;
 		[global::OpenPCR.Optimization("de238eb3-004a-4360-9f1b-81b90aaf3d49")]
 		internal int[] activeIndices;
+		[global::OpenPCR.Optimization("1bc87c28-52ed-457c-9240-689771106bcd")]
+		internal int[] rotateIndices;
+		[global::OpenPCR.Optimization("d1eec2cb-9988-455c-879f-bebc2692aa2d")]
+		internal byte uniquePropertyIdsState;
+		[global::OpenPCR.Optimization("031de78e-c587-4758-85a1-b92f44555e14")]
+		internal bool HasUniquePropertyIds()
+		{
+			if (uniquePropertyIdsState != 0) return uniquePropertyIdsState == 1;
+			System.Collections.Generic.HashSet<int> ids = timelineIds;
+			if (ids == null)
+			{
+				Timeline[] items = timelines.Items;
+				int count = timelines.Count;
+				ids = new System.Collections.Generic.HashSet<int>(count);
+				bool unique = true;
+				for (int i = 0; i < count; i++)
+				{
+					if (!ids.Add(items[i].PropertyId)) unique = false;
+				}
+				timelineIds = ids;
+				uniquePropertyIdsState = unique ? (byte)1 : (byte)2;
+				return unique;
+			}
+			bool allUnique = ids.Count == timelines.Count;
+			uniquePropertyIdsState = allUnique ? (byte)1 : (byte)2;
+			return allUnique;
+		}
 		[global::OpenPCR.Optimization("078ba2cc-e90f-4eff-9034-180f2ab8c51c")]
 		internal void EnsureActiveTimelines()
 		{
@@ -19,13 +46,21 @@ namespace OpenPCR.AnimKit
 			Timeline[] items = timelines.Items;
 			int count = timelines.Count;
 			int activeCount = 0;
+			int rotateCount = 0;
 			for (int i = 0; i < count; i++)
 			{
-				if (!(items[i] is global::OpenPCR.INoOpTimeline)) activeCount++;
+				Timeline timeline = items[i];
+				if (!(timeline is global::OpenPCR.INoOpTimeline))
+				{
+					activeCount++;
+					if (timeline is RotateTimeline) rotateCount++;
+				}
 			}
 			Timeline[] filtered = activeCount == 0 ? Array.Empty<Timeline>() : new Timeline[activeCount];
 			int[] indices = activeCount == 0 ? Array.Empty<int>() : new int[activeCount];
+			int[] rotIndices = rotateCount == 0 ? Array.Empty<int>() : new int[rotateCount];
 			int write = 0;
+			int rotWrite = 0;
 			for (int i = 0; i < count; i++)
 			{
 				Timeline timeline = items[i];
@@ -34,8 +69,10 @@ namespace OpenPCR.AnimKit
 					filtered[write] = timeline;
 					indices[write] = i;
 					write++;
+					if (timeline is RotateTimeline) rotIndices[rotWrite++] = i;
 				}
 			}
+			rotateIndices = rotIndices;
 			activeIndices = indices;
 			activeTimelines = filtered;
 		}

@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Elements;
@@ -64,9 +66,9 @@ internal sealed class RuntimeMasterData : IDisposable
 		Load("masterPositionSetting", "position_setting");
 		Load("masterDodgeTpRecovery", "dodge_tp_recovery");
 		Load("masterTalentFormationBonus", "talent_formation_bonus");
-		var formation = Load("masterTalentFormationOverwrite", "talent_formation_overwrite");
+		var formation = LoadScoped("masterTalentFormationOverwrite", "talent_formation_overwrite", scope?.FormationOverwriteIds);
 		GroupContentTarget<MasterTalentFormationOverwrite.TalentFormationOverwrite>(formation, "_dictionaryOfListWithContentTypeAndTargetValue1", scope);
-		var extra = Load("masterExtraEffectData", "extra_effect_data");
+		var extra = LoadScoped("masterExtraEffectData", "extra_effect_data", scope?.ExtraEffectIds);
 		GroupContentTarget<MasterExtraEffectData.ExtraEffectData>(extra, "_dictionaryOfListWithContentTypeAndTargetValue1", scope);
 		var clanMap = Load("masterClanBattle2MapData", "clan_battle_2_map_data", "id");
 		Group(clanMap, "_dictionaryOfListWithClanBattleId", static (MasterClanBattle2MapData.ClanBattle2MapData row) => row.clan_battle_id, "SELECT DISTINCT clan_battle_id FROM clan_battle_2_map_data");
@@ -117,34 +119,75 @@ internal sealed class RuntimeMasterData : IDisposable
 	public void PrepareLabyrinthQuestLookups(int category, int questId)
 	{
 		if (category is not (59 or 60) || questId <= 0) throw new ArgumentException("Explicit Labyrinth category and quest required.");
-		foreach (object master in new object[] { Manager.masterTalentFormationOverwrite, Manager.masterExtraEffectData })
+		ulong key = unchecked((uint)category | ((ulong)(uint)questId << 32));
+		PrepareContentTargetLookup<MasterTalentFormationOverwrite.TalentFormationOverwrite>(Manager.masterTalentFormationOverwrite, "masterTalentFormationOverwrite", "talent_formation_overwrite", category, questId, key);
+		PrepareContentTargetLookup<MasterExtraEffectData.ExtraEffectData>(Manager.masterExtraEffectData, "masterExtraEffectData", "extra_effect_data", category, questId, key);
+	}
+	private void PrepareContentTargetLookup<TRow>(object master, string property, string table, int category, int questId, ulong key) where TRow : class
+	{
+		var binding = GetTableBinding(property);
+		var cache = (Dictionary<int, TRow>)binding.GetLazyCache(master);
+		if (activeScope is not null)
 		{
-			var groups = (IDictionary)RuntimeBinding.Get(master, "_dictionaryOfListWithContentTypeAndTargetValue1")!;
-			var list = (IList)Activator.CreateInstance(groups.GetType().GetGenericArguments()[1])!;
-			// Both complete tables were loaded from this deployment; absence is now an explicit query result.
-			foreach (object row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
-				if ((int)RuntimeBinding.Get(row, "_content_type")! == category && (int)RuntimeBinding.Get(row, "_target_value_1")! == questId) list.Add(row);
-			groups[unchecked((uint)category | ((ulong)(uint)questId << 32))] = list;
+			var graph = ClosureGraph();
+			var index = table == "talent_formation_overwrite" ? graph.TalentFormationOverwriteIds : graph.ExtraEffectDataIds;
+			if (index.TryGetValue(key, out var rowIds) && tableRows.TryGet(identity, (property, table, null), out var stored))
+			{
+				List<int>? missing = null;
+				for (int i = 0; i < rowIds.Length; i++)
+				{
+					if (!cache.ContainsKey(rowIds[i])) (missing ??= new List<int>()).Add(rowIds[i]);
+				}
+				if (missing is not null) stored.PopulateSelected(cache, missing);
+			}
 		}
+		var groups = (Dictionary<ulong, List<TRow>>)GetFieldValue(master, "_dictionaryOfListWithContentTypeAndTargetValue1")!;
+		var (getContentType, getTarget1) = GetContentTargetGetters(typeof(TRow));
+		var list = new List<TRow>();
+		foreach (var row in cache.Values)
+			if (getContentType(row) == category && getTarget1(row) == questId) list.Add(row);
+		groups[key] = list;
 	}
 	private void LoadAttenuations<T>(string property, string table, Func<T, int> limit)
 	{
 		var master = Load(property, table);
-		var cache = (IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!;
-		var values = cache.Values.Cast<T>().ToList();
+		var cache = GetTableBinding(property).GetLazyCache(master);
+		var values = new List<T>(cache.Count);
+		foreach (T item in cache.Values) values.Add(item);
 		values.Sort((left, right) => limit(left).CompareTo(limit(right)));
 		if (values.Count == 0) throw new InvalidDataException("Empty attenuation table: " + table);
 		RuntimeBinding.Set(master, "Attenuations", values);
 	}
 	private static readonly string[] ClanMapColumns = { "clan_battle_id", "lap_num_from", "lap_num_to", "aura_effect", "phase" };
 	private static readonly string[] ClanMapFields = ClanMapColumns.Select(name => "_" + name).ToArray();
+	private static readonly Action<MasterClanBattle2MapData.ClanBattle2MapData, int[], int[]> clanMapSetter = CompileClanMapSetter();
+	private static Action<MasterClanBattle2MapData.ClanBattle2MapData, int[], int[]> CompileClanMapSetter()
+	{
+		var row = Expression.Parameter(typeof(MasterClanBattle2MapData.ClanBattle2MapData));
+		var values = Expression.Parameter(typeof(int[]));
+		var bossIds = Expression.Parameter(typeof(int[]));
+		var statements = new List<Expression>(ClanMapFields.Length + 1);
+		for (int i = 0; i < ClanMapFields.Length; i++)
+		{
+			var field = typeof(MasterClanBattle2MapData.ClanBattle2MapData).GetField(ClanMapFields[i], RuntimeBinding.Members)
+				?? throw new MissingFieldException(typeof(MasterClanBattle2MapData.ClanBattle2MapData).FullName, ClanMapFields[i]);
+			Expression val = Expression.ArrayIndex(values, Expression.Constant(i));
+			if (field.FieldType != typeof(int)) val = Expression.Convert(val, field.FieldType);
+			statements.Add(Expression.Assign(Expression.Field(row, field), val));
+		}
+		var bossMember = (MemberInfo?)typeof(MasterClanBattle2MapData.ClanBattle2MapData).GetProperty("BossIds", RuntimeBinding.Members)
+			?? typeof(MasterClanBattle2MapData.ClanBattle2MapData).GetField("BossIds", RuntimeBinding.Members)
+			?? throw new MissingMemberException(typeof(MasterClanBattle2MapData.ClanBattle2MapData).FullName, "BossIds");
+		statements.Add(bossMember is PropertyInfo prop
+			? Expression.Assign(Expression.Property(row, prop), bossIds)
+			: Expression.Assign(Expression.Field(row, (FieldInfo)bossMember), bossIds));
+		return Expression.Lambda<Action<MasterClanBattle2MapData.ClanBattle2MapData, int[], int[]>>(Expression.Block(statements), row, values, bossIds).Compile();
+	}
 	private static MasterClanBattle2MapData.ClanBattle2MapData PrepareClanMap(int[] values, int[] bossIds)
 	{
 		// Named deployed input projection; full product row constructor remains an explicit boundary.
 		var row = (MasterClanBattle2MapData.ClanBattle2MapData)RuntimeHelpers.GetUninitializedObject(typeof(MasterClanBattle2MapData.ClanBattle2MapData));
-		for (int index = 0; index < ClanMapColumns.Length; index++)
-			RuntimeBinding.Set(row, ClanMapFields[index], (global::System.Int32)values[index]);
-		RuntimeBinding.Set(row, "BossIds", bossIds);
+		clanMapSetter(row, values, bossIds);
 		return row;
 	}
 
@@ -261,22 +304,202 @@ internal sealed class RuntimeMasterData : IDisposable
 		return builder(source, create, indexByKey);
 	}
 
+	private sealed class MasterTableBinding
+	{
+		public readonly Type KeyType;
+		public readonly Type RowType;
+		public readonly Func<object> CreateMaster;
+		public readonly Action<MasterDataManager, object> SetOnManager;
+		public readonly Func<object, IDictionary> GetLazyCache;
+		public readonly Action<object, IDictionary>? SetStrictCache;
+		public MasterTableBinding(Type keyType, Type rowType, Func<object> createMaster, Action<MasterDataManager, object> setOnManager, Func<object, IDictionary> getLazyCache, Action<object, IDictionary>? setStrictCache)
+		{
+			KeyType = keyType; RowType = rowType; CreateMaster = createMaster; SetOnManager = setOnManager; GetLazyCache = getLazyCache; SetStrictCache = setStrictCache;
+		}
+	}
+	private static readonly ConcurrentDictionary<string, MasterTableBinding> tableBindings = new();
+	private static readonly ConcurrentDictionary<(Type, string), Func<object, object?>> fieldGetters = new();
+	private static readonly ConcurrentDictionary<Type, (Func<object, int> ContentType, Func<object, int> Target1)> contentTargetGetters = new();
+	private static readonly ConcurrentDictionary<ConstructorInfo, Func<SqliteDataReader, int[], object>> scalarReaderFactories = new();
+	private static readonly MethodInfo readInt32Method = typeof(RuntimeMasterData).GetMethod(nameof(ReadInt32), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readInt64Method = typeof(RuntimeMasterData).GetMethod(nameof(ReadInt64), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readDoubleMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadDouble), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readSingleMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadSingle), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readByteMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadByte), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readBooleanMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadBoolean), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readStringMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadString), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readIsNullMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadIsNull), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly MethodInfo readConvertMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadConvert), BindingFlags.Static | BindingFlags.NonPublic)!;
+	private static readonly (string[] Columns, Action<MasterUnitData.UnitData, SqliteDataReader, int[]> ReadRow) unitDataReader = CompileUnitDataReader();
+
+	private static MasterTableBinding GetTableBinding(string property)
+		=> tableBindings.TryGetValue(property, out var cached) ? cached : tableBindings.GetOrAdd(property, CompileTableBinding);
+
+	private static MasterTableBinding CompileTableBinding(string property)
+	{
+		var prop = typeof(MasterDataManager).GetProperty(property) ?? throw new MissingMemberException(typeof(MasterDataManager).FullName, property);
+		var type = prop.PropertyType;
+		var ctor = type.GetConstructors().Single();
+		var ctorParam = ctor.GetParameters().Single();
+		var createMaster = Expression.Lambda<Func<object>>(
+			Expression.Convert(Expression.New(ctor, Expression.Constant(null, ctorParam.ParameterType)), typeof(object))).Compile();
+		var mgrParam = Expression.Parameter(typeof(MasterDataManager));
+		var valParam = Expression.Parameter(typeof(object));
+		Action<MasterDataManager, object> setOnManager;
+		if (prop.SetMethod is not null)
+		{
+			setOnManager = Expression.Lambda<Action<MasterDataManager, object>>(
+				Expression.Call(mgrParam, prop.SetMethod, Expression.Convert(valParam, type)), mgrParam, valParam).Compile();
+		}
+		else
+		{
+			setOnManager = (m, v) => RuntimeBinding.Set(m, property, v);
+		}
+		var cacheField = type.GetField("_lazyPrimaryKeyDictionary", RuntimeBinding.Members) ?? throw new MissingFieldException(type.FullName, "_lazyPrimaryKeyDictionary");
+		var types = cacheField.FieldType.GetGenericArguments();
+		var objParam = Expression.Parameter(typeof(object));
+		var getLazyCache = Expression.Lambda<Func<object, IDictionary>>(
+			Expression.Convert(Expression.Field(Expression.Convert(objParam, type), cacheField), typeof(IDictionary)), objParam).Compile();
+		var strictField = type.GetField("_strictPrimaryKeyDictionary", RuntimeBinding.Members);
+		Action<object, IDictionary>? setStrictCache = null;
+		if (strictField is not null)
+		{
+			var dictParam = Expression.Parameter(typeof(IDictionary));
+			setStrictCache = Expression.Lambda<Action<object, IDictionary>>(
+				Expression.Assign(Expression.Field(Expression.Convert(objParam, type), strictField), Expression.Convert(dictParam, strictField.FieldType)), objParam, dictParam).Compile();
+		}
+		return new MasterTableBinding(types[0], types[1], createMaster, setOnManager, getLazyCache, setStrictCache);
+	}
+
+	private static object? GetFieldValue(object target, string fieldName)
+	{
+		var type = target.GetType();
+		var getter = fieldGetters.TryGetValue((type, fieldName), out var cached) ? cached : fieldGetters.GetOrAdd((type, fieldName), static key =>
+		{
+			FieldInfo? field = null;
+			for (Type? t = key.Item1; t is not null && field is null; t = t.BaseType)
+				field = t.GetField(key.Item2, RuntimeBinding.Members | BindingFlags.DeclaredOnly);
+			if (field is null) throw new MissingFieldException(key.Item1.FullName, key.Item2);
+			var p = Expression.Parameter(typeof(object));
+			return Expression.Lambda<Func<object, object?>>(Expression.Convert(Expression.Field(Expression.Convert(p, field.DeclaringType!), field), typeof(object)), p).Compile();
+		});
+		return getter(target);
+	}
+
+	private static (Func<object, int> ContentType, Func<object, int> Target1) GetContentTargetGetters(Type rowType)
+		=> contentTargetGetters.TryGetValue(rowType, out var cached) ? cached : contentTargetGetters.GetOrAdd(rowType, static type =>
+		{
+			static Func<object, int> CompileIntGetter(Type t, string fieldName)
+			{
+				var f = t.GetField(fieldName, RuntimeBinding.Members) ?? throw new MissingFieldException(t.FullName, fieldName);
+				var p = Expression.Parameter(typeof(object));
+				Expression access = Expression.Field(Expression.Convert(p, f.DeclaringType!), f);
+				if (access.Type != typeof(int)) access = Expression.Convert(access, typeof(int));
+				return Expression.Lambda<Func<object, int>>(access, p).Compile();
+			}
+			return (CompileIntGetter(type, "_content_type"), CompileIntGetter(type, "_target_value_1"));
+		});
+
+	private static bool IsPureScalarRowType(Type rowType)
+		=> rowType == typeof(MasterEnemyParameter.EnemyParameter)
+		|| rowType == typeof(MasterSkillAction.SkillAction)
+		|| rowType == typeof(MasterUnitEnemyData.UnitEnemyData)
+		|| rowType == typeof(MasterEnemyTalentWeakness.EnemyTalentWeakness)
+		|| rowType == typeof(MasterUnitTalent.UnitTalent)
+		|| rowType == typeof(MasterUnitRoleData.UnitRoleData)
+		|| rowType == typeof(MasterExEquipmentData.ExEquipmentData)
+		|| rowType == typeof(MasterEnemyIgnoreSkillRf.EnemyIgnoreSkillRf)
+		|| rowType == typeof(MasterEnemyEnableVoice.EnemyEnableVoice)
+		|| rowType == typeof(MasterLabyrinthRelicEffect.LabyrinthRelicEffect)
+		|| rowType == typeof(MasterRelicSkillExecTime.RelicSkillExecTime)
+		|| rowType == typeof(MasterRelicActionExecTime.RelicActionExecTime)
+		|| rowType == typeof(MasterUnitSkillDataRf.UnitSkillDataRf)
+		|| rowType == typeof(MasterSpskillLvInitializeData.SpskillLvInitializeData)
+		|| rowType == typeof(MasterSpBattleVoice.SpBattleVoice)
+		|| rowType == typeof(MasterContentReleaseData.ContentReleaseData)
+		|| rowType == typeof(MasterDodgeTpRecovery.DodgeTpRecovery)
+		|| rowType == typeof(MasterAilmentData.AilmentData)
+		|| rowType == typeof(MasterLabyrinthSetting.LabyrinthSetting)
+		|| rowType == typeof(MasterTalent.Talent)
+		|| rowType == typeof(MasterTpRecoveryAt.TpRecoveryAt)
+		|| rowType == typeof(MasterHpDrainAt.HpDrainAt)
+		|| rowType == typeof(MasterPositionSetting.PositionSetting)
+		|| rowType == typeof(MasterUnitConversion.UnitConversion)
+		|| rowType == typeof(MasterExceptEr.ExceptEr);
+
+	private static int ReadInt32(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? 0 : reader.GetInt32(ordinal);
+	private static long ReadInt64(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? 0L : reader.GetInt64(ordinal);
+	private static double ReadDouble(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? 0d : reader.GetDouble(ordinal);
+	private static float ReadSingle(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? 0f : (float)reader.GetDouble(ordinal);
+	private static byte ReadByte(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? (byte)0 : (byte)reader.GetInt32(ordinal);
+	private static bool ReadBoolean(SqliteDataReader reader, int ordinal) => !reader.IsDBNull(ordinal) && reader.GetInt64(ordinal) != 0;
+	private static string ReadString(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? "" : reader.GetString(ordinal);
+	private static bool ReadIsNull(SqliteDataReader reader, int ordinal) => reader.IsDBNull(ordinal);
+	private static object ReadConvert(SqliteDataReader reader, int ordinal, Type targetType)
+		=> Convert.ChangeType(reader.IsDBNull(ordinal) ? targetType == typeof(string) ? "" : 0 : reader.GetValue(ordinal), targetType, CultureInfo.InvariantCulture);
+
+	private static Func<SqliteDataReader, int[], object> CompileScalarReader(ConstructorInfo constructor)
+	{
+		var readerParam = Expression.Parameter(typeof(SqliteDataReader));
+		var ordinalsParam = Expression.Parameter(typeof(int[]));
+		var parameters = constructor.GetParameters();
+		var args = new Expression[parameters.Length];
+		for (int i = 0; i < parameters.Length; i++)
+		{
+			var p = parameters[i];
+			var ordExpr = Expression.ArrayIndex(ordinalsParam, Expression.Constant(i));
+			if (p.Name == "nameIsNull")
+				args[i] = Expression.Call(readIsNullMethod, readerParam, ordExpr);
+			else if (p.ParameterType == typeof(int))
+				args[i] = Expression.Call(readInt32Method, readerParam, ordExpr);
+			else if (p.ParameterType == typeof(long))
+				args[i] = Expression.Call(readInt64Method, readerParam, ordExpr);
+			else if (p.ParameterType == typeof(double))
+				args[i] = Expression.Call(readDoubleMethod, readerParam, ordExpr);
+			else if (p.ParameterType == typeof(float))
+				args[i] = Expression.Call(readSingleMethod, readerParam, ordExpr);
+			else if (p.ParameterType == typeof(byte))
+				args[i] = Expression.Call(readByteMethod, readerParam, ordExpr);
+			else if (p.ParameterType == typeof(bool))
+				args[i] = Expression.Call(readBooleanMethod, readerParam, ordExpr);
+			else if (p.ParameterType == typeof(string))
+				args[i] = Expression.Call(readStringMethod, readerParam, ordExpr);
+			else
+				args[i] = Expression.Convert(Expression.Call(readConvertMethod, readerParam, ordExpr, Expression.Constant(p.ParameterType)), p.ParameterType);
+		}
+		var body = Expression.Convert(Expression.New(constructor, args), typeof(object));
+		return Expression.Lambda<Func<SqliteDataReader, int[], object>>(body, readerParam, ordinalsParam).Compile();
+	}
+
+	private static int[] ResolveConstructorOrdinals(string table, ConstructorInfo rowConstructor, SqliteDataReader reader)
+	{
+		var columns = new Dictionary<string, int>(reader.FieldCount, StringComparer.Ordinal);
+		for (int i = 0; i < reader.FieldCount; i++) columns.Add(reader.GetName(i), i);
+		var parameters = rowConstructor.GetParameters();
+		var ordinals = new int[parameters.Length];
+		for (int i = 0; i < parameters.Length; i++)
+		{
+			string name = ConstructorColumn(table, parameters[i].Name!, columns);
+			if (!columns.TryGetValue(name, out int ord)) throw new InvalidDataException(table + " missing required constructor column " + name);
+			ordinals[i] = ord;
+		}
+		return ordinals;
+	}
+
 	internal object Load(string property, string table, string? order = null)
 		=> LoadCore(property, table, order, null);
 	private object LoadScoped(string property, string table, IReadOnlyCollection<int>? selectedKeys)
 		=> LoadCore(property, table, null, selectedKeys);
 	private object LoadCore(string property, string table, string? order, IReadOnlyCollection<int>? selectedKeys)
 	{
-		var type = typeof(MasterDataManager).GetProperty(property)!.PropertyType;
-		var master = type.GetConstructors().Single().Invoke(new object?[] { null });
-		RuntimeBinding.Set(Manager, property, master);
-		var cacheField = type.GetField("_lazyPrimaryKeyDictionary", RuntimeBinding.Members) ?? throw new MissingFieldException(type.FullName, "_lazyPrimaryKeyDictionary");
-		var cache = (IDictionary)cacheField.GetValue(master)!;
-		var types = cacheField.FieldType.GetGenericArguments();
+		var binding = GetTableBinding(property);
+		var master = binding.CreateMaster();
+		binding.SetOnManager(Manager, master);
+		var cache = binding.GetLazyCache(master);
 		bool loaded = false;
 		var rows = tableRows.GetOrAdd(identity, (property, table, order), _ =>
 		{
-			var inputs = ReadTableRows(table, order, types[0], types[1], selectedKeys is null ? cache : null);
+			var inputs = ReadTableRows(table, order, binding.KeyType, binding.RowType, selectedKeys is null ? cache : null);
 			loaded = selectedKeys is null;
 			return inputs;
 		});
@@ -285,7 +508,7 @@ internal sealed class RuntimeMasterData : IDisposable
 			if (selectedKeys is not null) rows.PopulateSelected(cache, selectedKeys);
 			else rows.Populate(cache);
 		}
-		type.GetField("_strictPrimaryKeyDictionary", RuntimeBinding.Members)?.SetValue(master, cache);
+		binding.SetStrictCache?.Invoke(master, cache);
 		return master;
 	}
 
@@ -296,12 +519,13 @@ internal sealed class RuntimeMasterData : IDisposable
 			?? throw new InvalidDataException("No row input constructor: " + rowType.FullName);
 		using var command = Select(table, order);
 		using var reader = command.ExecuteReader();
-		var arguments = ReadArguments(table, constructor, reader);
+		var ordinals = ResolveConstructorOrdinals(table, constructor, reader);
 		var rows = new List<(object Key, object Source)>();
 		if (table == "clan_battle_2_map_data")
 		{
 			var columns = ClanMapColumns.Select(reader.GetOrdinal).ToArray();
 			var bosses = Enumerable.Range(1, 5).Select(index => reader.GetOrdinal("boss_id_" + index)).ToArray();
+			int keyOrdinal = ordinals[0];
 			static object CreateClanRow(object source)
 			{
 				var (values, bossIds) = ((int[], int[]))source;
@@ -309,42 +533,58 @@ internal sealed class RuntimeMasterData : IDisposable
 			}
 			while (reader.Read())
 			{
-				object key = arguments()[0]!;
-				var source = (columns.Select(reader.GetInt32).ToArray(), bosses.Select(reader.GetInt32).ToArray());
+				object key = ReadInt32(reader, keyOrdinal);
+				var vals = new int[columns.Length];
+				for (int i = 0; i < columns.Length; i++) vals[i] = reader.GetInt32(columns[i]);
+				var bossIds = new int[bosses.Length];
+				for (int i = 0; i < bosses.Length; i++) bossIds[i] = reader.GetInt32(bosses[i]);
+				var source = (vals, bossIds);
 				if (firstTable is not null) firstTable.Add(key, CreateClanRow(source));
 				rows.Add((key, source));
 			}
 			return CreateTableRows(keyType, rowType, rows, CreateClanRow, indexByKey: false);
 		}
 
-		var create = factories.GetOrAdd(constructor, CompileFactory);
-		// These two large tables consist solely of scalar assignments. Keep their detached initial values.
+		// Verified pure-scalar tables consist solely of scalar assignments with no mutable reference fields or SetUp side effects.
 		// Replay the other constructors, including SkillData.SetUp, in table order under the active manager.
-		bool scalar = rowType == typeof(MasterEnemyParameter.EnemyParameter) || rowType == typeof(MasterSkillAction.SkillAction);
-		bool indexByKey = keyType == typeof(int) && table is "skill_action" or "skill_data" or "unit_skill_data" or "unit_attack_pattern" or "unit_enemy_data" or "enemy_parameter" or "enemy_m_parts" or "enemy_talent_weakness";
+		bool scalar = IsPureScalarRowType(rowType);
+		bool indexByKey = keyType == typeof(int) && table is "skill_action" or "skill_data" or "unit_skill_data" or "unit_attack_pattern" or "unit_enemy_data" or "enemy_parameter" or "enemy_m_parts" or "enemy_talent_weakness" or "talent_formation_overwrite" or "extra_effect_data";
+		if (scalar)
+		{
+			var readRow = scalarReaderFactories.GetOrAdd(constructor, CompileScalarReader);
+			var parameters = constructor.GetParameters();
+			var keyParamType = parameters[0].ParameterType;
+			int ord0 = ordinals[0];
+			int ord1 = ordinals.Length > 1 ? ordinals[1] : -1;
+			while (reader.Read())
+			{
+				object key = keyType == typeof(int) && keyParamType == typeof(int)
+					? SharedBoxes.Share(ReadInt32(reader, ord0))!
+					: keyType == typeof(ulong)
+						? unchecked((uint)ReadInt32(reader, ord0) | ((ulong)(uint)ReadInt32(reader, ord1) << 32))
+						: ReadConvert(reader, ord0, keyType);
+				var row = readRow(reader, ordinals);
+				if (firstTable is not null) firstTable.Add(key, row);
+				rows.Add((key, RuntimeBinding.ShallowClone(row)));
+			}
+			return CreateTableRows(keyType, rowType, rows, RuntimeBinding.ShallowClone, indexByKey);
+		}
+		var create = factories.GetOrAdd(constructor, CompileFactory);
+		var arguments = ReadArguments(table, constructor, reader, ordinals);
 		while (reader.Read())
 		{
 			var values = arguments();
 			object key = values[0]!;
 			if (keyType == typeof(ulong))
 				key = unchecked(Convert.ToUInt32(values[0], CultureInfo.InvariantCulture) | ((ulong)Convert.ToUInt32(values[1], CultureInfo.InvariantCulture) << 32));
-			if (scalar)
-			{
-				var row = create(values);
-				if (firstTable is not null) firstTable.Add(key, row);
-				rows.Add((key, RuntimeBinding.ShallowClone(row)));
-			}
-			else
-			{
-				if (firstTable is not null) firstTable.Add(key, create(values));
-				for (int i = 0; i < values.Length; i++) values[i] = SharedBoxes.Share(values[i]);
-				rows.Add((key, values));
-			}
+			if (firstTable is not null) firstTable.Add(key, create(values));
+			for (int i = 0; i < values.Length; i++) values[i] = SharedBoxes.Share(values[i]);
+			rows.Add((key, values));
 		}
-		return CreateTableRows(keyType, rowType, rows, scalar ? RuntimeBinding.ShallowClone : source => create((object?[])source), indexByKey);
+		return CreateTableRows(keyType, rowType, rows, source => create((object?[])source), indexByKey);
 	}
 
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<ConstructorInfo, Func<object?[], object>> factories = new();
+	private static readonly ConcurrentDictionary<ConstructorInfo, Func<object?[], object>> factories = new();
 
 	private SqliteCommand Select(string table, string? order)
 	{
@@ -355,20 +595,42 @@ internal sealed class RuntimeMasterData : IDisposable
 
 	/// <summary>Maps constructor parameters to columns once; the returned reader converts the current row.</summary>
 	private static Func<object?[]> ReadArguments(string table, ConstructorInfo rowConstructor, SqliteDataReader reader)
+		=> ReadArguments(table, rowConstructor, reader, ResolveConstructorOrdinals(table, rowConstructor, reader));
+	private static Func<object?[]> ReadArguments(string table, ConstructorInfo rowConstructor, SqliteDataReader reader, int[] ordinals)
 	{
-		var columns = Enumerable.Range(0, reader.FieldCount).ToDictionary(reader.GetName, ordinal => ordinal, StringComparer.Ordinal);
 		var parameters = rowConstructor.GetParameters();
-		var names = parameters.Select(parameter => ConstructorColumn(table, parameter.Name!, columns)).ToArray();
-		foreach (string name in names) if (!columns.ContainsKey(name)) throw new InvalidDataException(table + " missing required constructor column " + name);
-		var ordinals = names.Select(name => columns[name]).ToArray();
+		var kinds = new byte[parameters.Length];
+		for (int i = 0; i < parameters.Length; i++)
+		{
+			var p = parameters[i];
+			kinds[i] = p.Name == "nameIsNull" ? (byte)1
+				: p.ParameterType == typeof(int) ? (byte)2
+				: p.ParameterType == typeof(long) ? (byte)3
+				: p.ParameterType == typeof(double) ? (byte)4
+				: p.ParameterType == typeof(float) ? (byte)5
+				: p.ParameterType == typeof(byte) ? (byte)6
+				: p.ParameterType == typeof(bool) ? (byte)7
+				: p.ParameterType == typeof(string) ? (byte)8
+				: (byte)0;
+		}
 		return () =>
 		{
 			var arguments = new object?[parameters.Length];
 			for (int index = 0; index < parameters.Length; index++)
 			{
-				var parameter = parameters[index]; int ordinal = ordinals[index];
-				arguments[index] = parameter.Name == "nameIsNull" ? reader.IsDBNull(ordinal) :
-					Convert.ChangeType(reader.IsDBNull(ordinal) ? parameter.ParameterType == typeof(string) ? "" : 0 : reader.GetValue(ordinal), parameter.ParameterType, CultureInfo.InvariantCulture);
+				int ordinal = ordinals[index];
+				arguments[index] = kinds[index] switch
+				{
+					1 => ReadIsNull(reader, ordinal),
+					2 => ReadInt32(reader, ordinal),
+					3 => ReadInt64(reader, ordinal),
+					4 => ReadDouble(reader, ordinal),
+					5 => ReadSingle(reader, ordinal),
+					6 => ReadByte(reader, ordinal),
+					7 => ReadBoolean(reader, ordinal),
+					8 => ReadString(reader, ordinal),
+					_ => ReadConvert(reader, ordinal, parameters[index].ParameterType)
+				};
 			}
 			return arguments;
 		};
@@ -406,45 +668,95 @@ internal sealed class RuntimeMasterData : IDisposable
 		return Column(name);
 	}
 
+	private static (string[] Columns, Action<MasterUnitData.UnitData, SqliteDataReader, int[]> ReadRow) CompileUnitDataReader()
+	{
+		var fields = typeof(MasterUnitData.UnitData).GetFields(RuntimeBinding.Members)
+			.Where(field => !field.IsStatic && field.Name != "<VisualChangeFlag>k__BackingField").ToArray();
+		var columns = new string[fields.Length];
+		var rowParam = Expression.Parameter(typeof(MasterUnitData.UnitData));
+		var readerParam = Expression.Parameter(typeof(SqliteDataReader));
+		var ordinalsParam = Expression.Parameter(typeof(int[]));
+		var wrapMethod = typeof(RuntimeMasterData).GetMethod(nameof(ReadWrapped), BindingFlags.Static | BindingFlags.NonPublic)!;
+		var statements = new Expression[fields.Length];
+		for (int i = 0; i < fields.Length; i++)
+		{
+			var field = fields[i];
+			columns[i] = field.Name switch
+			{
+				"_AtkCastTime" => "normal_atk_cast_time",
+				"_CutIn1" => "cutin_1",
+				"_CutIn2" => "cutin_2",
+				"<VisualChangeFlag>k__BackingField" => "visual_change_flag",
+				_ => Column(field.Name)
+			};
+			var ordExpr = Expression.ArrayIndex(ordinalsParam, Expression.Constant(i));
+			Expression valueExpr;
+			var ft = field.FieldType;
+			if (ft == typeof(int)) valueExpr = Expression.Call(readInt32Method, readerParam, ordExpr);
+			else if (ft == typeof(long)) valueExpr = Expression.Call(readInt64Method, readerParam, ordExpr);
+			else if (ft == typeof(double)) valueExpr = Expression.Call(readDoubleMethod, readerParam, ordExpr);
+			else if (ft == typeof(float)) valueExpr = Expression.Call(readSingleMethod, readerParam, ordExpr);
+			else if (ft == typeof(byte)) valueExpr = Expression.Call(readByteMethod, readerParam, ordExpr);
+			else if (ft == typeof(bool)) valueExpr = Expression.Call(readBooleanMethod, readerParam, ordExpr);
+			else if (ft == typeof(string)) valueExpr = Expression.Call(readStringMethod, readerParam, ordExpr);
+			else if (ft.IsEnum) valueExpr = Expression.Convert(Expression.Call(readInt32Method, readerParam, ordExpr), ft);
+			else
+			{
+				var conversion = ft.GetMethods(BindingFlags.Public | BindingFlags.Static).SingleOrDefault(m => m.Name == "op_Implicit" && m.ReturnType == ft);
+				if (conversion is not null)
+				{
+					var srcType = conversion.GetParameters()[0].ParameterType;
+					Expression rawExpr = srcType == typeof(int) ? Expression.Call(readInt32Method, readerParam, ordExpr)
+						: srcType == typeof(long) ? Expression.Call(readInt64Method, readerParam, ordExpr)
+						: srcType == typeof(double) ? Expression.Call(readDoubleMethod, readerParam, ordExpr)
+						: srcType == typeof(float) ? Expression.Call(readSingleMethod, readerParam, ordExpr)
+						: srcType == typeof(string) ? Expression.Call(readStringMethod, readerParam, ordExpr)
+						: Expression.Convert(Expression.Call(readConvertMethod, readerParam, ordExpr, Expression.Constant(srcType)), srcType);
+					valueExpr = Expression.Call(conversion, rawExpr);
+				}
+				else
+				{
+					valueExpr = Expression.Convert(Expression.Call(wrapMethod, readerParam, ordExpr, Expression.Constant(ft)), ft);
+				}
+			}
+			statements[i] = Expression.Assign(Expression.Field(rowParam, field), valueExpr);
+		}
+		var compiled = Expression.Lambda<Action<MasterUnitData.UnitData, SqliteDataReader, int[]>>(Expression.Block(statements), rowParam, readerParam, ordinalsParam).Compile();
+		return (columns, compiled);
+	}
+	private static object ReadWrapped(SqliteDataReader reader, int ordinal, Type type) => Wrap(reader.GetValue(ordinal), type);
+
 	private void LoadUnitMetadata()
 	{
-		var master = new MasterUnitData(null);
-		RuntimeBinding.Set(Manager, "masterUnitData", master);
-		var rows = (IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!;
+		var binding = GetTableBinding("masterUnitData");
+		var master = (MasterUnitData)binding.CreateMaster();
+		binding.SetOnManager(Manager, master);
+		var rows = (Dictionary<int, MasterUnitData.UnitData>)binding.GetLazyCache(master);
 		tableRows.GetOrAdd(identity, ("masterUnitData", "unit_data", null), _ => ReadUnitMetadata()).Populate(rows);
 		// Native MasterUnitEnemyData.WholeWarmUp projects this session's enemy rows into the same cache.
-		foreach (var enemy in ((IDictionary)RuntimeBinding.Get(Manager.masterUnitEnemyData, "_strictPrimaryKeyDictionary")!).Values.Cast<MasterUnitEnemyData.UnitEnemyData>())
+		var enemyDict = (Dictionary<int, MasterUnitEnemyData.UnitEnemyData>)GetTableBinding("masterUnitEnemyData").GetLazyCache(Manager.masterUnitEnemyData);
+		foreach (var enemy in enemyDict.Values)
 		{
 			var row = new MasterUnitData.UnitData(enemy);
 			rows.Add((int)row.UnitId, row);
 		}
-		RuntimeBinding.Set(master, "_strictPrimaryKeyDictionary", rows);
+		binding.SetStrictCache?.Invoke(master, rows);
 	}
 
 	private ITableRows ReadUnitMetadata()
 	{
 		var rows = new List<(int Key, object Source)>();
-		var fields = typeof(MasterUnitData.UnitData).GetFields(RuntimeBinding.Members).Where(field => !field.IsStatic).ToArray();
 		using var command = database.CreateCommand(); command.CommandText = "SELECT * FROM unit_data";
 		using var reader = command.ExecuteReader();
+		var (columns, readRow) = unitDataReader;
+		var ordinals = new int[columns.Length];
+		for (int i = 0; i < columns.Length; i++) ordinals[i] = reader.GetOrdinal(columns[i]);
+		int unitIdOrdinal = reader.GetOrdinal("unit_id");
 		while (reader.Read())
 		{
 			var row = (MasterUnitData.UnitData)RuntimeHelpers.GetUninitializedObject(typeof(MasterUnitData.UnitData));
-			foreach (var field in fields)
-			{
-				// This slot is assigned by the enemy-data constructor, not by the unit_data ORM.
-				if (field.Name == "<VisualChangeFlag>k__BackingField") continue;
-				string column = field.Name switch
-				{
-					"_AtkCastTime" => "normal_atk_cast_time",
-					"_CutIn1" => "cutin_1",
-					"_CutIn2" => "cutin_2",
-					"<VisualChangeFlag>k__BackingField" => "visual_change_flag",
-					_ => Column(field.Name)
-				};
-				field.SetValue(row, Wrap(reader[column], field.FieldType));
-			}
-			rows.Add((reader.GetInt32(reader.GetOrdinal("unit_id")), row));
+			readRow(row, reader, ordinals);
+			rows.Add((reader.GetInt32(unitIdOrdinal), row));
 		}
 		// UnitData's mapped fields are numbers and immutable strings.
 		return new TableRows<int, MasterUnitData.UnitData>(rows.ToArray(), static source => (MasterUnitData.UnitData)RuntimeBinding.ShallowClone(source), indexByKey: false);
@@ -469,7 +781,7 @@ internal sealed class RuntimeMasterData : IDisposable
 	});
 	private void GroupContentTarget<TRow>(object master, string field, BattleMasterScope? scope) where TRow : class
 	{
-		var groups = (Dictionary<ulong, List<TRow>>)RuntimeBinding.Get(master, field)!;
+		var groups = (Dictionary<ulong, List<TRow>>)GetFieldValue(master, field)!;
 		if (scope is null)
 		{
 			var ids = Keys("SELECT unit_id FROM unit_data UNION SELECT enemy_id FROM enemy_parameter");
@@ -481,43 +793,38 @@ internal sealed class RuntimeMasterData : IDisposable
 				groups.Add(target | 32u, new List<TRow>());
 			}
 		}
-		foreach (TRow row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
+		var (getContentType, getTarget1) = GetContentTargetGetters(typeof(TRow));
+		var cache = (Dictionary<int, TRow>)GetFieldValue(master, "_lazyPrimaryKeyDictionary")!;
+		foreach (var row in cache.Values)
 		{
-			int category = (int)RuntimeBinding.Get(row, "_content_type")!;
-			int target = (int)RuntimeBinding.Get(row, "_target_value_1")!;
+			int category = getContentType(row);
+			int target = getTarget1(row);
 			ulong key = unchecked((uint)category | ((ulong)(uint)target << 32));
 			if (!groups.TryGetValue(key, out var list)) groups.Add(key, list = new());
 			list.Add(row);
 		}
 		if (scope is not null)
 		{
-			uint cat = unchecked((uint)scope.Category);
-			bool extraCategory = scope.Category is not (9 or 32);
-			foreach (int id in scope.UnitIds)
-			{
-				ulong target = (ulong)(uint)id << 32;
-				groups.TryAdd(target | 9u, new List<TRow>());
-				groups.TryAdd(target | 32u, new List<TRow>());
-				if (extraCategory) groups.TryAdd(target | cat, new List<TRow>());
-			}
-			groups.TryAdd(cat, new List<TRow>());
+			groups.EnsureCapacity(scope.ContentTargetKeys.Count);
+			foreach (ulong key in scope.ContentTargetKeys)
+				groups.TryAdd(key, new List<TRow>());
 		}
 	}
 	// Unique secondary-key cache (the Native _SelectWith* single-row query); absent keys stay misses.
 	private static void Index(object master, string field, string column)
 	{
-		var index = (IDictionary)RuntimeBinding.Get(master, field)!;
-		foreach (object row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
-			index.Add((int)(global::System.Int32)RuntimeBinding.Get(row, column)!, row);
+		var index = (IDictionary)GetFieldValue(master, field)!;
+		foreach (object row in ((IDictionary)GetFieldValue(master, "_lazyPrimaryKeyDictionary")!).Values)
+			index.Add((int)(global::System.Int32)GetFieldValue(row, column)!, row);
 	}
 	private void Group<TRow>(object master, string field, Func<TRow, int> groupKey, string keySql)
 	{
-		var groups = (Dictionary<int, List<TRow>>)RuntimeBinding.Get(master, field)!;
+		var groups = (Dictionary<int, List<TRow>>)GetFieldValue(master, field)!;
 		var keys = Keys(keySql);
 		groups.EnsureCapacity(keys.Length + 1);
 		foreach (int key in keys) groups.Add(key, new List<TRow>());
 		groups.TryAdd(0, new List<TRow>());
-		foreach (TRow row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
+		foreach (TRow row in ((IDictionary)GetFieldValue(master, "_lazyPrimaryKeyDictionary")!).Values)
 		{
 			int key = groupKey(row);
 			if (!groups.TryGetValue(key, out var list)) groups.Add(key, list = new());
@@ -526,8 +833,8 @@ internal sealed class RuntimeMasterData : IDisposable
 	}
 	private static void GroupScoped<TRow>(object master, string field, Func<TRow, int> groupKey, IReadOnlyCollection<int> scopedKeys)
 	{
-		var groups = (Dictionary<int, List<TRow>>)RuntimeBinding.Get(master, field)!;
-		foreach (TRow row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
+		var groups = (Dictionary<int, List<TRow>>)GetFieldValue(master, field)!;
+		foreach (TRow row in ((IDictionary)GetFieldValue(master, "_lazyPrimaryKeyDictionary")!).Values)
 		{
 			int key = groupKey(row);
 			if (!groups.TryGetValue(key, out var list)) groups.Add(key, list = new());
@@ -537,13 +844,15 @@ internal sealed class RuntimeMasterData : IDisposable
 		foreach (int key in scopedKeys) groups.TryAdd(key, new List<TRow>());
 	}
 
-	private sealed record BattleMasterScope(int Category, HashSet<int> UnitIds, HashSet<int> UnitSkillIds, HashSet<int> SkillIds, int[] SortedSkillIds, HashSet<int> ActionIds, HashSet<int> AttackPatternIds);
+	private sealed record BattleMasterScope(int Category, HashSet<int> UnitIds, HashSet<int> UnitSkillIds, HashSet<int> SkillIds, int[] SortedSkillIds, HashSet<int> ActionIds, HashSet<int> AttackPatternIds, HashSet<ulong> ContentTargetKeys, List<int> FormationOverwriteIds, List<int> ExtraEffectIds);
 	private sealed record MasterClosureGraph(
 		Dictionary<int, int> EnemyUnitId,
 		Dictionary<int, int[]> EnemyParts,
 		Dictionary<int, int> ConversionByOriginal,
 		Dictionary<int, int> OriginalByConversion,
 		Dictionary<(int ContentType, int Target1), int[]> ExtraEffectEnemies,
+		Dictionary<ulong, int[]> ExtraEffectDataIds,
+		Dictionary<ulong, int[]> TalentFormationOverwriteIds,
 		Dictionary<int, int[]> UnitSkills,
 		Dictionary<int, int[]> UnitAttackPatterns,
 		HashSet<int> AllAttackPatternIds,
@@ -590,20 +899,38 @@ internal sealed class RuntimeMasterData : IDisposable
 			while (reader.Read()) { int orig = reader.GetInt32(0), conv = reader.GetInt32(1); convByOrig[orig] = conv; origByConv[conv] = orig; }
 		}
 		var extraEnemies = new Dictionary<(int, int), List<int>>();
+		var extraDataIds = new Dictionary<ulong, List<int>>();
 		using (var cmd = database.CreateCommand())
 		{
-			cmd.CommandText = "SELECT content_type, target_value_1, enemy_id_1, enemy_id_2, enemy_id_3, enemy_id_4, enemy_id_5 FROM extra_effect_data";
+			cmd.CommandText = "SELECT extra_effect_id, content_type, target_value_1, enemy_id_1, enemy_id_2, enemy_id_3, enemy_id_4, enemy_id_5 FROM extra_effect_data";
 			using var reader = cmd.ExecuteReader();
 			while (reader.Read())
 			{
-				var key = (reader.GetInt32(0), reader.GetInt32(1));
-				for (int i = 2; i <= 6; i++)
+				int rowId = reader.GetInt32(0), ct = reader.GetInt32(1), t1 = reader.GetInt32(2);
+				ulong ukey = unchecked((uint)ct | ((ulong)(uint)t1 << 32));
+				if (!extraDataIds.TryGetValue(ukey, out var idList)) extraDataIds.Add(ukey, idList = new List<int>());
+				idList.Add(rowId);
+				var key = (ct, t1);
+				for (int i = 3; i <= 7; i++)
 				{
 					int eid = reader.GetInt32(i);
 					if (eid == 0) continue;
 					if (!extraEnemies.TryGetValue(key, out var list)) extraEnemies.Add(key, list = new List<int>());
 					list.Add(eid);
 				}
+			}
+		}
+		var formationIds = new Dictionary<ulong, List<int>>();
+		using (var cmd = database.CreateCommand())
+		{
+			cmd.CommandText = "SELECT id, content_type, target_value_1 FROM talent_formation_overwrite";
+			using var reader = cmd.ExecuteReader();
+			while (reader.Read())
+			{
+				int rowId = reader.GetInt32(0), ct = reader.GetInt32(1), t1 = reader.GetInt32(2);
+				ulong ukey = unchecked((uint)ct | ((ulong)(uint)t1 << 32));
+				if (!formationIds.TryGetValue(ukey, out var idList)) formationIds.Add(ukey, idList = new List<int>());
+				idList.Add(rowId);
 			}
 		}
 		var unitSkills = new Dictionary<int, int[]>();
@@ -690,6 +1017,8 @@ internal sealed class RuntimeMasterData : IDisposable
 			convByOrig,
 			origByConv,
 			extraEnemies.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
+			extraDataIds.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
+			formationIds.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
 			unitSkills,
 			unitPatsTemp.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()),
 			allPatterns,
@@ -869,7 +1198,40 @@ internal sealed class RuntimeMasterData : IDisposable
 
 		var sortedSkillIds = skillIds.ToArray();
 		Array.Sort(sortedSkillIds);
-		return new(category, unitIds, unitSkillIds, skillIds, sortedSkillIds, actionIds, patternIds);
+		uint cat = unchecked((uint)category);
+		bool extraCategory = category is not (9 or 32);
+		var contentTargetKeys = new HashSet<ulong>(unitIds.Count * (extraCategory ? 3 : 2) + 4);
+		foreach (int id in unitIds)
+		{
+			ulong target = (ulong)(uint)id << 32;
+			contentTargetKeys.Add(target | 9u);
+			contentTargetKeys.Add(target | 32u);
+			if (extraCategory) contentTargetKeys.Add(target | cat);
+		}
+		contentTargetKeys.Add(cat);
+		if (labyrinth is not null && labyrinth.QuestId > 0)
+		{
+			ulong qTarget = (ulong)(uint)labyrinth.QuestId << 32;
+			contentTargetKeys.Add(qTarget | cat);
+			contentTargetKeys.Add(qTarget | 59u);
+			contentTargetKeys.Add(qTarget | 60u);
+		}
+		static List<int> CollectContentTargetRowIds(HashSet<ulong> keys, Dictionary<ulong, int[]> index)
+		{
+			var result = new List<int>();
+			HashSet<int>? seen = null;
+			foreach (ulong k in keys)
+			{
+				if (!index.TryGetValue(k, out var ids)) continue;
+				seen ??= new HashSet<int>();
+				for (int i = 0; i < ids.Length; i++)
+					if (seen.Add(ids[i])) result.Add(ids[i]);
+			}
+			return result;
+		}
+		var formationOverwriteIds = CollectContentTargetRowIds(contentTargetKeys, graph.TalentFormationOverwriteIds);
+		var extraEffectIds = CollectContentTargetRowIds(contentTargetKeys, graph.ExtraEffectDataIds);
+		return new(category, unitIds, unitSkillIds, skillIds, sortedSkillIds, actionIds, patternIds, contentTargetKeys, formationOverwriteIds, extraEffectIds);
 	}
 	public void Dispose()
 	{

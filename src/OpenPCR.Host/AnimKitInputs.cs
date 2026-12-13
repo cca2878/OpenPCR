@@ -34,18 +34,105 @@ internal sealed class AnimKitInputs
 	private static readonly ConcurrentDictionary<int, PropertyOnly> propertyOnlyCache = new();
 	private static readonly ConcurrentDictionary<int, RenderAttachments> renderAttachmentsCache = new();
 	private static readonly RenderDrawOrder sharedRenderDrawOrder = new(0);
+	private static readonly Action<BattleAnimKitController, List<Slot>> setCtrlSeparatorSlots = CompileFieldSetter<BattleAnimKitController, List<Slot>>("separatorSlots");
+	private static readonly Action<BattleAnimKitController, string[]> setCtrlSeparatorSlotNames = CompileFieldSetter<BattleAnimKitController, string[]>("separatorSlotNames");
+	private static readonly Action<BattleAnimKitController, Dictionary<Skin.AttachmentKeyTuple, Attachment>> setCtrlDefaultAttachmentDic = CompileFieldSetter<BattleAnimKitController, Dictionary<Skin.AttachmentKeyTuple, Attachment>>("defaultAttachmentDic");
+	private static readonly Action<BattleAnimKitController, Skin> setCtrlDefaultSkin = CompileFieldSetter<BattleAnimKitController, Skin>("DefaultSkin");
+	private static readonly Action<BattleAnimKitController, Shader[]> setCtrlChildObjectShader = CompileFieldSetter<BattleAnimKitController, Shader[]>("currentChildObjectShader");
+	private static readonly Action<BattleAnimKitController, ColorShader> setCtrlColorShader = CompileFieldSetter<BattleAnimKitController, ColorShader>("colorShader");
+	private static readonly Action<BattleAnimKitController, string> setCtrlAnimeName = CompilePropertySetter<BattleAnimKitController, string>("AnimeName");
+	private static readonly Action<BattleAnimKitController, int> setCtrlUnitId = CompilePropertySetter<BattleAnimKitController, int>("UnitId");
+	private static readonly Action<BattleAnimKitController, int> setCtrlMotionType = CompilePropertySetter<BattleAnimKitController, int>("MotionType");
+	private static readonly Action<BattleAnimKitController, int> setCtrlSkinId = CompileFieldSetter<BattleAnimKitController, int>("skinId");
+	private static readonly Action<BattleAnimKitController, eAnimKitType> setCtrlSpineType = CompileFieldSetter<BattleAnimKitController, eAnimKitType>("spineType");
+	private static readonly Action<BattleAnimKitController, float> setCtrlTimeScaleMain = CompileFieldSetter<BattleAnimKitController, float>("timeScaleMain");
+	private static readonly Action<BattleAnimKitController, float> setCtrlTimeScaleForEffect = CompileFieldSetter<BattleAnimKitController, float>("timeScaleForEffect");
+	private static readonly Action<BattleAnimKitController> callCtrlEntryCallBack = CompileMethodAction<BattleAnimKitController>("EntryCallBack");
+	private static readonly Action<AnimationStateData, float> setStateDataDefaultMix = CompileFieldSetter<AnimationStateData, float>("defaultMix");
+	private static readonly Func<SkeletonData, Dictionary<string, Animation>> getSkeletonAnimations = CompileFieldGetter<SkeletonData, Dictionary<string, Animation>>("animations");
+	private static readonly Func<SkeletonData, ExposedList<BoneData>> getSkeletonBones = CompileFieldGetter<SkeletonData, ExposedList<BoneData>>("bones");
+	private static readonly Func<SkeletonData, ExposedList<SlotData>> getSkeletonSlots = CompileFieldGetter<SkeletonData, ExposedList<SlotData>>("slots");
+	private static readonly Func<SkeletonData, ExposedList<TransformConstraintData>> getSkeletonTransformConstraints = CompileFieldGetter<SkeletonData, ExposedList<TransformConstraintData>>("transformConstraints");
+	private static readonly Func<SkeletonData, ExposedList<PathConstraintData>> getSkeletonPathConstraints = CompileFieldGetter<SkeletonData, ExposedList<PathConstraintData>>("pathConstraints");
+	private static readonly Func<SkeletonData, ExposedList<Skin>> getSkeletonSkins = CompileFieldGetter<SkeletonData, ExposedList<Skin>>("skins");
+	private static readonly Action<BoneData, float> setBoneRotation = CompileFieldSetter<BoneData, float>("rotation");
+	private static readonly Action<BoneData, float> setBoneX = CompileFieldSetter<BoneData, float>("x");
+	private static readonly Action<BoneData, float> setBoneY = CompileFieldSetter<BoneData, float>("y");
+	private static readonly Action<BoneData, float> setBoneScaleX = CompileFieldSetter<BoneData, float>("scaleX");
+	private static readonly Action<BoneData, float> setBoneScaleY = CompileFieldSetter<BoneData, float>("scaleY");
+	private static readonly Action<BoneData, float> setBoneShearX = CompileFieldSetter<BoneData, float>("shearX");
+	private static readonly Action<BoneData, float> setBoneShearY = CompileFieldSetter<BoneData, float>("shearY");
+	private static readonly Action<BoneData, float> setBoneLength = CompileFieldSetter<BoneData, float>("length");
+	private static readonly Action<BoneData, TransformMode> setBoneTransformMode = CompileFieldSetter<BoneData, TransformMode>("transformMode");
+	private static readonly Action<SlotData, string?> setSlotAttachmentName = CompileFieldSetter<SlotData, string?>("attachmentName");
+	private static readonly Action<VertexAttachment, int[]?> setVertexBones = CompileFieldSetter<VertexAttachment, int[]?>("bones");
+	private static readonly Action<VertexAttachment, int> setVertexWorldLength = CompileFieldSetter<VertexAttachment, int>("worldVerticesLength");
+	private static readonly Action<VertexAttachment, float[]> setVertexVertices = CompileFieldSetter<VertexAttachment, float[]>("vertices");
+	private static readonly Action<PathAttachment, bool> setPathClosed = CompileFieldSetter<PathAttachment, bool>("closed");
+	private static readonly Action<PathAttachment, bool> setPathConstantSpeed = CompileFieldSetter<PathAttachment, bool>("constantSpeed");
+	private static readonly Action<PathAttachment, float[]> setPathLengths = CompileFieldSetter<PathAttachment, float[]>("lengths");
+	private static readonly Action<EventTimeline, float[]> setEventTimelineFrames = CompileFieldSetter<EventTimeline, float[]>("frames");
 	internal static List<BattleAnimKitController> Spines(Elements.Battle.BattleManager manager) => managerSpines(manager);
-	private static PropertyOnly SharedPropertyOnly(int propertyId) => propertyOnlyCache.GetOrAdd(propertyId, static id => new PropertyOnly(id));
+	private static PropertyOnly SharedPropertyOnly(int propertyId)
+		=> propertyOnlyCache.TryGetValue(propertyId, out var cached) ? cached : propertyOnlyCache.GetOrAdd(propertyId, static id => new PropertyOnly(id));
 	private static RenderAttachments SharedRenderAttachments(int count, int slotIndex)
-		=> count < 0 ? new RenderAttachments(count, slotIndex) : renderAttachmentsCache.GetOrAdd(slotIndex, static slot => new RenderAttachments(0, slot));
+	{
+		if (count < 0) return new RenderAttachments(count, slotIndex);
+		return renderAttachmentsCache.TryGetValue(slotIndex, out var cached) ? cached : renderAttachmentsCache.GetOrAdd(slotIndex, static slot => new RenderAttachments(0, slot));
+	}
 	private static RenderDrawOrder SharedRenderDrawOrder(int count) => count < 0 ? new RenderDrawOrder(count) : sharedRenderDrawOrder;
 	private static Func<TTarget, TValue> CompileFieldGetter<TTarget, TValue>(string name)
 	{
-		var field = typeof(TTarget).GetField(name, RuntimeBinding.Members) ?? throw new MissingFieldException(typeof(TTarget).FullName, name);
+		FieldInfo? field = null;
+		for (Type? t = typeof(TTarget); t is not null && field is null; t = t.BaseType)
+			field = t.GetField(name, RuntimeBinding.Members | BindingFlags.DeclaredOnly);
+		if (field is null) throw new MissingFieldException(typeof(TTarget).FullName, name);
 		var target = Expression.Parameter(typeof(TTarget));
 		Expression access = Expression.Field(target, field);
 		if (access.Type != typeof(TValue)) access = Expression.Convert(access, typeof(TValue));
 		return Expression.Lambda<Func<TTarget, TValue>>(access, target).Compile();
+	}
+	private static Action<TTarget, TValue> CompileFieldSetter<TTarget, TValue>(string name)
+	{
+		MemberInfo? member = null;
+		for (Type? t = typeof(TTarget); t is not null && member is null; t = t.BaseType)
+		{
+			var property = t.GetProperty(name, RuntimeBinding.Members | BindingFlags.DeclaredOnly);
+			if (property?.SetMethod is not null) member = property;
+			else member = t.GetField(name, RuntimeBinding.Members | BindingFlags.DeclaredOnly);
+		}
+		if (member is null) throw new MissingMemberException(typeof(TTarget).FullName, name);
+		var target = Expression.Parameter(typeof(TTarget));
+		var value = Expression.Parameter(typeof(TValue));
+		if (member is PropertyInfo prop)
+		{
+			Expression converted = prop.PropertyType == typeof(TValue) ? value : Expression.Convert(value, prop.PropertyType);
+			return Expression.Lambda<Action<TTarget, TValue>>(Expression.Call(target, prop.SetMethod!, converted), target, value).Compile();
+		}
+		var field = (FieldInfo)member;
+		if (field.IsInitOnly) return (t, v) => field.SetValue(t, v);
+		Expression convertedField = field.FieldType == typeof(TValue) ? value : Expression.Convert(value, field.FieldType);
+		return Expression.Lambda<Action<TTarget, TValue>>(Expression.Assign(Expression.Field(target, field), convertedField), target, value).Compile();
+	}
+	private static Action<TTarget, TValue> CompilePropertySetter<TTarget, TValue>(string name)
+	{
+		PropertyInfo? property = null;
+		for (Type? t = typeof(TTarget); t is not null && property is null; t = t.BaseType)
+			property = t.GetProperty(name, RuntimeBinding.Members | BindingFlags.DeclaredOnly);
+		if (property?.SetMethod is null) throw new MissingMemberException(typeof(TTarget).FullName, name);
+		var target = Expression.Parameter(typeof(TTarget));
+		var value = Expression.Parameter(typeof(TValue));
+		Expression converted = property.PropertyType == typeof(TValue) ? value : Expression.Convert(value, property.PropertyType);
+		return Expression.Lambda<Action<TTarget, TValue>>(Expression.Call(target, property.SetMethod, converted), target, value).Compile();
+	}
+	private static Action<TTarget> CompileMethodAction<TTarget>(string name)
+	{
+		MethodInfo? method = null;
+		for (Type? t = typeof(TTarget); t is not null && method is null; t = t.BaseType)
+			method = t.GetMethod(name, RuntimeBinding.Members | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+		if (method is null) throw new MissingMethodException(typeof(TTarget).FullName, name);
+		var target = Expression.Parameter(typeof(TTarget));
+		return Expression.Lambda<Action<TTarget>>(Expression.Call(target, method), target).Compile();
 	}
 	private readonly Dictionary<string, (SkeletonData Data, SpineMix Mix)> cache = new();
 	private readonly List<(int Offset, int Length)> messageSlices = new();
@@ -173,6 +260,55 @@ internal sealed class AnimKitInputs
 		}
 		return true;
 	}
+	private static bool TryValidateEffectDeform(ReadOnlySpan<byte> data, int expectedIndex, out bool valid)
+	{
+		valid = false;
+		SpineTimelineKind kind = SpineTimelineKind.Unspecified;
+		int index = 0;
+		int deformSlot = 0;
+		bool hasAttachment = false;
+		bool hasTimes = false;
+		int pos = 0;
+		while (pos < data.Length)
+		{
+			if (!TryReadVarint32(data, ref pos, out uint tag)) return false;
+			uint field = tag >> 3, wire = tag & 7;
+			switch (field)
+			{
+				case 1 when wire == 0:
+					if (!TryReadVarint32(data, ref pos, out uint k)) return false;
+					kind = (SpineTimelineKind)k;
+					break;
+				case 2 when wire == 0:
+					if (!TryReadVarint32(data, ref pos, out uint idx)) return false;
+					index = unchecked((int)idx);
+					break;
+				case 3 when wire == 2:
+					if (!TryReadVarint32(data, ref pos, out uint tLen) || tLen > (uint)(data.Length - pos) || (tLen & 3) != 0) return false;
+					if (tLen != 0) hasTimes = true;
+					pos += (int)tLen;
+					break;
+				case 3 when wire == 5:
+					if (data.Length - pos < 4) return false;
+					hasTimes = true;
+					pos += 4;
+					break;
+				case 11 when wire == 0:
+					if (!TryReadVarint32(data, ref pos, out uint slot)) return false;
+					deformSlot = unchecked((int)slot);
+					break;
+				case 12 when wire == 2:
+					if (!TryReadVarint32(data, ref pos, out uint aLen) || aLen > (uint)(data.Length - pos)) return false;
+					hasAttachment = aLen > 0;
+					pos += (int)aLen;
+					break;
+				default:
+					return false;
+			}
+		}
+		valid = kind == SpineTimelineKind.Deform && index == expectedIndex && index >= 0 && deformSlot >= 0 && hasAttachment && !hasTimes;
+		return true;
+	}
 	private static SpineAnimation ParseAnimationSpan(ReadOnlySpan<byte> span)
 	{
 		var animation = SpineAnimation.Parser.ParseFrom(span);
@@ -223,25 +359,25 @@ internal sealed class AnimKitInputs
 	{
 		// Supplies skeleton component data and state; mesh instructions and buffers are outside this producer.
 		BattleAnimKitController controller = (BattleAnimKitController)RuntimeHelpers.GetUninitializedObject(typeof(BattleAnimKitController));
-		RuntimeBinding.Set(controller, "separatorSlots", new List<Slot>());
-		RuntimeBinding.Set(controller, "separatorSlotNames", Array.Empty<string>());
-		RuntimeBinding.Set(controller, "defaultAttachmentDic", new Dictionary<Skin.AttachmentKeyTuple, Attachment>());
-		RuntimeBinding.Set(controller, "DefaultSkin", input.Data.DefaultSkin);
-		RuntimeBinding.Set(controller, "currentChildObjectShader", Array.Empty<Shader>());
-		RuntimeBinding.Set(controller, "colorShader", new ColorShader());
-		RuntimeBinding.Set(controller, "AnimeName", "");
-		RuntimeBinding.Set(controller, "UnitId", unitId); RuntimeBinding.Set(controller, "MotionType", motion);
-		RuntimeBinding.Set(controller, "skinId", skinId); RuntimeBinding.Set(controller, "spineType", spineType);
-		RuntimeBinding.Set(controller, "timeScaleMain", 1f); RuntimeBinding.Set(controller, "timeScaleForEffect", 1f);
+		setCtrlSeparatorSlots(controller, new List<Slot>());
+		setCtrlSeparatorSlotNames(controller, Array.Empty<string>());
+		setCtrlDefaultAttachmentDic(controller, new Dictionary<Skin.AttachmentKeyTuple, Attachment>());
+		setCtrlDefaultSkin(controller, input.Data.DefaultSkin);
+		setCtrlChildObjectShader(controller, Array.Empty<Shader>());
+		setCtrlColorShader(controller, new ColorShader());
+		setCtrlAnimeName(controller, "");
+		setCtrlUnitId(controller, unitId); setCtrlMotionType(controller, motion);
+		setCtrlSkinId(controller, skinId); setCtrlSpineType(controller, spineType);
+		setCtrlTimeScaleMain(controller, 1f); setCtrlTimeScaleForEffect(controller, 1f);
 		controller.timeScale = 1f;
 		controller.skeleton = new Skeleton(input.Data);
 		var stateData = new AnimationStateData(input.Data);
-		RuntimeBinding.Set(stateData, "defaultMix", input.Mix.DefaultMix);
+		setStateDataDefaultMix(stateData, input.Mix.DefaultMix);
 		foreach (var entry in input.Mix.Entries) stateData.SetMix(entry.From, entry.To, entry.Duration);
 		controller.state = new global::OpenPCR.AnimKit.AnimationState(stateData);
 		controller.valid = true;
 		controller.skeleton.UpdateWorldTransform();
-		RuntimeBinding.Call(controller, "EntryCallBack");
+		callCtrlEntryCallBack(controller);
 		return controller;
 	}
 
@@ -252,7 +388,7 @@ internal sealed class AnimKitInputs
 		var mix = Mix(bundle, 4, 4);
 		var data = new SkeletonData();
 		bool projectedDeform = false;
-		var animations = (Dictionary<string, Animation>)RuntimeBinding.Get(data, "animations")!;
+		var animations = getSkeletonAnimations(data);
 		foreach (var (name, blob) in Animations(bundle))
 		{
 			using var buffer = new PooledBufferWriter();
@@ -278,9 +414,14 @@ internal sealed class AnimKitInputs
 									throw new NotSupportedException("Effect deform with mixing requires actual attachment/property identity input: " + bundle);
 								if (message >= messageSlices.Count) throw new InvalidDataException("Effect animation message timelines are short.");
 								var slice = messageSlices[message++];
-								var deform = SpineTimeline.Parser.ParseFrom(span.Slice(slice.Offset, slice.Length));
-								if (deform.Kind != SpineTimelineKind.Deform || deform.Index != property || deform.Index < 0 || deform.DeformSlot < 0 || string.IsNullOrEmpty(deform.DeformAttachment) || deform.Times.Count != 0)
-									throw new InvalidDataException("Invalid authored effect Deform identity.");
+								var deformSlice = span.Slice(slice.Offset, slice.Length);
+								bool deformValid;
+								if (!TryValidateEffectDeform(deformSlice, property, out deformValid))
+								{
+									var deform = SpineTimeline.Parser.ParseFrom(deformSlice);
+									deformValid = deform.Kind == SpineTimelineKind.Deform && deform.Index == property && deform.Index >= 0 && deform.DeformSlot >= 0 && !string.IsNullOrEmpty(deform.DeformAttachment) && deform.Times.Count == 0;
+								}
+								if (!deformValid) throw new InvalidDataException("Invalid authored effect Deform identity.");
 								// With no mixing or events, render-only effect timelines cannot affect duration or completion.
 								projectedDeform = true;
 								break;
@@ -365,7 +506,7 @@ internal sealed class AnimKitInputs
 			var raw = Setup(2, bundle);
 			var mix = Mix(bundle, 3, 3);
 			var data = ReadSetup(raw); var keep = LogicPose(raw, logicBones);
-			var animations = (Dictionary<string, Animation>)RuntimeBinding.Get(data, "animations")!;
+			var animations = getSkeletonAnimations(data);
 			bool found = false;
 			foreach (var (name, blob) in Animations(bundle))
 			{
@@ -387,7 +528,7 @@ internal sealed class AnimKitInputs
 		if (raw.CyspBodyCount != 1) throw new NotSupportedException("Embedded skeleton animations are outside the extracted input contract.");
 		var mix = Mix(assetBundle, 1, 2);
 		var data = ReadSetup(raw); var keep = LogicPose(raw, logicBones);
-		var animations = (Dictionary<string, Animation>)RuntimeBinding.Get(data, "animations")!;
+		var animations = getSkeletonAnimations(data);
 		foreach (string bundle in bundles)
 		{
 			bool found = false;
@@ -419,23 +560,23 @@ internal sealed class AnimKitInputs
 	}
 	private static SkeletonData ReadSetup(SkeletonSetup raw)
 	{
-		var data = new SkeletonData(); var bones = (ExposedList<BoneData>)RuntimeBinding.Get(data, "bones")!;
+		var data = new SkeletonData(); var bones = getSkeletonBones(data);
 		foreach (var input in raw.Bones)
 		{
 			var bone = new BoneData(bones.Count, input.Name, bones.Count == 0 ? null : bones.Items[input.Parent]);
-			RuntimeBinding.Set(bone, "rotation", input.Rotation); RuntimeBinding.Set(bone, "x", input.X * 0.5f); RuntimeBinding.Set(bone, "y", input.Y * 0.5f);
-			RuntimeBinding.Set(bone, "scaleX", input.ScaleX); RuntimeBinding.Set(bone, "scaleY", input.ScaleY);
-			RuntimeBinding.Set(bone, "shearX", input.ShearX); RuntimeBinding.Set(bone, "shearY", input.ShearY); RuntimeBinding.Set(bone, "length", input.Length * 0.5f);
+			setBoneRotation(bone, input.Rotation); setBoneX(bone, input.X * 0.5f); setBoneY(bone, input.Y * 0.5f);
+			setBoneScaleX(bone, input.ScaleX); setBoneScaleY(bone, input.ScaleY);
+			setBoneShearX(bone, input.ShearX); setBoneShearY(bone, input.ShearY); setBoneLength(bone, input.Length * 0.5f);
 			// Authored binary stores an index into the original parser table, not enum bits.
 			int transformIndex = input.TransformMode;
 			if ((uint)transformIndex >= (uint)SkeletonBinary.TransformModeValues.Length) throw new InvalidDataException("Invalid serialized animation transform mode: " + transformIndex);
-			RuntimeBinding.Set(bone, "transformMode", SkeletonBinary.TransformModeValues[transformIndex]); bones.Add(bone);
+			setBoneTransformMode(bone, SkeletonBinary.TransformModeValues[transformIndex]); bones.Add(bone);
 		}
-		var slots = (ExposedList<SlotData>)RuntimeBinding.Get(data, "slots")!;
+		var slots = getSkeletonSlots(data);
 		foreach (var input in raw.Slots)
 		{
 			var slot = new SlotData(slots.Count, input.Name, bones.Items[input.Bone]);
-			RuntimeBinding.Set(slot, "attachmentName", input.HasAttachmentName ? input.AttachmentName : null); slots.Add(slot);
+			setSlotAttachmentName(slot, input.HasAttachmentName ? input.AttachmentName : null); slots.Add(slot);
 		}
 		foreach (var input in raw.Constraints)
 		{
@@ -447,7 +588,7 @@ internal sealed class AnimKitInputs
 				Field(constraint, "offsetRotation", t.OffsetRotation); Field(constraint, "offsetX", t.OffsetX * 0.5f); Field(constraint, "offsetY", t.OffsetY * 0.5f);
 				Field(constraint, "offsetScaleX", t.OffsetScaleX); Field(constraint, "offsetScaleY", t.OffsetScaleY); Field(constraint, "offsetShearY", t.OffsetShearY);
 				Field(constraint, "rotateMix", t.RotateMix); Field(constraint, "translateMix", t.TranslateMix); Field(constraint, "scaleMix", t.ScaleMix); Field(constraint, "shearMix", t.ShearMix);
-				((ExposedList<TransformConstraintData>)RuntimeBinding.Get(data, "transformConstraints")!).Add(constraint);
+				getSkeletonTransformConstraints(data).Add(constraint);
 			}
 			else if (input.KindCase == SpineConstraint.KindOneofCase.Path)
 			{
@@ -457,11 +598,11 @@ internal sealed class AnimKitInputs
 				Field(constraint, "offsetRotation", p.OffsetRotation);
 				Field(constraint, "position", p.Position * (p.PositionMode == 0 ? 0.5f : 1f)); Field(constraint, "spacing", p.Spacing * (p.SpacingMode <= 1 ? 0.5f : 1f));
 				Field(constraint, "rotateMix", p.RotateMix); Field(constraint, "translateMix", p.TranslateMix);
-				((ExposedList<PathConstraintData>)RuntimeBinding.Get(data, "pathConstraints")!).Add(constraint);
+				getSkeletonPathConstraints(data).Add(constraint);
 			}
 			else throw new NotSupportedException("Unrepresented animation constraint " + input.KindCase);
 		}
-		var skins = (ExposedList<Skin>)RuntimeBinding.Get(data, "skins")!;
+		var skins = getSkeletonSkins(data);
 		foreach (var input in Skins(raw))
 		{
 			var skin = new Skin(input.Name);
@@ -477,7 +618,7 @@ internal sealed class AnimKitInputs
 						SpineAttachmentType.Region or SpineAttachmentType.Point => new RenderAttachment(name),
 						_ => throw new InvalidDataException("Unrepresented attachment " + item.Type)
 					};
-					if (attachment is BoundingBoxAttachment or PathAttachment)
+					if (attachment is VertexAttachment vertex && (attachment is BoundingBoxAttachment or PathAttachment))
 					{
 						int[]? weights = null;
 						if (item.Weighted)
@@ -486,23 +627,23 @@ internal sealed class AnimKitInputs
 							weights = new int[srcBones.Count];
 							for (int i = 0; i < weights.Length; i++) weights[i] = srcBones[i];
 						}
-						RuntimeBinding.Set(attachment, "bones", weights);
-						RuntimeBinding.Set(attachment, "worldVerticesLength", item.VertexCount << 1);
+						setVertexBones(vertex, weights);
+						setVertexWorldLength(vertex, item.VertexCount << 1);
 						var srcVerts = item.Vertices;
 						var verts = new float[srcVerts.Count];
 						if (weights is not null)
 							for (int i = 0; i < verts.Length; i++) verts[i] = srcVerts[i] * (i % 3 == 2 ? 1f : 0.5f);
 						else
 							for (int i = 0; i < verts.Length; i++) verts[i] = srcVerts[i] * 0.5f;
-						RuntimeBinding.Set(attachment, "vertices", verts);
+						setVertexVertices(vertex, verts);
 					}
 					if (attachment is PathAttachment path)
 					{
-						RuntimeBinding.Set(path, "closed", item.Closed); RuntimeBinding.Set(path, "constantSpeed", item.ConstantSpeed);
+						setPathClosed(path, item.Closed); setPathConstantSpeed(path, item.ConstantSpeed);
 						var srcLengths = item.Lengths;
 						var lengths = new float[srcLengths.Count];
 						for (int i = 0; i < lengths.Length; i++) lengths[i] = srcLengths[i] * 0.5f;
-						RuntimeBinding.Set(path, "lengths", lengths);
+						setPathLengths(path, lengths);
 					}
 					skin.AddAttachment(slot.SlotIndex, item.Key, attachment);
 				}
@@ -860,7 +1001,7 @@ internal sealed class AnimKitInputs
 	{
 		public UnsubscribedEvents(IReadOnlyList<float> times) : base(times.Count)
 		{
-			RuntimeBinding.Set(this, "frames", times.ToArray());
+			setEventTimelineFrames(this, times.ToArray());
 		}
 		public new void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<global::OpenPCR.AnimKit.Event> firedEvents, float alpha, MixPose pose, MixDirection direction) { }
 	}

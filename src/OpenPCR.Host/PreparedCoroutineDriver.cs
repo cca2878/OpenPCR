@@ -20,6 +20,10 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 	}
 	private sealed class Routine
 	{
+		internal const byte YieldNone = 0;
+		internal const byte YieldSeconds = 1;
+		internal const byte YieldEndOfFrame = 2;
+		internal const byte YieldCustom = 3;
 		internal readonly MonoBehaviour Owner;
 		// A component never changes its GameObject; Start read it through the live-ownership check.
 		internal readonly GameObject OwnerObject;
@@ -29,8 +33,10 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 		internal readonly Stack<IEnumerator> Parents = new();
 		internal IEnumerator Current;
 		internal object? Yield;
+		internal CustomYieldInstruction? YieldCondition;
 		internal int StartedFrame;
 		internal float Remaining;
+		internal byte YieldKind;
 		internal bool Removed;
 		internal Routine(MonoBehaviour owner, GameObject ownerObject, IEnumerator iterator, int frame)
 		{
@@ -69,17 +75,41 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 			if (routine.Parents.Count == 0) { routine.Removed = true; anyRemoved = true; return; }
 			routine.Current = routine.Parents.Pop();
 		}
-		routine.Yield = routine.Current.Current;
-		if (routine.Yield is IEnumerator nested && routine.Yield is not CustomYieldInstruction)
+		var yielded = routine.Current.Current;
+		routine.Yield = yielded;
+		if (yielded is null)
+		{
+			routine.YieldKind = Routine.YieldNone;
+			routine.YieldCondition = null;
+			return;
+		}
+		if (yielded is CustomYieldInstruction custom)
+		{
+			routine.YieldKind = Routine.YieldCustom;
+			routine.YieldCondition = custom;
+			return;
+		}
+		if (yielded is IEnumerator nested)
 		{
 			routine.Parents.Push(routine.Current);
 			routine.Current = nested;
 			Advance(routine);
 			return;
 		}
-		if (routine.Yield is WaitForSeconds seconds) routine.Remaining = waitSecondsGetter(seconds);
-		else if (routine.Yield is not null && routine.Yield is not CustomYieldInstruction && routine.Yield is not WaitForEndOfFrame)
-			throw new NotSupportedException("Coroutine yield requires its Native scheduling producer: " + routine.Yield.GetType().FullName);
+		if (yielded is WaitForSeconds seconds)
+		{
+			routine.YieldKind = Routine.YieldSeconds;
+			routine.YieldCondition = null;
+			routine.Remaining = waitSecondsGetter(seconds);
+			return;
+		}
+		if (yielded is WaitForEndOfFrame)
+		{
+			routine.YieldKind = Routine.YieldEndOfFrame;
+			routine.YieldCondition = null;
+			return;
+		}
+		throw new NotSupportedException("Coroutine yield requires its Native scheduling producer: " + yielded.GetType().FullName);
 	}
 	private void CompactRemoved()
 	{
@@ -107,13 +137,14 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 			var routine = routines[index];
 			if (routine.Removed) continue;
 			if (!routine.Owner || !routine.OwnerObject.activeInHierarchy) { routine.Removed = true; anyRemoved = true; continue; }
-			if (routine.StartedFrame == frame || routine.Yield is WaitForEndOfFrame) continue;
-			if (routine.Yield is WaitForSeconds)
+			byte kind = routine.YieldKind;
+			if (routine.StartedFrame == frame || kind == Routine.YieldEndOfFrame) continue;
+			if (kind == Routine.YieldSeconds)
 			{
 				routine.Remaining -= Time.deltaTime;
 				if (routine.Remaining > 0) continue;
 			}
-			if (routine.Yield is CustomYieldInstruction condition && condition.keepWaiting) continue;
+			else if (kind == Routine.YieldCustom && routine.YieldCondition!.keepWaiting) continue;
 			Advance(routine);
 		}
 		CompactRemoved();
@@ -123,7 +154,7 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 		for (int index = 0, count = routines.Count; index < count; index++)
 		{
 			var routine = routines[index];
-			if (!routine.Removed && routine.Yield is WaitForEndOfFrame && routine.Owner && routine.OwnerObject.activeInHierarchy) Advance(routine);
+			if (!routine.Removed && routine.YieldKind == Routine.YieldEndOfFrame && routine.Owner && routine.OwnerObject.activeInHierarchy) Advance(routine);
 		}
 		CompactRemoved();
 	}

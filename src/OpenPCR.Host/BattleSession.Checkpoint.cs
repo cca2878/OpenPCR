@@ -77,7 +77,7 @@ public sealed partial class BattleSession
 /// <summary>Explicit static storage boundary. Closed singleton bases are included, not just open definitions.</summary>
 internal static class CheckpointStatics
 {
-	private const string ExpectedLayout = "DCA26A9D2428A44A34B797A24EAEC43A505B86881B538B3AB75290FF60486DDF";
+	private const string ExpectedLayout = "7BEED54BDF5F53FD280D0016D70ED28AEF06F1DBD12D888C9788409635F29E60";
 	internal static string LayoutFingerprint => Fingerprint(Candidates());
 	private static string Fingerprint(IEnumerable<FieldInfo> fields) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", fields.Select(f => $"{f.DeclaringType!.FullName}|{f.Name}|{f.FieldType}|{Policy(f)}")))));
 	internal static void ValidateInventory(IEnumerable<FieldInfo> fields)
@@ -120,9 +120,9 @@ internal static class CheckpointStatics
 		if (field.DeclaringType == typeof(SharedBoxes)) return "shared-input-or-reflection-cache"; // Immutable boxed masterdata cells.
 		if (field.FieldType == typeof(JsonSerializerOptions)) return "shared-input-or-reflection-cache"; // Locked after first use; holds converter metadata only.
 		if (field.DeclaringType == typeof(PreparedStatements)) return "shared-input-or-reflection-cache"; // Read-only statements of the connections, rebound before each use.
-		if ((field.DeclaringType == typeof(CommonEffectInputs) && field.Name == "resolved") || (field.DeclaringType == typeof(SkillEffectResources) && field.Name == "common")) return "shared-input-or-reflection-cache"; // Immutable per prefab database file.
+		if ((field.DeclaringType == typeof(CommonEffectInputs) && field.Name == "resolved") || field.DeclaringType == typeof(SkillEffectResources)) return "shared-input-or-reflection-cache"; // Immutable per prefab database file and compiled field setters.
 		if (field.DeclaringType == typeof(ResourceDatabases) && field.Name is "checkedMasters" or "knownExEquipment") return "shared-input-or-reflection-cache"; // Immutable per masterdata file.
-		if (field.DeclaringType == typeof(AnimKitInputs) && field.Name is "stateEvent" or "stateTracks" or "trackMixingFrom" or "trackMixDuration" or "trackEvent" or "managerSpines" or "propertyOnlyCache" or "renderAttachmentsCache" or "sharedRenderDrawOrder") return "shared-input-or-reflection-cache"; // Compiled field accessors and stateless render-only timeline singletons.
+		if (field.DeclaringType == typeof(AnimKitInputs) && field.Name is not ("zeroMixRenderEffects" or "unitAnimations")) return "shared-input-or-reflection-cache"; // Compiled field accessors and stateless render-only timeline singletons.
 		if (field.DeclaringType == typeof(PreparedCoroutineDriver) && field.Name == "waitSecondsGetter") return "shared-input-or-reflection-cache"; // Compiled field accessor.
 		return "snapshot";
 	}

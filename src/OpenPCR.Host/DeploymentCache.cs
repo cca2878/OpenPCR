@@ -21,4 +21,13 @@ internal sealed class DeploymentCache<TKey, TValue> where TKey : notnull
 			return value;
 		}
 	}
+	public bool TryGet((string Path, long Length, long Written) file, TKey key, out TValue value)
+	{
+		lock (gate)
+		{
+			if (identity == file && values.TryGetValue(key, out value!)) return true;
+			value = default!;
+			return false;
+		}
+	}
 }

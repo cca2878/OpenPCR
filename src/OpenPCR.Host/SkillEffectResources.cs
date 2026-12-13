@@ -2,9 +2,12 @@ using global::Elements;
 using global::OpenPCR.UICompat;
 using global::OpenPCR.Runtime.Api;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Linq.Expressions;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Elements.Battle;
 using Pcr.Prefab;
@@ -74,6 +77,54 @@ internal sealed class SkillEffectResources
 		return Cache(Row(reader).Resource);
 	}
 	private static readonly DeploymentCache<long, Resource> common = new();
+	private static readonly Action<SkillEffectCtrl, bool> setIsRepeat = CompileFieldSetter<SkillEffectCtrl, bool>("isRepeat");
+	private static readonly Action<SkillEffectCtrl, bool> setIsCommon = CompileFieldSetter<SkillEffectCtrl, bool>("isCommon");
+	private static readonly Action<SkillEffectCtrl, eBattleSkillSeType> setSeType = CompileFieldSetter<SkillEffectCtrl, eBattleSkillSeType>("seType");
+	private static readonly Action<SkillEffectCtrl, Dictionary<Renderer, SkillEffectCtrl.SortOrderAndOffset>> setParticleRendererDictionary =
+		CompileFieldSetter<SkillEffectCtrl, Dictionary<Renderer, SkillEffectCtrl.SortOrderAndOffset>>("particleRendererDictionary");
+	private static readonly Action<FirearmCtrl, float> setFirearmHitDelay = CompileFieldSetter<FirearmCtrl, float>("HitDelay");
+	private static readonly Action<FirearmCtrl, float> setFirearmMoveRate = CompileFieldSetter<FirearmCtrl, float>("MoveRate");
+	private static readonly Action<FirearmCtrl, float> setFirearmDuration = CompileFieldSetter<FirearmCtrl, float>("duration");
+	private static readonly Action<FirearmCtrl, float> setFirearmStartRotate = CompileFieldSetter<FirearmCtrl, float>("startRotate");
+	private static readonly Action<FirearmCtrl, float> setFirearmEndRotate = CompileFieldSetter<FirearmCtrl, float>("endRotate");
+	private static readonly Action<AnimKitNormalEffect, bool> setNormalRoop = CompileFieldSetter<AnimKitNormalEffect, bool>("Roop");
+	private static readonly Action<AnimKitNormalEffect, bool> setNormalConsiderCutInSkip = CompileFieldSetter<AnimKitNormalEffect, bool>("ConsiderCutInSkip");
+	private static readonly Action<AnimKitNormalEffect, bool> setNormalUseFrontToBack = CompileFieldSetter<AnimKitNormalEffect, bool>("useFrontToBack");
+	private static readonly Action<AnimKitNormalEffect, bool> setNormalIsFrontSort = CompileFieldSetter<AnimKitNormalEffect, bool>("isFrontSort");
+	private static readonly Action<AnimKitNormalEffect, float> setNormalFrontToBackTime = CompileFieldSetter<AnimKitNormalEffect, float>("frontToBackTime");
+	private static readonly Action<AnimKitNormalEffect, List<PrefabWithTime>> setNormalBoneFollowEffectPrefab = CompileFieldSetter<AnimKitNormalEffect, List<PrefabWithTime>>("BoneFollowEffectPrefab");
+	private static readonly ConcurrentDictionary<(Type, string), Action<object, int>> intFieldSetters = new();
+	private static Action<TTarget, TValue> CompileFieldSetter<TTarget, TValue>(string name)
+	{
+		MemberInfo? member = null;
+		for (Type? t = typeof(TTarget); t is not null && member is null; t = t.BaseType)
+		{
+			var property = t.GetProperty(name, RuntimeBinding.Members | BindingFlags.DeclaredOnly);
+			if (property?.SetMethod is not null) member = property;
+			else member = t.GetField(name, RuntimeBinding.Members | BindingFlags.DeclaredOnly);
+		}
+		if (member is null) throw new MissingMemberException(typeof(TTarget).FullName, name);
+		var target = Expression.Parameter(typeof(TTarget));
+		var value = Expression.Parameter(typeof(TValue));
+		if (member is PropertyInfo prop)
+		{
+			Expression converted = prop.PropertyType == typeof(TValue) ? value : Expression.Convert(value, prop.PropertyType);
+			return Expression.Lambda<Action<TTarget, TValue>>(Expression.Call(target, prop.SetMethod!, converted), target, value).Compile();
+		}
+		var field = (FieldInfo)member;
+		if (field.IsInitOnly) return (t, v) => field.SetValue(t, v);
+		Expression convertedField = field.FieldType == typeof(TValue) ? value : Expression.Convert(value, field.FieldType);
+		return Expression.Lambda<Action<TTarget, TValue>>(Expression.Assign(Expression.Field(target, field), convertedField), target, value).Compile();
+	}
+	private static Action<object, int> CompileIntFieldSetter((Type Declaring, string Name) key)
+	{
+		var field = key.Declaring.GetField(key.Name, RuntimeBinding.Members) ?? throw new MissingFieldException(key.Declaring.FullName, key.Name);
+		var target = Expression.Parameter(typeof(object));
+		var value = Expression.Parameter(typeof(int));
+		Expression rhs = field.FieldType == typeof(int) ? value : Expression.Convert(value, field.FieldType);
+		var lhs = Expression.Field(Expression.Convert(target, field.DeclaringType!), field);
+		return Expression.Lambda<Action<object, int>>(Expression.Assign(lhs, rhs), target, value).Compile();
+	}
 	/// <summary>Common effects are read once per deployed prefab file; the battle still keeps one instance per identity.</summary>
 	public Resource ReadCommon(long pathId)
 	{
@@ -119,6 +170,7 @@ internal sealed class SkillEffectResources
 	};
 	private TweenPosition[] ReadTweeners(Resource resource, IReadOnlyList<Pptr> pointers)
 	{
+		if (pointers.Count == 0) return Array.Empty<TweenPosition>();
 		var result = new TweenPosition[pointers.Count];
 		var instances = new Dictionary<long, TweenPosition>();
 		int index = 0;
@@ -149,11 +201,33 @@ internal sealed class SkillEffectResources
 		}
 		return result;
 	}
-	public SkillEffectCtrl Create(Resource resource, Func<Resource, long, GameObject>? childPrefab = null)
+	private SkillEffectCtrl InstantiateEffect(Resource resource)
 	{
-		var input = resource.Data;
-		// Only the existing callback-free effect TweenPosition inputs have a renderer projection.
-		if (input.TweenRotCount != 0) throw new NotSupportedException(resource.Name + " requires authored TweenRotList");
+		switch (resource.ComponentClass)
+		{
+			case "SkillEffectCtrl": Enabled(resource); return new SkillEffectCtrl();
+			case "FirearmCtrl": Enabled(resource); return new FirearmCtrl();
+			case "FirearmCtrlEx": Enabled(resource); return new FirearmCtrlEx();
+			case "SpineNormalEffect": Enabled(resource); return new AnimKitNormalEffect();
+			case "SpineNormalEffectStar3Shadow": Enabled(resource); return new AnimKitNormalEffectStar3Shadow();
+			case "FieldEffectController": Enabled(resource); return new FieldEffectController();
+			case "CircleEffectController": Enabled(resource); return new CircleEffectController();
+			case "HitEffectController": Enabled(resource); return new HitEffectController();
+			case "ChangeColorEffect": Enabled(resource); return new ChangeColorEffect();
+			case "ChangeColorEffectEx": Enabled(resource); return new ChangeColorEffectEx();
+			case "ChangeSpineSpeedEffect": Enabled(resource); return new ChangeAnimKitSpeedEffect();
+			case "ShadowSkinChangeEffectCtrl": Enabled(resource); return new ShadowSkinChangeEffectCtrl();
+			case "ShadowChangeEffectCtrl": Enabled(resource); return new ShadowChangeEffectCtrl();
+			case "AwakeUbNoneStopEffect": Enabled(resource); return new AwakeUbNoneStopEffect();
+			case "BlurEffect": Enabled(resource); return (SkillEffectCtrl)Activator.CreateInstance(typeof(BlurEffect))!;
+			case "CountDownEffectCtrl": Enabled(resource); return new CountDownEffectCtrl();
+			case "MimiSwordEffectCtrl": Enabled(resource); return new MimiSwordEffectCtrl();
+			case "TargetNumEnableDisableEffect": Enabled(resource); return new TargetNumEnableDisableEffect();
+			case "SpineFireArm": Enabled(resource); return new AnimKitFireArm();
+			case "SpineCowFireArm": Enabled(resource); return new AnimKitCowFireArm();
+			case "TweenInitEffectCtrl": Enabled(resource); return new TweenInitEffectCtrl();
+			case "ChangeRotateEffect": Enabled(resource); return new ChangeRotateEffect();
+		}
 		// Resource component IDs retain their original spelling; only exact approved CLR type identities change.
 		var type = resource.ComponentClass switch
 		{
@@ -163,18 +237,13 @@ internal sealed class SkillEffectResources
 			"eSpineBinaryAnimationId" => typeof(global::Elements.eAnimKitBinaryAnimationId),
 			"eSpineCharacterAnimeId" => typeof(global::Elements.eAnimKitCharacterAnimeId),
 			"eSpineType" => typeof(global::Elements.eAnimKitType),
-			"ChangeSpineSpeedEffect" => typeof(global::Elements.ChangeAnimKitSpeedEffect),
 			"BattleSpineController" => typeof(global::Elements.BattleAnimKitController),
-			"SpineCowFireArm" => typeof(global::Elements.AnimKitCowFireArm),
-			"SpineFireArm" => typeof(global::Elements.AnimKitFireArm),
-			"SpineNormalEffect" => typeof(global::Elements.AnimKitNormalEffect),
 			"ExceptNGUIRoot" => typeof(global::Elements.ExceptUIRoot),
 			"SpineDefine" => typeof(global::Elements.AnimKitDefine),
 			"SpineConverterDefine" => typeof(global::Elements.AnimKitConverterDefine),
 			"eSpineConvertCategoryType" => typeof(global::Elements.eAnimKitConvertCategoryType),
 			"ResourceDefineSpine" => typeof(global::Elements.ResourceDefineAnimKit),
 			"SpineTypeExtensions" => typeof(global::Elements.AnimKitTypeExtensions),
-			"SpineNormalEffectStar3Shadow" => typeof(global::Elements.AnimKitNormalEffectStar3Shadow),
 			"SpineGroundScale" => typeof(global::Elements.AnimKitGroundScale),
 			"BattleUnitBaseSpineController" => typeof(global::Elements.BattleUnitBaseAnimKitController),
 			"AnimKitController" or "AnimKitManager" or "AnimKitResourceInfo" or "eAnimKitBinaryAnimationId" or "eAnimKitCharacterAnimeId" or "eAnimKitType" or "ChangeAnimKitSpeedEffect" or "BattleAnimKitController" or "AnimKitCowFireArm" or "AnimKitFireArm" or "AnimKitNormalEffect" or "ExceptUiRoot" or "ExceptUIRoot" or "AnimKitDefine" or "AnimKitConverterDefine" or "eAnimKitConvertCategoryType" or "ResourceDefineAnimKit" or "AnimKitTypeExtensions" or "AnimKitNormalEffectStar3Shadow" or "AnimKitGroundScale" or "BattleUnitBaseAnimKitController" => throw new InvalidDataException("Unknown effect controller: " + resource.ComponentClass),
@@ -183,20 +252,19 @@ internal sealed class SkillEffectResources
 		if (!typeof(SkillEffectCtrl).IsAssignableFrom(type)) throw new InvalidDataException("Authored component is not a SkillEffectCtrl.");
 		if (typeof(AnimKitNormalEffect).IsAssignableFrom(type) && type != typeof(AnimKitNormalEffect) && type != typeof(AnimKitNormalEffectStar3Shadow))
 			throw new NotSupportedException("Derived effect requires its numerical geometry producer: " + resource.Name);
-		if (type != typeof(SkillEffectCtrl) && type != typeof(FirearmCtrl) && type != typeof(FirearmCtrlEx)
-			&& type != typeof(AnimKitNormalEffect) && type != typeof(AnimKitNormalEffectStar3Shadow)
-			&& type != typeof(FieldEffectController) && type != typeof(CircleEffectController) && type != typeof(HitEffectController)
-			&& type != typeof(ChangeColorEffect) && type != typeof(ChangeColorEffectEx) && type != typeof(ChangeAnimKitSpeedEffect) && type != typeof(ShadowSkinChangeEffectCtrl) && type != typeof(ShadowChangeEffectCtrl)
-			&& type != typeof(AwakeUbNoneStopEffect) && type != typeof(BlurEffect) && type != typeof(CountDownEffectCtrl)
-			&& type != typeof(MimiSwordEffectCtrl) && type != typeof(TargetNumEnableDisableEffect)
-			&& type != typeof(AnimKitFireArm) && type != typeof(AnimKitCowFireArm) && type != typeof(TweenInitEffectCtrl) && type != typeof(ChangeRotateEffect))
-			throw new NotSupportedException("Effect requires its authored field/lifecycle producer: " + resource.ComponentClass);
-		Enabled(resource); // Validate independently of the explicit BattleManager effect driver.
-		var effect = (SkillEffectCtrl)Activator.CreateInstance(type)!;
+		throw new NotSupportedException("Effect requires its authored field/lifecycle producer: " + resource.ComponentClass);
+	}
+	public SkillEffectCtrl Create(Resource resource, Func<Resource, long, GameObject>? childPrefab = null)
+	{
+		var input = resource.Data;
+		// Only the existing callback-free effect TweenPosition inputs have a renderer projection.
+		if (input.TweenRotCount != 0) throw new NotSupportedException(resource.Name + " requires authored TweenRotList");
+		var effect = InstantiateEffect(resource);
+		var type = effect.GetType();
 		effect.TweenerList = ReadTweeners(resource, input.Tweeners);
-		RuntimeBinding.Set(effect, "isRepeat", resource.Repeat);
-		RuntimeBinding.Set(effect, "isCommon", input.IsCommon != 0);
-		RuntimeBinding.Set(effect, "seType", (eBattleSkillSeType)input.SeType);
+		setIsRepeat(effect, resource.Repeat);
+		setIsCommon(effect, input.IsCommon != 0);
+		setSeType(effect, (eBattleSkillSeType)input.SeType);
 		T Block<T>(T? block) where T : class => block ?? throw new InvalidDataException(resource.Name + " lacks the authored fields of " + typeof(T).Name);
 		if (effect is MimiSwordEffectCtrl)
 			RuntimeBinding.Set(effect, "stopAnimationName", Block(input.MimiSword).StopAnimationName);
@@ -275,14 +343,14 @@ internal sealed class SkillEffectResources
 			RuntimeBinding.Set(effect, "additiveColor", Color(data.AdditiveColor)); RuntimeBinding.Set(effect, "multiplyColor", Color(data.MultiplyColor));
 		}
 		static Vector3 Vector(EffectVector3? value) => value is null ? throw new InvalidDataException("Missing authored vector.") : new(value.X, value.Y, value.Z);
-		if (effect is FirearmCtrl)
+		if (effect is FirearmCtrl firearm)
 		{
 			var data = Block(input.Firearm);
-			RuntimeBinding.Set(effect, "HitDelay", data.HitDelay); RuntimeBinding.Set(effect, "MoveRate", data.MoveRate); RuntimeBinding.Set(effect, "duration", data.Duration);
-			RuntimeBinding.Set(effect, "startRotate", data.StartRotate); RuntimeBinding.Set(effect, "endRotate", data.EndRotate);
-			RuntimeBinding.Set(effect, "MoveType", (eMoveTypes)data.MoveType);
+			setFirearmHitDelay(firearm, data.HitDelay); setFirearmMoveRate(firearm, data.MoveRate); setFirearmDuration(firearm, data.Duration);
+			setFirearmStartRotate(firearm, data.StartRotate); setFirearmEndRotate(firearm, data.EndRotate);
+			firearm.MoveType = (eMoveTypes)data.MoveType;
 			var bounds = new Bounds(); bounds.center = Vector(data.ColliderCenter); bounds.extents = Vector(data.ColliderExtent);
-			RuntimeBinding.Set(effect, "ColliderBox", bounds);
+			firearm.ColliderBox = bounds;
 		}
 		GameObject ResolveProjectileChild(Pptr? pointer)
 		{
@@ -293,10 +361,7 @@ internal sealed class SkillEffectResources
 			var child = ReadChild(resource, id); return childPrefab(child, id);
 		}
 		void SetInt(Type declaring, string name, int value)
-		{
-			var field = declaring.GetField(name, RuntimeBinding.Members)!;
-			field.SetValue(effect, field.FieldType.IsEnum ? Enum.ToObject(field.FieldType, value) : value);
-		}
+			=> intFieldSetters.GetOrAdd((declaring, name), CompileIntFieldSetter)(effect, value);
 		if (effect is AnimKitFireArm)
 		{
 			var data = Block(input.SpineFireArm);
@@ -355,16 +420,16 @@ internal sealed class SkillEffectResources
 			RuntimeBinding.Set(effect, "DisplayCenter", data.DisplayCenter != 0);
 			RuntimeBinding.Set(effect, "EndDuration", data.EndDuration);
 		}
-		if (effect is AnimKitNormalEffect)
+		if (effect is AnimKitNormalEffect normal)
 		{
 			var data = Block(input.Normal);
 			if (Block(data.TweenPosition).PathId != 0)
 				throw new NotSupportedException(resource.Name + " requires tween callbacks.");
 			SetInt(typeof(AnimKitNormalEffect), "skillId", data.SkillId); SetInt(typeof(AnimKitNormalEffect), "index", data.Index);
 			SetInt(typeof(AnimKitNormalEffect), "sortOrder", data.SortOrder); SetInt(typeof(AnimKitNormalEffect), "sortOrderType", data.SortOrderType);
-			RuntimeBinding.Set(effect, "Roop", data.Roop != 0); RuntimeBinding.Set(effect, "ConsiderCutInSkip", data.ConsiderCutInSkip != 0);
-			RuntimeBinding.Set(effect, "useFrontToBack", data.UseFrontToBack != 0); RuntimeBinding.Set(effect, "isFrontSort", data.IsFrontSort != 0);
-			RuntimeBinding.Set(effect, "frontToBackTime", data.FrontToBackTime);
+			setNormalRoop(normal, data.Roop != 0); setNormalConsiderCutInSkip(normal, data.ConsiderCutInSkip != 0);
+			setNormalUseFrontToBack(normal, data.UseFrontToBack != 0); setNormalIsFrontSort(normal, data.IsFrontSort != 0);
+			setNormalFrontToBackTime(normal, data.FrontToBackTime);
 			var children = new List<PrefabWithTime>();
 			foreach (var record in data.BoneFollowEffectPrefab)
 			{
@@ -388,7 +453,7 @@ internal sealed class SkillEffectResources
 					EffectDifficlty = (PrefabWithTime.eEffectDifficulty)record.EffectDifficlty
 				});
 			}
-			RuntimeBinding.Set(effect, "BoneFollowEffectPrefab", children);
+			setNormalBoneFollowEffectPrefab(normal, children);
 			if (effect is AnimKitNormalEffectStar3Shadow)
 			{
 				var star = Block(input.Star3Shadow);
@@ -398,7 +463,7 @@ internal sealed class SkillEffectResources
 			}
 		}
 		// This collection is used exclusively for renderer-order outputs; no dummy renderers are created.
-		RuntimeBinding.Set(effect, "particleRendererDictionary", new Dictionary<Renderer, SkillEffectCtrl.SortOrderAndOffset>());
+		setParticleRendererDictionary(effect, new Dictionary<Renderer, SkillEffectCtrl.SortOrderAndOffset>());
 		PreparedEffectInputs.Bind(effect, resource.ParticleDuration); return effect;
 	}
 }

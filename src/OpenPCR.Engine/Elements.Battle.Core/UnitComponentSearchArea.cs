@@ -61,8 +61,28 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("5f990ef7-aa00-4b74-a497-f86dcddd5971")]
+		[global::OpenPCR.Optimization("e6951b50-8f8b-41ea-807e-0ddf5281b1aa")]
 		public void UpdateSkillTarget()
 		{
+#if OPENPCR_OPTIMIZED
+			SkillTargetList.Clear();
+			List<UnitCtrl> targets = unitController.GetEnemyList();
+			int count = targets.Count;
+			if (count == 0)
+				return;
+			float distance = SkillAreaWidthList[unitController.UnionBurstSkillId];
+			bool hasOwner = false;
+			float scale = 0f;
+			float ownerXDivScale = 0f;
+			float ownerWidth = 0f;
+			bool left = false;
+			for (int i = 0; i < count; i++)
+			{
+				UnitCtrl target = targets[i];
+				if (judgeFrontAreaTargetCached(target, distance, ref hasOwner, ref scale, ref ownerXDivScale, ref ownerWidth, ref left))
+					SkillTargetList.Add(target);
+			}
+#else
 			SkillTargetList.Clear();
 			List<UnitCtrl> targets = unitController.GetEnemyList();
 			for (int i = 0; i < targets.Count; i++)
@@ -71,7 +91,44 @@ namespace Elements.Battle.Core
 				if (judgeFrontAreaTarget(target, SkillAreaWidthList[unitController.UnionBurstSkillId]))
 					SkillTargetList.Add(target);
 			}
+#endif
 		}
+
+#if OPENPCR_OPTIMIZED
+		[global::OpenPCR.Optimization("a423fcae-4650-4b32-b486-ed8a3c0a3412")]
+		private bool judgeFrontAreaTargetCached(UnitCtrl _target, float _distance, ref bool hasOwner, ref float scale, ref float ownerXDivScale, ref float ownerWidth, ref bool left)
+		{
+			if (_target.IsPartsBoss)
+				return judgeFrontAreaTargetForBossParts(_target, _distance);
+			if (!hasOwner)
+			{
+				var ownerTransform = unitController.transform;
+				scale = ownerTransform.parent.lossyScale.x;
+				ownerXDivScale = ownerTransform.position.x / scale;
+				ownerWidth = unitController.BodyWidth;
+				left = unitController.IsLeftDir;
+				hasOwner = true;
+			}
+			float targetX = _target.transform.position.x;
+			float width = (_target.BodyWidth + ownerWidth) * 0.5f;
+			float distance = targetX / scale - ownerXDivScale;
+			float min = (left ? -_distance : 0f) - width;
+			float max = width + (left ? 0f : _distance);
+			if ((!(distance >= min) || !(distance <= max)) && !BattleUtil.Approximately(distance, min) && !BattleUtil.Approximately(distance, max))
+				return false;
+			var state = _target.ComponentState;
+			var abnormal = _target.ComponentAbnormal;
+			if ((state.IsDead || (long)_target.ComponentParameter.Hp <= 0L) && !state.HasUnDeadTime)
+				return false;
+			if (_target.IsPhantom)
+				return false;
+			if (abnormal.JudgeIsEtherialization(unitController) || abnormal.IsStealth)
+				return false;
+			if (!abnormal.IsAbnormalState(eAbnormalState.SPY))
+				return true;
+			return !(_target != unitController);
+		}
+#endif
 
 		[global::OpenPCR.Migration("46028f40-5b68-4126-8e04-2cc137be99a9")]
 		private bool judgeFrontAreaTarget(UnitCtrl _target, float _distance)
@@ -138,8 +195,62 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("9e326140-dce3-4e04-a631-099d1c800011")]
+		[global::OpenPCR.Optimization("69b610ec-f336-4a23-81bd-59cb92a21fe4")]
 		public void UpdateAttackTargetImpl(BasePartsData _tauntSource)
 		{
+#if OPENPCR_OPTIMIZED
+			List<UnitCtrl> enemies = unitController.GetEnemyList();
+			float distance = SearchAreaSize;
+			int firstSkillId = componentAttackPattern.GetFirstActionSkillId();
+			if (firstSkillId >= 2)
+				distance = SkillAreaWidthList[firstSkillId];
+			bool hasOwner = false;
+			float scale = 0f;
+			float ownerXDivScale = 0f;
+			float ownerWidth = 0f;
+			bool left = false;
+			IsTauntSourceInSearchArea = !System.Object.ReferenceEquals(_tauntSource, null) && (_tauntSource is PartsData parts ? judgePartsInDistance(_tauntSource.Owner, distance, parts) : judgeFrontAreaTargetCached(_tauntSource.Owner, distance, ref hasOwner, ref scale, ref ownerXDivScale, ref ownerWidth, ref left));
+			for (int i = 0; i < enemies.Count; i++)
+			{
+				UnitCtrl target = enemies[i];
+				if (judgeFrontAreaTargetCached(target, distance, ref hasOwner, ref scale, ref ownerXDivScale, ref ownerWidth, ref left))
+				{
+					if (!TargetEnemyList.Contains(target))
+						TargetEnemyList.Add(target);
+				}
+				else
+					TargetEnemyList.Remove(target);
+			}
+
+			for (int i = TargetEnemyList.Count - 1; i >= 0; i--)
+			{
+				UnitCtrl target = TargetEnemyList[i];
+				if (!enemies.Contains(target))
+					TargetEnemyList.Remove(target);
+			}
+
+			List<UnitCtrl> friends = unitController.GetFriendList();
+			for (int i = 0; i < friends.Count; i++)
+			{
+				UnitCtrl target = friends[i];
+				if (target == null)
+					continue;
+				if (judgeFrontAreaTargetCached(target, distance, ref hasOwner, ref scale, ref ownerXDivScale, ref ownerWidth, ref left))
+				{
+					if (!TargetPlayerList.Contains(target))
+						TargetPlayerList.Add(target);
+				}
+				else
+					TargetPlayerList.Remove(target);
+			}
+
+			for (int i = TargetPlayerList.Count - 1; i >= 0; i--)
+			{
+				UnitCtrl target = TargetPlayerList[i];
+				if (!friends.Contains(target))
+					TargetPlayerList.Remove(target);
+			}
+#else
 			List<UnitCtrl> enemies = unitController.GetEnemyList();
 			float distance = SearchAreaSize;
 			int firstSkillId = componentAttackPattern.GetFirstActionSkillId();
@@ -186,6 +297,7 @@ namespace Elements.Battle.Core
 				if (!friends.Contains(target))
 					TargetPlayerList.Remove(target);
 			}
+#endif
 		}
 	}
 }

@@ -36,18 +36,26 @@ namespace OpenPCR.AnimKit
 #if OPENPCR_OPTIMIZED
 		[global::OpenPCR.Optimization("aa878735-fc90-46e9-b595-6c56e1f73df9")]
 		internal bool timelineDipMixDirty;
-		[global::OpenPCR.Optimization("cb168bd8-f266-433b-9f99-2bc8a64d1c82")]
-		internal int timelinesRotationDirtyLength;
+		[global::OpenPCR.Optimization("677128f8-b025-4ebc-9db1-207724e745cc")]
+		internal int[] timelinesRotationDirtyIndices;
 		[global::OpenPCR.Optimization("20fd9f02-3cc3-4c1d-a19d-7df46aff9f9c")]
 		internal void ClearTimelinesRotation()
 		{
-			if (timelinesRotationDirtyLength > 0)
+			int[] dirty = timelinesRotationDirtyIndices;
+			if (dirty != null)
 			{
 				float[] items = timelinesRotation.Items;
-				int n = timelinesRotationDirtyLength;
-				if (n > items.Length) n = items.Length;
-				Array.Clear(items, 0, n);
-				timelinesRotationDirtyLength = 0;
+				int len = items.Length;
+				for (int i = 0; i < dirty.Length; i++)
+				{
+					int slot = dirty[i] << 1;
+					if (slot + 1 < len)
+					{
+						items[slot] = 0f;
+						items[slot + 1] = 0f;
+					}
+				}
+				timelinesRotationDirtyIndices = null;
 			}
 			timelinesRotation.Clear(clearArray: false);
 		}
