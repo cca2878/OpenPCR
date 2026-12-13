@@ -19,6 +19,11 @@ internal static class LibraryApiTests
 		var arena = new ArenaRequest(imported.Player, example.Settings, new BattleParty(unit), opponent, duel.Seed, duel.Opening.Speed);
 		CheckStandardSkills(simulator, arena, unit);
 		var single = simulator.Run(arena);
+		int ownedPower = simulator.CalculateCharacterPower(arena.Player, unit);
+		Check(simulator.CalculateCharacterPower(arena.Player with { ReadStoryIds = [1001002] }, unit) == ownedPower + 15,
+			"Owned character power lost the story bonus from its player.");
+		Check(simulator.CalculateCharacterPower(arena.Player with { TeamLevel = 1 }, unit with { Bonus = defender.Bonus }) == ownedPower,
+			"Owned power used a Limited level or a received character's bonus.");
 		var wire = BattleRunner.Run(example, options).Battles.Single();
 		Check(single.Settlement is { } settle && settle.Hp.SequenceEqual(((ArenaWaveSettlement)wire.Settlement!).Hp) &&
 			single.Battle.Csv == wire.Battle.Csv && single.Battle.ScriptExceptions is null, "Typed and v2 arena runs differ.");
@@ -96,6 +101,8 @@ internal static class LibraryApiTests
 			"The training support was not bound to the specified party slot.");
 		using (var session = simulator.CreateSession(simulator.Prepare(clan)))
 		{
+			try { simulator.CalculateCharacterPower(arena.Player, unit); throw new Exception("Power preparation overlapped a live session."); }
+			catch (InvalidOperationException error) when (error.Message.Contains("unowned runtime session")) { }
 			Check(session.SupportsPlayerOperations, "Trial lost live player controls.");
 			using var checkpoint = session.Capture();
 			session.Step(90);

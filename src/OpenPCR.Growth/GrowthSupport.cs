@@ -66,6 +66,7 @@ public sealed partial class GrowthCalculator
 		var data = raw.ToNative();
 		if (Rarity(data) != 5) RuntimeBinding.Set(data, "UnlockRarity6Item", null);
 		if (payload.BonusParam is { } bonus) data.SetBonusParam(bonus.ToNative());
-		return CalculateUnit(data, true);
+		CalcParamAndSkill(data);
+		return PrepareUnitProducts(data, true);
 	}
 }

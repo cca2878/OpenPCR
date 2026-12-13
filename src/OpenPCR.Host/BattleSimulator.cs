@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
 
@@ -20,6 +21,19 @@ public sealed class BattleSimulator
 	}
 
 	internal ResourceDatabases OpenDatabases() => new(ResourceRoot, MasterVersion);
+
+	/// <summary>Calculate the owned character's display power (UniqueData.Power) under this deployment.</summary>
+	public int CalculateCharacterPower(BattlePlayer player, BattleCharacter character)
+	{
+		ArgumentNullException.ThrowIfNull(player);
+		ArgumentNullException.ThrowIfNull(character);
+		player.Validate();
+		using var preparation = BattleSession.BeginPreparation();
+		using var master = ResourceDatabases.OpenMaster(ResourceRoot, MasterVersion);
+		var raw = character.Resolve(new CharacterSkillCatalog(new GrowthMasterData(master)));
+		using var calculator = new GrowthCalculator(BattlePlanner.Growth(MasterVersion, player, [raw]), master, MasterVersion);
+		return calculator.CalculateCharacterPower(raw.Id);
+	}
 
 	/// <summary>Import a v2 request after checking the version it was authored for.</summary>
 	public BattleScenario Import(BattleRequest document)

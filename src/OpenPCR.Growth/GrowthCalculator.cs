@@ -27,16 +27,18 @@ public sealed partial class GrowthCalculator : IDisposable
 		master = new GrowthMasterData(database);
 	}
 	public void Dispose() { input = null!; master = null!; }
-	public PreparedUnit CalculateUnit(int originalUnitId, bool isClanSupportOrReplay = false)
+	private UnitData PrepareOwnedGrowth(int originalUnitId)
 	{
 		var unique = (ActiveInput.Units.TryGetValue(originalUnitId, out var raw) ? raw : throw new KeyNotFoundException("Unit is not in the growth inputs: " + originalUnitId)).ToNative();
 		AddCharaStoryBonusParamEachUnit(unique);
-		return CalculateUnit(unique, isClanSupportOrReplay);
+		CalcParamAndSkill(unique);
+		return unique;
 	}
-	private PreparedUnit CalculateUnit(UnitData unique, bool isClanSupportOrReplay)
+	public PreparedUnit CalculateUnit(int originalUnitId, bool isClanSupportOrReplay = false)
+		=> PrepareUnitProducts(PrepareOwnedGrowth(originalUnitId), isClanSupportOrReplay);
+	private PreparedUnit PrepareUnitProducts(UnitData unique, bool isClanSupportOrReplay)
 	{
 		int originalUnitId = unique.Id;
-		CalcParamAndSkill(unique);
 		var limited = Limited(unique, isClanSupportOrReplay);
 		// Login state keeps the original identity; UnitUiCtrl.Initialize applies the rarity-6 conversion.
 		int battleId = Conversion(originalUnitId, unique.UnitRarity);
@@ -256,16 +258,28 @@ public sealed partial class GrowthCalculator : IDisposable
 		object scalar = value.GetType().GetProperty((shortNames ? ShortFields : Fields)[type - 1])!.GetValue(value)!;
 		return type == 1 ? (long)scalar : (int)scalar;
 	}
-	private long Unlock(UnitData unit, int type, bool damaged)
+	private int HighRarityParameter(UnitData unit, int type)
+	{
+		var slots = unit.UnlockRarity6Item;
+		if (slots is null || Rarity(unit) != 5) return 0;
+		int sum = 0;
+		for (int slot = 1; slot <= 3; slot++)
+		{
+			int level = slot == 1 ? slots.Slot1 : slot == 2 ? slots.Slot2 : slots.Slot3;
+			if (level < 1) continue;
+			var row = master.Require("unlock_rarity_6", ("unit_id", unit.Id), ("slot_id", slot), ("unlock_level", unchecked((byte)level)));
+			sum = unchecked(sum + row.Int(Columns[type - 1]));
+		}
+		return sum;
+	}
+	private long Unlock(UnitData unit, int type)
 	{
 		if (unit.UnlockRarity6Item is null || Rarity(unit) != 5) return 0;
 		long sum = 0;
 		for (int slot = 1; slot <= 3; slot++)
 		{
 			int level = (global::System.Int32)RuntimeBinding.Get(unit.UnlockRarity6Item, "Slot" + slot)!;
-			if (damaged && level < 1) continue;
 			var row = master.Find("unlock_rarity_6", ("unit_id", unit.Id), ("slot_id", slot), ("unlock_level", level));
-			if (damaged && row is null) throw new InvalidDataException("Missing damaged-energy unlock row.");
 			if (row is not null) sum += row.Int(Columns[type - 1]);
 		}
 		return sum;
@@ -274,7 +288,7 @@ public sealed partial class GrowthCalculator : IDisposable
 	{
 		long sum = unchecked(ReadStatus(unit.UnitParam.BaseParam, type) + ReadStatus(unit.UnitParam.EquipParam, type));
 		if (unit.BonusParam is not null) sum = unchecked(sum + ReadStatus(unit.BonusParam, type, true));
-		sum = unchecked(sum + Unlock(unit, type, false));
+		sum = unchecked(sum + Unlock(unit, type));
 		if (type != 1) sum = unchecked((int)sum);
 		if (unit.ExEquipSlot is not null)
 		{
@@ -292,7 +306,7 @@ public sealed partial class GrowthCalculator : IDisposable
 	{
 		long value = calcUnitBaseParameterWithoutPromotionBonusRank(type, unit.Id, unit.UnitLevel, Rarity(unit), (int)unit.PromotionLevel);
 		if (master.Find("promotion_bonus", ("unit_id", Original(unit.Id)), ("promotion_level", (int)unit.PromotionLevel)) is null) value += round(calcEquipParameterWithoutUniqueEquip(type, unit.EquipSlot));
-		return value + Unlock(unit, type, true);
+		return value + HighRarityParameter(unit, type);
 	}
 	internal OpenPCR.PreparedUnitInputs Prepare(UnitData unit, bool playable) => new(
 		Enumerable.Range(1, 17).Select(type => GetTotalParam(unit, type)).ToArray(),

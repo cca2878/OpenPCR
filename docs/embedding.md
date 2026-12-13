@@ -52,6 +52,15 @@ PJJC 的 `ArenaDuel` 分别接收双方的 `BattleParty`、seed 和速度，对�
 
 v2 文件用 `BattleRequest.Read(path)` 或 `BattleRequest.Parse(json)` 读取。用 `simulator.Import(document)` 校验文档声明的主数据版本并取得玩法请求。`BattleRunner.Run(document, options)` 仍可直接执行 v2 文档。序列结果可用 `BattleRunResult.From(sequence.ReadResult())` 转为 [v2 整场结果](results.md)。
 
+## 核对持有角色的战力
+
+```csharp
+int power = simulator.CalculateCharacterPower(player, hiyori);
+Console.WriteLine(power);
+```
+
+这个整数对应客户端账号中该角色的 `UniqueData.Power`。使用实际出战星级、账号已读剧情、角色技能、装备和普通 EX 槽。骑士与职能的场内加成、会战限级和会战专用 EX 槽不计入个人战力。可在没有活动会话时独立查询，只需该版本的 masterdata。
+
 ## 逐场控制
 
 `BattleSequence` 按请求逐场运行；黎明界 EX 每队一场，公主竞技场打到任一侧两胜：

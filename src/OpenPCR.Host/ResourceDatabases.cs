@@ -24,7 +24,7 @@ internal sealed class ResourceDatabases : IDisposable
 		if (!IsMasterVersion(masterVersion))
 			throw new ArgumentException("Specify the twelve-digit masterdata deployment version.", nameof(masterVersion));
 		Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(resourceRoot)); MasterVersion = masterVersion;
-		Master = OpenMaster(Path.Combine(Root, "masterdata", masterVersion + "_unhashed.db"));
+		Master = OpenMaster(Root, masterVersion);
 		try
 		{
 			Prefab = Open(Path.Combine(Root, "prefab", "unit_prefab_native.sqlite3"));
@@ -51,6 +51,9 @@ internal sealed class ResourceDatabases : IDisposable
 		try { connection.Open(); return connection; }
 		catch { connection.Dispose(); throw; }
 	}
+	internal static SqliteConnection OpenMaster(string resourceRoot, string masterVersion)
+		=> OpenMaster(Path.Combine(resourceRoot, "masterdata", masterVersion + "_unhashed.db"));
+
 	/// <summary>Open a masterdata database and reject one that is not plain SQLite with restored table names.</summary>
 	internal static SqliteConnection OpenMaster(string path)
 	{

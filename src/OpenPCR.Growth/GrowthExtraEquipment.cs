@@ -14,18 +14,7 @@ public sealed partial class GrowthCalculator
 	{
 		if (slots.Count == 0) return 0;
 		var slot = slots[index];
-		if ((int)slot.SerialId != 0)
-		{
-			if (!ActiveInput.ExEquipment.TryGetValue(slot.SerialId, out var info)) throw new InvalidDataException("Missing EX inventory serial: " + slot.SerialId);
-			int id = info.ExEquipmentId;
-			var row = master.Require("ex_equipment_data", ("ex_equipment_id", id));
-			int value = GetExEquipmentIntValue(row, type, CalcExtraEquipEnhanceLv(row.Int("rarity"), info.EnhancementPt));
-			if (row.Int("rarity") == 5)
-				foreach (var sub in info.SubStatus ?? throw new InvalidDataException("EX inventory sub-status list is null: " + info.SerialId))
-					if (sub.Status == type)
-						value = unchecked(value + SubValue(master.Require("ex_equipment_sub_status_group", ("ex_equipment_id", id)).Int("group_id"), type, sub.Step));
-			return value;
-		}
+		if ((int)slot.SerialId != 0) return InventoryEquipmentParam(slot.SerialId, type);
 		if ((int)slot.ExEquipmentId == 0) return 0;
 		var other = master.Find("ex_equipment_data", ("ex_equipment_id", slot.ExEquipmentId));
 		if (other is null) return 0;
@@ -37,6 +26,20 @@ public sealed partial class GrowthCalculator
 				foreach (var sub in slot.SubStatus) if ((int)sub.Status == type) result = unchecked(result + SubValue(group.Int("group_id"), type, sub.Step));
 		}
 		return result;
+	}
+	private RawExEquipment InventoryEquipment(int serial) => ActiveInput.ExEquipment.TryGetValue(serial, out var item)
+		? item : throw new InvalidDataException("Missing EX inventory serial: " + serial);
+	private int InventoryEquipmentParam(int serial, int type)
+	{
+		var info = InventoryEquipment(serial);
+		int id = info.ExEquipmentId;
+		var row = master.Require("ex_equipment_data", ("ex_equipment_id", id));
+		int value = GetExEquipmentIntValue(row, type, CalcExtraEquipEnhanceLv(row.Int("rarity"), info.EnhancementPt));
+		if (row.Int("rarity") == 5)
+			foreach (var sub in info.SubStatus ?? throw new InvalidDataException("EX inventory sub-status list is null: " + info.SerialId))
+				if (sub.Status == type)
+					value = unchecked(value + SubValue(master.Require("ex_equipment_sub_status_group", ("ex_equipment_id", id)).Int("group_id"), type, sub.Step));
+		return value;
 	}
 	private Dictionary<int, GrowthMasterData.Row[]>? enhanceRows;
 	/// <summary>ex_equipment_enhance_data rows of one rarity in table order, grouped once per calculator.</summary>
@@ -60,5 +63,10 @@ public sealed partial class GrowthCalculator
 		if (max == 0 || enhance < 0 || enhance > max) throw new InvalidDataException("EX enhancement outside Native cache range.");
 		return OpenPCR.NativeNumeric.ToInt32(Math.Ceiling(((double)enhance / max) * unchecked(row.Int("max_" + Columns[type - 1]) - value) + value));
 	}
-	private int SubValue(int group, int type, int step) => step is >= 1 and <= 5 ? master.Require("ex_equipment_sub_status", ("group_id", group), ("status", type)).Int("value_" + step) : 0;
+	private int SubValue(int group, int type, int step)
+	{
+		var row = master.Require("ex_equipment_sub_status", ("group_id", group), ("status", type));
+		if (step is < 1 or > 5) throw new InvalidDataException($"EX sub-status group {group}, status {type}: invalid step {step}.");
+		return row.Int("value_" + step);
+	}
 }
