@@ -80,19 +80,18 @@ public static class ArenaBattlePreparer
 
 	private static PreparedArenaBattle Prepare(ArenaChallenge request, ResourceDatabases database, int index)
 	{
-		var duel = request.DuelAt(index);
+		var master = new GrowthMasterData(database.Master);
+		var duel = request.Battles[index];
 		var battle = duel.Formation();
 		bool grand = request is GrandArenaRequest;
-		var master = new GrowthMasterData(database.Master);
-		var catalog = new CharacterSkillCatalog(master);
-		var growth = BattlePlanner.Growth(database.MasterVersion, request.Player, duel.Attackers.Characters.Select(c => c.Resolve(catalog))) with
+		var growth = BattlePlanner.Growth(database.MasterVersion, request.Player, duel.Attackers.Characters.Select(c => c.ToRaw())) with
 		{
-			EnemyTeam = request.DefenderEnhancements ?? new RawTeamEnhance(null, Array.Empty<RawUnitRole>())
+			EnemyTeam = request.OpponentEnhancements ?? new RawTeamEnhance(null, Array.Empty<RawUnitRole>())
 		};
 		using var calculator = new GrowthCalculator(growth, database.Master, database.MasterVersion);
 		var attackers = battle.Party.Where(id => id != 0).Select(calculator.PrepareArenaAttacker).ToArray();
-		var defenders = duel.Defenders.Characters.Select(c => calculator.PrepareArenaDefender(c.Resolve(catalog), c.Bonus)).ToArray();
-		var arena = new PreparedArenaRoster(grand ? eBattleCategory.GRAND_ARENA : eBattleCategory.ARENA, index + 1, request.DefenderLevel, attackers, defenders);
+		var defenders = duel.Defenders.Characters.Select(c => calculator.PrepareArenaDefender(c.ToRaw(), c.Bonus)).ToArray();
+		var arena = new PreparedArenaRoster(grand ? eBattleCategory.GRAND_ARENA : eBattleCategory.ARENA, index + 1, request.OpponentTeamLevel, attackers, defenders);
 		var products = new PreparedBattleProducts(database.MasterVersion, arena, new(calculator.CalculateTeam(), calculator.CalculateTeam(true)),
 			calculator.PrepareAccountGrowth(), calculator.PrepareParameters(Array.Empty<int>()));
 		database.RequireArenaResources(arena, products.Account);

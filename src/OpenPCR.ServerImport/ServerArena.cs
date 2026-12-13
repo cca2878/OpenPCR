@@ -11,6 +11,12 @@ namespace OpenPCR.ServerImport;
 /// <summary>One Grand Arena wave of <c>grand_arena/start</c>: its seed, the defenders and the IDs of the player's deck.</summary>
 public sealed record GrandArenaWave(int WaveNumber, int Seed, BattleParty Defenders, int[] AttackerIds);
 
+/// <summary>
+/// The arena opponent of <c>arena/search</c> or <c>arena/info</c>: the scenario's OpponentTeamLevel and
+/// OpponentEnhancements, and the defending party of its one duel.
+/// </summary>
+public sealed record ArenaOpponent(int TeamLevel, BattleParty Defenders, RawTeamEnhance? Enhancements = null);
+
 /// <summary>The Grand Arena opponent of <c>grand_arena/start</c>.</summary>
 public sealed record GrandArenaOpponent(int TeamLevel, RawTeamEnhance Enhancements, IReadOnlyList<GrandArenaWave> Waves);
 

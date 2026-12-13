@@ -52,6 +52,7 @@ public sealed record ArenaDuel(BattleParty Attackers, BattleParty Defenders, int
 /// <summary>A playable challenge in a single mode. Validate checks its structure without opening resources.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "Mode")]
 [JsonDerivedType(typeof(ClanBattleRequest), "ClanBattle")]
+[JsonDerivedType(typeof(ClanTrialRequest), "ClanTrial")]
 [JsonDerivedType(typeof(ArenaRequest), "Arena")]
 [JsonDerivedType(typeof(GrandArenaRequest), "GrandArena")]
 [JsonDerivedType(typeof(LabyrinthRequest), "Labyrinth")]
@@ -69,40 +70,58 @@ public abstract record BattleScenario(BattlePlayer Player, BattleDeviceSettings 
 	internal abstract void ValidateMode();
 }
 
-public enum ClanBattleMode { Clan, Trial }
+/// <summary>The clan boss scene the planner reads, built from either clan scenario.</summary>
+internal sealed record ClanBattleStage(int ClanBattleId, int Phase, int OrderNum, bool IsTrial,
+	int? LapNum = null, ClanBossHpInput? BossHp = null, bool QuadSpeed = false, bool InfinityHp = false, int? LimitTime = null);
 
-public sealed record ClanBattleStage(int ClanBattleId, int Phase, int OrderNum, ClanBattleMode Mode,
-	int? LapNum = null, ClanBossHpInput? BossHp = null, bool QuadSpeed = false, bool InfinityHp = false, int? LimitTime = null)
-{
-	internal bool IsTrial => Mode == ClanBattleMode.Trial;
-	internal void Validate()
-	{
-		if (!Enum.IsDefined(Mode) || ClanBattleId <= 0 || Phase <= 0 || OrderNum is < 1 or > 5 || LapNum is <= 0 || LimitTime is <= 0)
-			throw new InvalidDataException("Invalid clan battle mode, period, phase, order_num, lap_num or limit_time.");
-		if (IsTrial && (BossHp is not null || QuadSpeed || LapNum is not null || LimitTime is not null))
-			throw new InvalidDataException("A trial takes neither lap_num, boss_hp, limit_time nor quad_speed.");
-		if (!IsTrial && InfinityHp) throw new NotSupportedException("Infinity HP is supported only in a trial.");
-		if (BossHp is { } hp && (hp.MaxHp <= 0 || hp.CurrentHp <= 0 || hp.CurrentHp > hp.MaxHp))
-			throw new InvalidDataException("ClanBattle boss_hp requires 0 < current_hp <= max_hp.");
-	}
-}
-
-public sealed record ClanBattleRequest(BattlePlayer Player, BattleDeviceSettings Settings, ClanBattleStage ClanBattle, BattleRound Battle) : BattleScenario(Player, Settings)
+/// <summary>One boss of a clan battle period: the period, phase and boss slot, its party and an optional period map.</summary>
+public abstract record ClanChallenge(BattlePlayer Player, BattleDeviceSettings Settings, int ClanBattleId, int Phase, int OrderNum, BattleRound Battle)
+	: BattleScenario(Player, Settings)
 {
 	/// <summary>Team maps supplied for this request's period. A null value uses the deployed masterdata.</summary>
 	public ClanBattleMap? Map { get; init; }
 
+	internal abstract ClanBattleStage Stage { get; }
 	internal override int BattleCount => 1;
 	internal override void ValidateMode()
 	{
-		if (ClanBattle is null || Battle?.Party is null) throw new InvalidDataException("Clan battle context and party are required.");
-		ClanBattle.Validate();
-		if (Map is { } map && map.ClanBattleId != ClanBattle.ClanBattleId)
-			throw new InvalidDataException("Explicit clan map period differs from the requested period.");
+		if (Battle?.Party is null) throw new InvalidDataException("Clan battle party is required.");
+		if (ClanBattleId <= 0 || Phase <= 0 || OrderNum is < 1 or > 5) throw new InvalidDataException("Invalid clan battle period, phase or order number.");
+		if (Map is { } map && map.ClanBattleId != ClanBattleId) throw new InvalidDataException("Explicit clan map period differs from the requested period.");
 		foreach (var unit in Battle.Party.Characters) unit.Validate();
-		if (!ClanBattle.IsTrial && Battle.Party.Support is not null) throw new NotSupportedException("Clan battle support is unavailable.");
-		Battle.Formation().Validate("Party", allowSupport: ClanBattle.IsTrial);
+		ValidateClan();
 	}
+	private protected abstract void ValidateClan();
+}
+
+/// <summary>A clan battle (category 9). LapNum selects the map row; BossHp and LimitTime default to the full boss and the period's limit.</summary>
+public sealed record ClanBattleRequest(BattlePlayer Player, BattleDeviceSettings Settings, int ClanBattleId, int Phase, int OrderNum, BattleRound Battle)
+	: ClanChallenge(Player, Settings, ClanBattleId, Phase, OrderNum, Battle)
+{
+	[JsonPropertyOrder(1)] public int? LapNum { get; init; }
+	[JsonPropertyOrder(1)] public ClanBossHpInput? BossHp { get; init; }
+	[JsonPropertyOrder(1)] public int? LimitTime { get; init; }
+	[JsonPropertyOrder(1)] public bool QuadSpeed { get; init; }
+
+	internal override ClanBattleStage Stage => new(ClanBattleId, Phase, OrderNum, false, LapNum, BossHp, QuadSpeed, false, LimitTime);
+	private protected override void ValidateClan()
+	{
+		if (LapNum is <= 0 || LimitTime is <= 0) throw new InvalidDataException("LapNum and LimitTime must be positive.");
+		if (BossHp is { } hp && (hp.MaxHp <= 0 || hp.CurrentHp <= 0 || hp.CurrentHp > hp.MaxHp))
+			throw new InvalidDataException("BossHp requires 0 < CurrentHp <= MaxHp.");
+		if (Battle.Party.Support is not null) throw new NotSupportedException("Clan battle support is unavailable.");
+		Battle.Formation().Validate("Party");
+	}
+}
+
+/// <summary>The training ground's clan mode (category 32), with an optional training support.</summary>
+public sealed record ClanTrialRequest(BattlePlayer Player, BattleDeviceSettings Settings, int ClanBattleId, int Phase, int OrderNum, BattleRound Battle)
+	: ClanChallenge(Player, Settings, ClanBattleId, Phase, OrderNum, Battle)
+{
+	[JsonPropertyOrder(1)] public bool InfinityHp { get; init; }
+
+	internal override ClanBattleStage Stage => new(ClanBattleId, Phase, OrderNum, true, InfinityHp: InfinityHp);
+	private protected override void ValidateClan() => Battle.Formation().Validate("Party", allowSupport: true);
 }
 
 public enum LabyrinthUnitSource { Player = 1, Npc = 2 }
@@ -137,29 +156,21 @@ public sealed record LabyrinthRequest(BattlePlayer Player, BattleDeviceSettings 
 	}
 }
 
-/// <summary>The opposing player and all defenders in a single arena battle.</summary>
-public sealed record ArenaOpponent(int TeamLevel, BattleParty Party, RawTeamEnhance? Enhancements = null);
-
-public abstract record ArenaChallenge(BattlePlayer Player, BattleDeviceSettings Settings) : BattleScenario(Player, Settings)
+/// <summary>
+/// Independently seeded duels against one opponent, whose team level and enhancements apply to every defending party.
+/// </summary>
+public abstract record ArenaChallenge(BattlePlayer Player, BattleDeviceSettings Settings, int OpponentTeamLevel, ArenaDuel[] Battles)
+	: BattleScenario(Player, Settings)
 {
-	internal abstract int DefenderLevel { get; }
-	internal abstract RawTeamEnhance? DefenderEnhancements { get; }
-	internal abstract ArenaDuel DuelAt(int index);
+	public RawTeamEnhance? OpponentEnhancements { get; init; }
+	internal override int BattleCount => Battles?.Length ?? 0;
 	internal override void ValidateMode() => ArenaRequestValidation.Validate(this);
 }
-public sealed record ArenaRequest(BattlePlayer Player, BattleDeviceSettings Settings, BattleParty Party, ArenaOpponent Opponent,
-	int Seed, int Speed) : ArenaChallenge(Player, Settings)
-{
-	internal override int BattleCount => 1;
-	internal override int DefenderLevel => Opponent?.TeamLevel ?? 0;
-	internal override RawTeamEnhance? DefenderEnhancements => Opponent?.Enhancements;
-	internal override ArenaDuel DuelAt(int index) => index == 0 ? new(Party, Opponent.Party, Seed, Speed) : throw new ArgumentOutOfRangeException(nameof(index));
-}
-public sealed record GrandArenaRequest(BattlePlayer Player, BattleDeviceSettings Settings, int OpponentTeamLevel, ArenaDuel[] Battles,
-	RawTeamEnhance? OpponentEnhancements = null) : ArenaChallenge(Player, Settings)
-{
-	internal override int BattleCount => Battles?.Length ?? 0;
-	internal override int DefenderLevel => OpponentTeamLevel;
-	internal override RawTeamEnhance? DefenderEnhancements => OpponentEnhancements;
-	internal override ArenaDuel DuelAt(int index) => Battles[index];
-}
+
+/// <summary>An arena (JJC) battle: one duel.</summary>
+public sealed record ArenaRequest(BattlePlayer Player, BattleDeviceSettings Settings, int OpponentTeamLevel, ArenaDuel[] Battles)
+	: ArenaChallenge(Player, Settings, OpponentTeamLevel, Battles);
+
+/// <summary>A grand arena (PJJC) match: two or three duels; the third decides a split.</summary>
+public sealed record GrandArenaRequest(BattlePlayer Player, BattleDeviceSettings Settings, int OpponentTeamLevel, ArenaDuel[] Battles)
+	: ArenaChallenge(Player, Settings, OpponentTeamLevel, Battles);

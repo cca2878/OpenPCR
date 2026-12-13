@@ -62,6 +62,7 @@ class RunnerCliTests(unittest.TestCase):
 
     def test_validate_and_import_command_lines_exit_2(self):
         for args in (('validate',), ('validate', '--request', EXAMPLE), ('validate', '--resources', 'r', '--request', EXAMPLE, '--extra', '1'),
+                     ('resolve',), ('resolve', '--resources', 'r'), ('resolve', '--resources', 'r', '--request', EXAMPLE, '--quiet', '1'),
                      ('import',), ('import', 'bogus', '--load', 'x'), ('import', 'account', '--load', 'x'),
                      ('import', 'seeds', '--battle-start', 'a', '--boss-battle-start', 'b'), ('import', 'arena', '--search', 'x', '--viewer-id', 'many')):
             with self.subTest(args=args):
@@ -96,12 +97,28 @@ class RunnerCliTests(unittest.TestCase):
             self.assertEqual(explicit.returncode, 0, explicit.stderr)
             self.assertEqual(json.loads(explicit.stdout)['ServerTime'], 5)
 
+    def test_resolve_rejects_requests_exit_1(self):
+        with tempfile.TemporaryDirectory(prefix='openpcr-runner-resolve-') as directory:
+            root = Path(directory)
+            unsupported = root / 'unsupported.json'
+            unsupported.write_text(json.dumps({**json.loads(EXAMPLE.read_text()), 'Schema': 'openpcr-battle/v1'}))
+            # Reading a v3 request always opens its resource version first.
+            cases = (((root / 'absent.json'), 'absent.json'), (unsupported, 'openpcr-battle/v1'), (EXAMPLE, 'masterdata_202611101034.db'))
+            for request, expected in cases:
+                with self.subTest(expected=expected):
+                    result = self.invoke('resolve', '--resources', root, '--request', request)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertEqual(result.stdout, '')
+                    self.assertIn(expected, result.stderr)
+
     def test_upgrade_writes_the_example_from_its_v2_request(self):
         result = self.invoke('upgrade', REPO / 'tests/data/v2/trial.json')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, EXAMPLE.read_text())
         rewritten = self.invoke('upgrade', EXAMPLE)
-        self.assertEqual(rewritten.stdout, EXAMPLE.read_text())
+        self.assertEqual(rewritten.returncode, 1, rewritten.stdout + rewritten.stderr)
+        self.assertEqual(rewritten.stdout, '')
+        self.assertIn('resolve', rewritten.stderr)
 
 
 if __name__ == '__main__':

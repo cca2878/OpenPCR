@@ -3,8 +3,10 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
 
@@ -19,12 +21,38 @@ public sealed record BattleDocument(string Schema, string MasterVersion, BattleS
 
 	public static BattleDocument Create(string masterVersion, BattleScenario scenario) => new(CurrentSchema, masterVersion, scenario);
 
-	public static BattleDocument Read(string path) => Parse(File.ReadAllText(path));
-	public static BattleDocument Parse(string json)
+	/// <summary>
+	/// Read a v3 document against the deployed resources of its MasterVersion. Declarations (<see cref="CharacterDeclaration"/>
+	/// members, SkillLevels, a Max team level or stories) are expanded with that masterdata; the result is explicit.
+	/// </summary>
+	public static BattleDocument Read(string path, string resources) => Parse(File.ReadAllText(path), resources);
+	/// <inheritdoc cref="Read(string, string)"/>
+	public static BattleDocument Parse(string json, string resources)
 	{
-		using var document = JsonDocument.Parse(json);
-		JsonInputValidation.RejectDuplicateProperties(document.RootElement);
-		var result = document.RootElement.Deserialize<BattleDocument>(JsonOptions()) ?? throw new InvalidDataException("Battle document is null.");
+		ArgumentException.ThrowIfNullOrWhiteSpace(resources);
+		var root = Root(json);
+		string version = root["MasterVersion"] is JsonValue value && value.TryGetValue(out string? text) ? text : throw new InvalidDataException("MasterVersion is required.");
+		if (!ResourceDatabases.IsMasterVersion(version)) throw new InvalidDataException("MasterVersion must be twelve digits.");
+		using (var master = ResourceDatabases.OpenMaster(resources, version))
+			if (root["Scenario"] is JsonObject scenario) GrowthResolver.ExpandScenario(scenario, new GrowthMasterData(master), JsonOptions());
+		return FromNode(root);
+	}
+
+	/// <summary>A document already free of declarations; the members are read as explicit values.</summary>
+	internal static BattleDocument ParseExplicit(string json) => FromNode(Root(json));
+
+	private static JsonObject Root(string json)
+	{
+		using (var document = JsonDocument.Parse(json)) JsonInputValidation.RejectDuplicateProperties(document.RootElement);
+		var root = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("A battle document is a JSON object.");
+		if (root["Schema"] is not JsonValue schema || !schema.TryGetValue(out string? name) || name != CurrentSchema)
+			throw new InvalidDataException("Unsupported battle document schema: " + (root["Schema"]?.ToJsonString() ?? "(none)"));
+		return root;
+	}
+
+	private static BattleDocument FromNode(JsonObject root)
+	{
+		var result = root.Deserialize<BattleDocument>(JsonOptions()) ?? throw new InvalidDataException("Battle document is null.");
 		result.Validate();
 		return result;
 	}
@@ -43,6 +71,7 @@ public sealed record BattleDocument(string Schema, string MasterVersion, BattleS
 	public static string ModeOf(BattleScenario scenario) => scenario switch
 	{
 		ClanBattleRequest => "ClanBattle",
+		ClanTrialRequest => "ClanTrial",
 		ArenaRequest => "Arena",
 		GrandArenaRequest => "GrandArena",
 		LabyrinthRequest => "Labyrinth",

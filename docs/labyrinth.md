@@ -57,7 +57,7 @@ v3 请求的 `Labyrinth` 与 `Battles` 如下，`Roster` 中的角色直接写�
 "Labyrinth": {
   "QuestId": 770110101, "Difficulty": 1, "AlphaRupee": 0,
   "Roster": [
-    { "Source": "Player", "Character": { "Id": 100101, "Level": 100, "Rarity": 3, "Rank": 1, "Skills": { "Kind": "Levels", "UnionBurst": 100 } } }
+    { "Source": "Player", "Character": { "Id": 100101, "Level": 100, "Rarity": 3, "Rank": 1, "SkillLevels": { "UnionBurst": 100 } } }
   ],
   "Relics": [], "EnhanceNodes": []
 },

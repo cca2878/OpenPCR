@@ -18,41 +18,121 @@ PvE 敌人由玩法的场景 ID 从 masterdata 推导；PvP 对手由调用方�
   "Schema": "openpcr-battle/v3",
   "MasterVersion": "202611101034",   // 资源版本号，对应 <resources>/masterdata_<版本>.db 与 prefab_<版本>.db
   "Scenario": {
-    "Mode": "ClanBattle",            // ClanBattle、Arena、GrandArena、Labyrinth
+    "Mode": "ClanTrial",             // ClanBattle、ClanTrial、Arena、GrandArena、Labyrinth
     "Player": { },                   // BattlePlayer：账号范围的输入
     "Settings": { },                 // BattleDeviceSettings：设备本地设置
-    "ClanBattle": { "ClanBattleId": 1092, "Phase": 1, "OrderNum": 2, "Mode": "Trial" },
+    "ClanBattleId": 1092, "Phase": 1, "OrderNum": 2,
     "Battle": { "Party": { "Slots": [ { }, null, null, null, null ] }, "Opening": { "Auto": false, "Speed": 1, "SetUnits": [] }, "Seed": 12345 }
   }
 }
 ```
 
+v3 文档只能连同资源读取：`BattleDocument.Read(path, resources)`、`BattleDocument.Parse(json, resources)`，Runner 的各命令用 `--resources`。读取时先按 `MasterVersion` 打开部署的 masterdata，展开文档中的 [声明](#声明)，得到的请求只含具体值；写出（`ToJson`）也只写具体值。
+
 `Scenario` 是 C# 的 `BattleScenario`，各玩法的字段就是对应类型的成员：
 
 | Mode | C# 类型 | 玩法字段 |
 | --- | --- | --- |
-| `ClanBattle` | `ClanBattleRequest` | `ClanBattle`（期次、阶段、BOSS 序号、`Mode`：`Clan` 或 `Trial`，以及 `LapNum`、`BossHp`、`LimitTime`、`QuadSpeed`、`InfinityHp`）；`Battle`：`Party`、`Opening`、`Seed`、可选 `Operations`；可选 `Map`：本期会战地图，省略时取部署的 masterdata |
-| `Arena` | `ArenaRequest` | `Party`；`Opponent`：`TeamLevel`、`Party`、可选 `Enhancements`；`Seed`；`Speed` |
-| `GrandArena` | `GrandArenaRequest` | `OpponentTeamLevel`；`Battles`：2～3 个 `{Attackers, Defenders, Seed, Speed}`；可选 `OpponentEnhancements` |
+| `ClanBattle` | `ClanBattleRequest` | `ClanBattleId`、`Phase`、`OrderNum`；`Battle`：`Party`、`Opening`、`Seed`、可选 `Operations`；可选 `LapNum`、`BossHp`、`LimitTime`、`QuadSpeed`、`Map`（本期会战地图，省略时取部署的 masterdata） |
+| `ClanTrial` | `ClanTrialRequest` | 训练场的会战模式：`ClanBattleId`、`Phase`、`OrderNum`、`Battle`；可选 `InfinityHp`、`Map`。只有训练场可以带支援 |
+| `Arena` | `ArenaRequest` | `OpponentTeamLevel`；`Battles`：1 个 `{Attackers, Defenders, Seed, Speed}`；可选 `OpponentEnhancements` |
+| `GrandArena` | `GrandArenaRequest` | 同 `Arena`，`Battles` 为 2～3 个 |
 | `Labyrinth` | `LabyrinthRequest` | `Labyrinth`：`QuestId`、`Difficulty`、`AlphaRupee`、`Roster`、`Relics`、`EnhanceNodes`、可选 `OtherOwned`、`StartState`；`Battles`：1～3 个 `{Party, Opening, Seed}`，`Party` 是 `Roster` 中的角色 ID |
 
 - 任意对象出现未知字段、重复键或缺少必需字段时请求被拒绝。没有默认值的成员必须写出，可空的写 `null`；有默认值的成员可以省略。
-- 枚举写名字，例如 `"Trial"`、`"Npc"`、`"MANUAL"`。
-- 竞技场没有开场设置：每局强制 AUTO、无 SET 和战斗中操作，只写 `Seed` 和 `Speed`。
+- 枚举写名字，例如 `"Npc"`、`"MANUAL"`。
+- 竞技场的每局没有开场设置：强制 AUTO、无 SET 和战斗中操作，只写 `Seed` 和 `Speed`。
 - 各字段的取值范围和玩法规则与 [v2](#v2) 的对应字段相同。
 
 ### 角色与队伍
 
 `Party` 是 `BattleParty`：`Slots` 按编队顺序最多 5 格，`null` 是空位。训练场支援写在空格上：`SupportSlot`（从 0 起）与 `Support`（支援角色的轻量数据）一起给出。
 
-角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`Skills` 有两种：
+角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`Skills` 是具体技能，每项为技能 ID、等级和槽号：
 
 ```jsonc
-{ "Kind": "Levels", "UnionBurst": 100, "Main": [98, 95], "Ex": [90] }   // 按槽的等级；省略 Main、Ex 时各槽都用 UnionBurst 的等级，0 表示未学
-{ "Kind": "Exact", "UnionBurst": [{ "SkillId": 1001001, "SkillLevel": 100, "SlotNumber": 0 }], "Main": [ ], "Ex": [ ] }   // 指定技能 ID
+"Skills": {
+  "UnionBurst": [{ "SkillId": 1001001, "SkillLevel": 100, "SlotNumber": 0 }],
+  "Main": [{ "SkillId": 1001002, "SkillLevel": 100, "SlotNumber": 0 }, { "SkillId": 1001003, "SkillLevel": 100, "SlotNumber": 1 }],
+  "Ex": [{ "SkillId": 1001501, "SkillLevel": 100, "SlotNumber": 0 }],
+  "Free": []
+}
 ```
 
-`Levels` 按部署的 `unit_skill_data`、星级、专武和等级解析技能；服务器数据带有技能身份，转换时使用 `Exact`。两种都可带 `Free`（自由技能）。
+### 声明
+
+声明是输入的简写，读取时按部署的 masterdata 展开成具体值，只用于账号养成：角色出现的位置（两种会战的 `Battle.Party`、竞技场每局的 `Attackers` 和 `Defenders`、黎明界的 `Roster[].Character` 与 `OtherOwned`）都可以写声明，`Player` 的 `TeamLevel` 和 `ReadStoryIds` 可以写 `"Max"`。训练场支援是服务器格式，不能写声明。声明的 JSON 是具体值 JSON 的超集，具体值原样保留。
+
+| 位置 | 声明 |
+| --- | --- |
+| `Player.TeamLevel` | `"Max"`：`experience_team` 行数减 1（原生 `UserUtil.GetMaxTeamLevel`） |
+| `Player.ReadStoryIds` | `"Max"`：`chara_story_status` 中 `chara_id_1`～`chara_id_20` 含本方任一角色的全部剧情，按 ID 升序 |
+| 角色 `ExceedStage` | `"Max"`：该角色在 `exceed_level_unit` 中的最高阶段，没有时为 0 |
+| 角色 `Level` | `"Max"`：所属一方的队伍等级加该阶段的 `increase_level_limit`（原生 `UnitUtility.GetUnitLimitLevel`）。己方用 `Player.TeamLevel`，竞技场防守方用 `OpponentTeamLevel`，黎明界 NPC 用队伍等级上限 |
+| 角色 `Rarity`、`Rank` | `"Max"`：`unit_rarity` 的最高星级、`unit_promotion` 的最高 Rank |
+| 角色 `Equipment` | `"Max"`：该 Rank 的 6 个槽，`999999` 是尚未实装的空槽，其余装上并取最高强化等级 |
+| 角色 `UniqueEquipment` | `"Max"`：Rank 7 以下没有专武槽（原生 `GetUniqueEquipSlotNum`）；否则每个专武装上，等级和 Rank 都取 Max |
+| 角色 `ExEquipment`、`ClanExEquipment` | `"Max"`：3 个部位，各槽的装备和点数都取 Max，无副属性 |
+| 角色 `SkillLevels` | 代替 `Skills`，二者只写一个，见下文 |
+
+**逐槽声明。** 列表写具体元素时，元素中的下列成员可以单独写 `"Max"`，元素的位置就是槽位：
+
+| 元素 | 成员 | 取值 |
+| --- | --- | --- |
+| `Equipment[i]` | `Id` | 该 Rank 在第 i 槽的装备 |
+| | `EnhancementLevel` | 装备的 `promotion_level` 在 `equipment_enhance_data` 中的最高等级；`EnhancementPt` 随之取该等级的累计点数。未装备（`IsSlot` 为 false）时为 0 |
+| `UniqueEquipment[i]` | `Id` | 该角色专武 i+1 |
+| | `EnhancementLevel`、`Rank` | 三者成组取值，`EnhancementPt` 随之取该等级的累计点数：Rank 给定时等级取该 Rank 内最高（原生 `LimitLevel`）；等级给定时 Rank 取该等级所在行；都写 Max 时按原生 `CalcUniqueEquipmentMaxEnhanceLevel`，专武 1 取角色等级满足 `unique_equipment_rankup` 的最高 Rank 及其最高等级，专武 2 取最高等级 |
+| `ExEquipment[i]`、`ClanExEquipment[i]` | `ExEquipmentId` | 第 i 个部位（`unit_ex_equipment_slot`）唯一的【行会】金装（`rarity` 3、`clan_battle_equip_flag` 1） |
+| | `EnhancementPt` | 该装备星级在 `ex_equipment_enhance_data` 中的点数上限；没有强化数据的星级为 0。需要直接指定装备（`SerialId` 为 0） |
+
+**技能等级。** `SkillLevels` 只给各标准技能槽的等级，技能 ID 按部署的 `unit_skill_data` 推出：
+
+```jsonc
+"SkillLevels": { "UnionBurst": 100 }                                   // 各槽都是 100 级
+"SkillLevels": { "UnionBurst": "Max" }                                 // 各槽都等于角色等级
+"SkillLevels": { "UnionBurst": 100, "Main": [98, "Max"], "Ex": [90] }  // 逐槽，0 表示未学
+```
+
+- 省略 `Main`、`Ex` 时各槽都用 `UnionBurst` 的等级；逐槽写时个数必须等于该角色实际有的槽数。`Free` 可写自由技能的具体条目。
+- 专武槽装备时，主技能 1、2 用进化版本；按等级查 `unit_skill_data_rf` 换成对应的技能 ID。
+- 出战星级为 6 时，UB 用进化版本；出战星级不低于 5 时，EX 技能用进化版本。出战星级是 5 星角色在星级变更开放（`Releases.ChangeRarity`）且 `BattleRarity` 不为 0 时的 `BattleRarity`，其余情况是 `Rarity`。
+- 技能槽按 Rank 开放（`unlock_skill_data`：UB R1、主技能 1 R2、主技能 2 R4、EX R7）。等级来自 `UnionBurst` 默认值或 `"Max"` 的槽在 Rank 未开放时省略，与服务器数据一致；逐槽写出的数值原样保留。
+
+```jsonc
+{ "Id": 101101, "Level": "Max", "Rarity": "Max", "Rank": "Max", "ExceedStage": "Max",
+  "SkillLevels": { "UnionBurst": "Max" },
+  "Equipment": "Max", "UniqueEquipment": "Max", "ExEquipment": "Max", "ClanExEquipment": "Max" }
+```
+
+Max 是在其余已给定值约束下的最大值，只读取依赖链上游的值，不反推上游：
+
+```
+队伍等级、界限突破 → 角色等级 → 专武 Rank → 专武等级 → 专武点数
+                         └──────────────────────→ 技能等级
+星级、专武是否装备 → 技能 ID（进化）
+Rank → 技能槽是否开放、专武槽是否存在、装备 ID → 装备等级 → 装备点数
+EX 部位 → EX 装备 → EX 点数
+本方角色 → 剧情
+```
+
+- 公会战按队伍等级截断角色等级和技能等级（原生 `LimitedUnitData`），所以 Max 等级中的界限突破加成在公会战里不起作用。
+- 无法取值的声明会被拒绝：专武 1 在角色等级达不到首次升阶要求时取 Max、在不存在的槽上写 Max、带库存序号的 EX 槽写 Max、`Skills` 与 `SkillLevels` 都写或都不写。
+- `BattleRarity`、`UnlockRarity6`、抗性、皮肤、职能精通、骑士天赋和队伍技能（`Player.Enhancements`）、功能开关都没有声明。6 星角色不读 `UnlockRarity6`。
+- 游戏内容的默认值（会战省略 `Map`、`LapNum`、`BossHp`、`LimitTime`，黎明界省略 `StartState`）不是声明，由规划阶段按游戏规则处理。
+
+[`runner resolve`](tools/runner.md#resolve) 输出展开后的请求。C# 中的对应写法是 `CharacterDeclaration` 与 `GrowthResolver`，见 [嵌入使用](embedding.md#声明)。
+
+### 养成校验
+
+`BattleSimulator.Check(request)` 和 [`runner validate`](tools/runner.md#validate) 的 `Findings` 列出游戏不允许的养成：
+- 等级超过上限，星级、Rank 和界限突破阶段超过该角色的上限。
+- 装备不是该 Rank 在该槽的装备，未实装的槽被装上，强化等级超过上限。
+- 专武不属于该槽，Rank 7 以下装备了专武，专武 Rank 超过角色等级允许的上限，等级超过该 Rank 的上限。
+- EX 装备与部位不符，会战槽装了非【行会】装备，强化点数超过上限。
+- 技能等级超过角色等级，未开放的技能槽有等级。
+
+校验只报告，准备和运行照常接受这些值。服务器生成的竞技场对手可能超出这些限制，例如技能等级高于角色等级。
 
 ### 与 v2 的对应
 
@@ -64,12 +144,13 @@ PvE 敌人由玩法的场景 ID 从 masterdata 推导；PvP 对手由调用方�
 | `Player.princess_knight_info`、`unit_role_list` | `Player.Enhancements`：`PrincessKnight`、`Roles` |
 | `Player.unit_list` 与 `Battles[i].Party` 中的 ID | 角色直接写在 `Party.Slots` |
 | `ClanBattle.support` 与 `Party` 中的 1 | `Party.SupportSlot` 与 `Party.Support` |
-| `ClanBattle.kind`、`boss_hp`、`limit_time` | `ClanBattle.Mode`、`BossHp`、`LimitTime` |
+| `ClanBattle.kind` 为 `clan`／`trial` | `Mode` 为 `ClanBattle`／`ClanTrial`；`ClanBattle` 段的字段直接写在场景上 |
+| `ClanBattle.boss_hp`、`limit_time`、`lap_num`、`quad_speed`、`infinity_hp` | `BossHp`、`LimitTime`、`LapNum`、`QuadSpeed`、`InfinityHp` |
 | `Labyrinth.unit_list` | `Labyrinth.Roster`：`{Character, Source}`，`Source` 为 `Player` 或 `Npc` |
 | `Labyrinth.relic_list`、`labyrinth_enhance_node_list`、`start_state` | `Labyrinth.Relics`、`EnhanceNodes`、`StartState` |
-| `Arena`／`GrandArena` 的 `opponent_team_level`、`versus_*` 与每局 `Opponent` | `Opponent`；`OpponentTeamLevel`、`OpponentEnhancements` 与每局 `Defenders` |
+| `Arena`／`GrandArena` 的 `opponent_team_level`、`versus_*` 与每局 `Opponent` | `OpponentTeamLevel`、`OpponentEnhancements` 与每局 `Defenders` |
 
-`upgrade` 输出与 v2 请求运行结果相同的 v3 文档。从游戏服务器的响应生成 `Player`、角色、黎明界上下文和对手，见 [嵌入使用](embedding.md#从服务器响应生成输入) 和 [Runner](tools/runner.md#import)。
+`upgrade` 输出与 v2 请求运行结果相同的 v3 文档；它只接受 v2，重写 v3 用 `resolve`。从游戏服务器的响应生成 `Player`、角色、黎明界上下文和对手，见 [嵌入使用](embedding.md#从服务器响应生成输入) 和 [Runner](tools/runner.md#import)。
 
 完整示例见 [examples/battles](../examples/battles/)，JSON Schema 见 [battle-document.schema.json](schemas/battle-document.schema.json)。
 

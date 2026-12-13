@@ -37,7 +37,7 @@ internal sealed class Options
 	}
 }
 
-/// <summary>validate and import: request checks and request parts, without running a battle.</summary>
+/// <summary>validate, resolve and import: request checks, concrete requests and request parts, without running a battle.</summary>
 internal static class RequestCommands
 {
 	internal static readonly string[] ImportKinds = ["account", "labyrinth", "seeds", "arena", "grand-arena", "support"];
@@ -50,23 +50,24 @@ internal static class RequestCommands
 		return schema == BattleRequest.CurrentSchema ? false : throw new InvalidDataException("Unsupported battle request schema: " + (schema ?? "(none)"));
 	}
 
-	/// <summary>Read a v3 document or a v2 request as a v3 document.</summary>
-	internal static BattleDocument ReadRequest(string path)
+	/// <summary>Read a v3 document against the resources, or a v2 request, as an explicit v3 document.</summary>
+	internal static BattleDocument ReadRequest(string path, string resources)
 	{
 		string text = File.ReadAllText(path);
 		using var json = JsonDocument.Parse(text);
-		return IsV3(json.RootElement) ? BattleDocument.Parse(text) : BattleRequest.Parse(text).Upgrade();
+		return IsV3(json.RootElement) ? BattleDocument.Parse(text, resources) : BattleRequest.Parse(text).Upgrade();
 	}
 
 	/// <summary>
 	/// Prepare every battle that can be prepared before running: each arena wave, otherwise the first battle (for EX, the
-	/// party of the start state). Later EX parties start from the previous party's result.
+	/// party of the start state). Later EX parties start from the previous party's result. Findings list growth outside the
+	/// game's limits; they do not make the request invalid.
 	/// </summary>
 	internal static object Validate(Options options)
 	{
 		string resources = options.Require("resources"), path = options.Require("request");
 		options.Complete();
-		var document = ReadRequest(path);
+		var document = ReadRequest(path, resources);
 		var simulator = new BattleSimulator(resources, document.MasterVersion);
 		var scenario = simulator.Import(document);
 		object[] prepared = scenario switch
@@ -75,7 +76,15 @@ internal static class RequestCommands
 			GrandArenaRequest grand => Enumerable.Range(0, grand.Battles.Length).Select(index => (object)Wave(simulator.Prepare(grand, index))).ToArray(),
 			_ => [Battle(simulator.Prepare(scenario))]
 		};
-		return new { Valid = true, document.MasterVersion, Mode = BattleDocument.ModeOf(scenario), Prepared = prepared };
+		return new { Valid = true, document.MasterVersion, Mode = BattleDocument.ModeOf(scenario), Prepared = prepared, Findings = simulator.Check(scenario) };
+	}
+
+	/// <summary>The request as an explicit v3 document: its declarations expanded with the request's resource version.</summary>
+	internal static BattleDocument Resolve(Options options)
+	{
+		string resources = options.Require("resources"), path = options.Require("request");
+		options.Complete();
+		return ReadRequest(path, resources);
 	}
 
 	private static object Wave(PreparedArenaBattle wave) => new { wave.WaveNumber, wave.SystemId, Attackers = wave.Attackers.Count, Defenders = wave.Defenders.Count };

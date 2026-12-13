@@ -14,9 +14,13 @@ OpenPCR.Runner - runs openpcr-battle/v3 and v2 requests.
       --csv-dir writes battle-<index>.csv for each battle.
       Exit 0 = completed, 1 = failed, 3 = a battle used up its frame budget.
   validate --resources <root> --request <battle.json>
-      Reads a v3 or v2 request and prepares each arena wave, otherwise the first battle, without running.
+      Reads a v3 or v2 request, prepares each arena wave, otherwise the first battle, without running, and lists
+      growth outside the game's limits as Findings (they do not make the request invalid).
+  resolve --resources <root> --request <battle.json> [--output <file>]
+      Reads a v3 or v2 request and writes it as an explicit openpcr-battle/v3 document (stdout or --output): declarations
+      ("Max", SkillLevels) are expanded with the request's resource version.
   upgrade <battle.json>
-      Writes the v2 request as an openpcr-battle/v3 document to stdout; a v3 document is validated and rewritten.
+      Writes the v2 request as an openpcr-battle/v3 document to stdout. A v3 document is rewritten with resolve.
   import <kind> <options> [--output <file>]
       Converts game server responses to an openpcr-battle/v3 request part (stdout or --output). A response file is
       {data_headers, data}, a recorded exchange with a response, or the data alone.
@@ -40,6 +44,7 @@ if (args.Length == 1 && args[0] == "worker") return InteractiveWorker.Serve();
 if (args[0] == "run") return Run(args[1..]);
 if (args.Length == 2 && args[0] == "upgrade") return Upgrade(args[1]);
 if (args[0] == "validate") return Summary(() => RequestCommands.Validate(new Options(args[1..])));
+if (args[0] == "resolve") return Part(() => { var options = new Options(args[1..]); string? output = options.Take("output"); return (RequestCommands.Resolve(options), output); });
 if (args[0] == "import" && args.Length >= 2) return Part(() => { var options = new Options(args[2..]); string? output = options.Take("output"); return (RequestCommands.Import(args[1], options), output); });
 if (args.Length == 3 && args[0] == "schema" && args[1] is "--write" or "--check") return Schemas(args[1] == "--write", args[2]);
 return Invalid(args[0] is "worker" or "schema" or "upgrade" or "import" ? "Unexpected arguments for " + args[0] : "Unknown command: " + args[0]);
@@ -68,7 +73,7 @@ static int Run(string[] args)
 		if (IsV3(text))
 		{
 			// The v3 result is written for every status; an undecided Grand Arena exits 1 like a rejected v2 request.
-			var result = BattleRunner.Run(BattleDocument.Parse(text), options, progress, clock);
+			var result = BattleRunner.Run(BattleDocument.Parse(text, options.Resources), options, progress, clock);
 			WriteCsv(values, result.Battles.Select(b => (b.Index, b.Battle.Csv)));
 			Console.WriteLine(result.ToJson());
 			if (result.Status == BattleSequenceStatus.MissingParty) Console.Error.WriteLine("GrandArena is undecided; supply the third party and its seed.");
@@ -87,7 +92,7 @@ static int Run(string[] args)
 	catch (Exception exception) { Console.Error.WriteLine(exception); return 1; }
 }
 
-// validate writes its summary; import writes the request part, to stdout or the output file.
+// validate writes its summary; resolve and import write the document or request part, to stdout or the output file.
 static int Summary(Func<object> run)
 {
 	try
@@ -115,7 +120,7 @@ static int Part(Func<(object Part, string? Output)> run)
 		return 0;
 	}
 	catch (UsageException exception) { return Invalid(exception.Message); }
-	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException)
+	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
 	{
 		Console.Error.WriteLine(exception.Message); return 1;
 	}
@@ -140,7 +145,8 @@ static int Upgrade(string path)
 	try
 	{
 		string text = File.ReadAllText(path);
-		Console.WriteLine((IsV3(text) ? BattleDocument.Parse(text) : BattleRequest.Parse(text).Upgrade()).ToJson());
+		if (IsV3(text)) throw new InvalidDataException("The request is already v3; rewrite it with resolve.");
+		Console.WriteLine(BattleRequest.Parse(text).Upgrade().ToJson());
 		return 0;
 	}
 	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException)

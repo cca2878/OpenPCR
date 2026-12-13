@@ -7,7 +7,8 @@ Runner 是 OpenPCR 的命令行入口：运行请求、检查请求、转换请�
 | 命令 | 作用 |
 | --- | --- |
 | `run` | 运行请求的全部战斗，stdout 为与请求同版本的 [战斗结果](../results.md) |
-| `validate` | 读取请求并完成准备，不运行 |
+| `validate` | 读取请求并完成准备，不运行；列出超出游戏限制的养成 |
+| `resolve` | 展开请求中的声明，写出只含具体值的 v3 文档 |
 | `upgrade` | 把 v2 请求转为 v3 文档 |
 | `import` | 从游戏服务器的响应生成 v3 请求的组成部分 |
 | `worker` | JSON Lines 子进程，见 [Worker 协议](../worker-protocol.md) |
@@ -30,7 +31,15 @@ runner run --resources /data/openpcr-resources --request examples/battles/trial.
 runner validate --resources /data/openpcr-resources --request examples/battles/grand-arena.json
 ```
 
-读取 v3 或 v2 请求，核对资源版本，并完成准备阶段：竞技场准备每一局，其它玩法准备第一场（黎明界 EX 为起始队）。EX 后续各队从前一队的结果开始，只能在运行中准备。成功时 stdout 列出每个已准备的战斗。
+读取 v3 或 v2 请求，核对资源版本，并完成准备阶段：竞技场准备每一局，其它玩法准备第一场（黎明界 EX 为起始队）。EX 后续各队从前一队的结果开始，只能在运行中准备。成功时 stdout 列出每个已准备的战斗，以及 `Findings`：展开 [声明](../requests.md#声明) 后游戏不允许的养成，规则见 [养成校验](../requests.md#养成校验)。发现项不影响请求是否有效，退出码仍为 0。
+
+## resolve
+
+```bash
+runner resolve --resources /data/openpcr-resources --request request.json [--output resolved.json]
+```
+
+读取 v3 或 v2 请求，输出只含具体值的 v3 文档：[声明](../requests.md#声明)（`"Max"`、`SkillLevels`）按请求的资源版本展开，其余字段不变。用于查看声明取到的值、存档，或重写 v3 文档。
 
 ## upgrade
 
@@ -38,7 +47,7 @@ runner validate --resources /data/openpcr-resources --request examples/battles/g
 runner upgrade old-request.json > request.json
 ```
 
-输出与 v2 请求运行结果相同的 v3 文档。输入已经是 v3 时，校验后按规范格式重写。
+输出与 v2 请求运行结果相同的 v3 文档。只接受 v2；v3 文档用 `resolve` 重写。
 
 ## import
 

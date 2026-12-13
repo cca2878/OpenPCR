@@ -65,13 +65,10 @@ public sealed record BattleRequest(
 		if (IsArena)
 		{
 			var duels = Battles.Select((b, i) => ArenaRequestValidation.Import(b, i, GrandArena is not null, owned)).ToArray();
-			if (GrandArena is not null) scenario = new GrandArenaRequest(player, Settings, GrandArena.OpponentTeamLevel, duels, BattlePlanner.Team(GrandArena.Knight, GrandArena.Roles ?? []));
+			if (GrandArena is not null)
+				scenario = new GrandArenaRequest(player, Settings, GrandArena.OpponentTeamLevel, duels) { OpponentEnhancements = BattlePlanner.Team(GrandArena.Knight, GrandArena.Roles ?? []) };
 			else if (duels.Length == 1)
-			{
-				var duel = duels[0];
-				var opponent = new ArenaOpponent(Arena!.OpponentTeamLevel, duel.Defenders, BattlePlanner.Team(Arena.Knight, Arena.Roles ?? []));
-				scenario = new ArenaRequest(player, Settings, duel.Attackers, opponent, duel.Seed, duel.Speed);
-			}
+				scenario = new ArenaRequest(player, Settings, Arena!.OpponentTeamLevel, duels) { OpponentEnhancements = BattlePlanner.Team(Arena.Knight, Arena.Roles ?? []) };
 			else throw new InvalidDataException("Arena describes exactly one battle.");
 		}
 		else
@@ -94,9 +91,7 @@ public sealed record BattleRequest(
 			else if (Battles.Length == 1)
 			{
 				var b = Battles[0];
-				var stage = ClanBattle!.ToStage();
-				var support = ClanBattle.Support is { } s ? BattlePlanner.Support(s.UnitData) : null;
-				scenario = new ClanBattleRequest(player, Settings, stage, new BattleRound(BattleParty.FromDeck(b.Party, owned, support), b.Opening, b.Seed, b.Operations));
+				scenario = ClanBattle!.ToScenario(player, Settings, new BattleRound(BattleParty.FromDeck(b.Party, owned, ClanBattle.SupportUnit()), b.Opening, b.Seed, b.Operations));
 			}
 			else throw new InvalidDataException("ClanBattle describes exactly one battle.");
 		}
@@ -217,18 +212,22 @@ public sealed record ClanBattleInput(
 	[property: JsonPropertyName("infinity_hp")] bool InfinityHp = false,
 	[property: JsonPropertyName("support")] ClanSupportInput? Support = null)
 {
-	internal ClanBattleStage ToStage()
+	internal OpenPCR.Growth.RawSupportUnit? SupportUnit()
 	{
-		var mode = Kind switch
-		{
-			"clan" => ClanBattleMode.Clan,
-			"trial" => ClanBattleMode.Trial,
-			_ => throw new InvalidDataException("ClanBattle.kind must be clan or trial.")
-		};
-		if (Support is { } support && (support.UnitData is null || support.UnitData.Id != support.UnitId || support.UnitId <= 1))
+		if (Support is not { } support) return null;
+		if (support.UnitData is null || support.UnitData.Id != support.UnitId || support.UnitId <= 1)
 			throw new InvalidDataException("ClanBattle.support unit_data must match unit_id.");
-		return new(ClanBattleId, Phase, OrderNum, mode, LapNum, BossHp, QuadSpeed, InfinityHp, LimitTime);
+		return BattlePlanner.Support(support.UnitData);
 	}
+
+	internal ClanChallenge ToScenario(BattlePlayer player, BattleDeviceSettings settings, BattleRound battle) => Kind switch
+	{
+		"clan" when !InfinityHp => new ClanBattleRequest(player, settings, ClanBattleId, Phase, OrderNum, battle) { LapNum = LapNum, BossHp = BossHp, LimitTime = LimitTime, QuadSpeed = QuadSpeed },
+		"clan" => throw new NotSupportedException("Infinity HP is supported only in a trial."),
+		"trial" when BossHp is null && !QuadSpeed && LapNum is null && LimitTime is null => new ClanTrialRequest(player, settings, ClanBattleId, Phase, OrderNum, battle) { InfinityHp = InfinityHp },
+		"trial" => throw new InvalidDataException("A trial takes neither lap_num, boss_hp, limit_time nor quad_speed."),
+		_ => throw new InvalidDataException("ClanBattle.kind must be clan or trial.")
+	};
 }
 
 /// <summary>Current boss HP state of a clan battle.</summary>

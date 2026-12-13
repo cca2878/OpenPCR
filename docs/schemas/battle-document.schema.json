@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "openpcr-battle/v3",
-  "description": "Battle request v3: the resource version and one scenario. Scenario.Mode selects ClanBattle, Arena, GrandArena or Labyrinth; the fields are the members of the matching C# request records.",
+  "description": "Battle request v3: the resource version and one scenario. Scenario.Mode selects ClanBattle, ClanTrial, Arena, GrandArena or Labyrinth; the fields are the members of the matching C# request records. Characters may be written as CharacterDeclaration and Player.TeamLevel and ReadStoryIds as \u0022Max\u0022; readers expand them with the deployed masterdata.",
   "type": "object",
   "properties": {
     "Schema": {
@@ -21,74 +21,14 @@
             "Mode": {
               "const": "ClanBattle"
             },
-            "ClanBattle": {
-              "type": "object",
-              "properties": {
-                "ClanBattleId": {
-                  "type": "integer"
-                },
-                "Phase": {
-                  "type": "integer"
-                },
-                "OrderNum": {
-                  "type": "integer"
-                },
-                "Mode": {
-                  "enum": [
-                    "Clan",
-                    "Trial"
-                  ]
-                },
-                "LapNum": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ],
-                  "default": null
-                },
-                "BossHp": {
-                  "type": [
-                    "object",
-                    "null"
-                  ],
-                  "properties": {
-                    "MaxHp": {
-                      "type": "integer"
-                    },
-                    "CurrentHp": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "MaxHp",
-                    "CurrentHp"
-                  ],
-                  "additionalProperties": false,
-                  "default": null
-                },
-                "QuadSpeed": {
-                  "type": "boolean",
-                  "default": false
-                },
-                "InfinityHp": {
-                  "type": "boolean",
-                  "default": false
-                },
-                "LimitTime": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ],
-                  "default": null
-                }
-              },
-              "required": [
-                "ClanBattleId",
-                "Phase",
-                "OrderNum",
-                "Mode"
-              ],
-              "additionalProperties": false
+            "ClanBattleId": {
+              "type": "integer"
+            },
+            "Phase": {
+              "type": "integer"
+            },
+            "OrderNum": {
+              "type": "integer"
             },
             "Battle": {
               "type": "object",
@@ -108,129 +48,144 @@
                             "type": "integer"
                           },
                           "Level": {
-                            "type": "integer"
-                          },
-                          "Rarity": {
-                            "type": "integer"
-                          },
-                          "Rank": {
-                            "type": "integer"
-                          },
-                          "Skills": {
-                            "type": "object",
-                            "required": [
-                              "Kind"
-                            ],
                             "anyOf": [
                               {
-                                "properties": {
-                                  "Kind": {
-                                    "const": "Levels"
-                                  },
-                                  "UnionBurst": {
-                                    "type": "integer"
-                                  },
-                                  "Main": {
-                                    "type": [
-                                      "array",
-                                      "null"
-                                    ],
-                                    "items": {
-                                      "type": "integer"
-                                    },
-                                    "default": null
-                                  },
-                                  "Ex": {
-                                    "type": [
-                                      "array",
-                                      "null"
-                                    ],
-                                    "items": {
-                                      "type": "integer"
-                                    },
-                                    "default": null
-                                  },
-                                  "Free": {
-                                    "type": [
-                                      "array",
-                                      "null"
-                                    ],
-                                    "items": {
-                                      "type": "object",
-                                      "properties": {
-                                        "SkillId": {
-                                          "type": "integer"
-                                        },
-                                        "SkillLevel": {
-                                          "type": "integer"
-                                        },
-                                        "SlotNumber": {
-                                          "type": "integer",
-                                          "default": 0
-                                        }
-                                      },
-                                      "required": [
-                                        "SkillId",
-                                        "SkillLevel"
-                                      ],
-                                      "additionalProperties": false
-                                    },
-                                    "default": null
-                                  }
-                                },
-                                "required": [
-                                  "UnionBurst"
-                                ],
-                                "additionalProperties": false
+                                "type": "integer"
                               },
                               {
-                                "properties": {
-                                  "Kind": {
-                                    "const": "Exact"
-                                  },
-                                  "UnionBurst": {
-                                    "type": "array",
-                                    "items": {
-                                      "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/anyOf/0/properties/Free/items"
-                                    }
-                                  },
-                                  "Main": {
-                                    "type": "array",
-                                    "items": {
-                                      "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/anyOf/0/properties/Free/items"
-                                    }
-                                  },
-                                  "Ex": {
-                                    "type": "array",
-                                    "items": {
-                                      "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/anyOf/0/properties/Free/items"
-                                    }
-                                  },
-                                  "Free": {
-                                    "type": [
-                                      "array",
-                                      "null"
-                                    ],
-                                    "items": {
-                                      "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/anyOf/0/properties/Free/items"
-                                    },
-                                    "default": null
-                                  }
-                                },
-                                "required": [
-                                  "UnionBurst",
-                                  "Main",
-                                  "Ex"
-                                ],
-                                "additionalProperties": false
+                                "const": "Max"
                               }
                             ]
+                          },
+                          "Rarity": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
+                          },
+                          "Rank": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
+                          },
+                          "Skills": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "UnionBurst": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "SkillId": {
+                                      "type": "integer"
+                                    },
+                                    "SkillLevel": {
+                                      "type": "integer"
+                                    },
+                                    "SlotNumber": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "SkillId",
+                                    "SkillLevel"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "Main": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              },
+                              "Ex": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              },
+                              "Free": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              }
+                            },
+                            "required": [
+                              "UnionBurst",
+                              "Main",
+                              "Ex"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "SkillLevels": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "UnionBurst": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "const": "Max"
+                                  }
+                                ]
+                              },
+                              "Main": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "default": null
+                              },
+                              "Ex": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "default": null
+                              },
+                              "Free": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              }
+                            },
+                            "required": [
+                              "UnionBurst"
+                            ],
+                            "additionalProperties": false
                           },
                           "BattleRarity": {
                             "type": "integer"
                           },
                           "ExceedStage": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "ResistStatusId": {
                             "type": "integer"
@@ -384,113 +339,279 @@
                             "additionalProperties": false
                           },
                           "Equipment": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "Id": {
-                                  "type": "integer"
-                                },
-                                "IsSlot": {
-                                  "type": "boolean"
-                                },
-                                "EnhancementLevel": {
-                                  "type": "integer"
-                                },
-                                "EnhancementPt": {
-                                  "type": "integer",
-                                  "default": 0
-                                },
-                                "Rank": {
-                                  "type": "integer",
-                                  "default": 0
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "Id": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "IsSlot": {
+                                      "type": "boolean"
+                                    },
+                                    "EnhancementLevel": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "type": "integer",
+                                      "default": 0
+                                    },
+                                    "Rank": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "Id",
+                                    "IsSlot",
+                                    "EnhancementLevel"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
-                              "required": [
-                                "Id",
-                                "IsSlot",
-                                "EnhancementLevel"
-                              ],
-                              "additionalProperties": false
-                            }
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "UniqueEquipment": {
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Equipment/items"
-                            }
-                          },
-                          "ExEquipment": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "SerialId": {
-                                  "type": "integer"
-                                },
-                                "ExEquipmentId": {
-                                  "type": "integer"
-                                },
-                                "EnhancementPt": {
-                                  "type": "integer"
-                                },
-                                "SubStatus": {
-                                  "type": [
-                                    "array",
-                                    "null"
-                                  ],
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "SlotNumber": {
-                                        "type": "integer"
-                                      },
-                                      "Status": {
-                                        "type": "integer"
-                                      },
-                                      "Step": {
-                                        "type": "integer"
-                                      },
-                                      "IsLock": {
-                                        "type": "integer",
-                                        "default": 0
-                                      }
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "Id": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
                                     },
-                                    "required": [
-                                      "SlotNumber",
-                                      "Status",
-                                      "Step"
-                                    ],
-                                    "additionalProperties": false
-                                  }
-                                },
-                                "AlcesFlag": {
-                                  "type": "integer",
-                                  "default": 0
+                                    "IsSlot": {
+                                      "type": "boolean"
+                                    },
+                                    "EnhancementLevel": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "type": "integer",
+                                      "default": 0
+                                    },
+                                    "Rank": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "Id",
+                                    "IsSlot",
+                                    "EnhancementLevel"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
-                              "required": [
-                                "SerialId",
-                                "ExEquipmentId",
-                                "EnhancementPt",
-                                "SubStatus"
-                              ],
-                              "additionalProperties": false
-                            }
+                              {
+                                "const": "Max"
+                              }
+                            ]
+                          },
+                          "ExEquipment": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "SerialId": {
+                                      "type": "integer"
+                                    },
+                                    "ExEquipmentId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "SubStatus": {
+                                      "type": [
+                                        "array",
+                                        "null"
+                                      ],
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "SlotNumber": {
+                                            "type": "integer"
+                                          },
+                                          "Status": {
+                                            "type": "integer"
+                                          },
+                                          "Step": {
+                                            "type": "integer"
+                                          },
+                                          "IsLock": {
+                                            "type": "integer",
+                                            "default": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "SlotNumber",
+                                          "Status",
+                                          "Step"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "AlcesFlag": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "SerialId",
+                                    "ExEquipmentId",
+                                    "EnhancementPt",
+                                    "SubStatus"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "ClanExEquipment": {
-                            "type": "array",
-                            "items": {
-                              "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/ExEquipment/items"
-                            }
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "SerialId": {
+                                      "type": "integer"
+                                    },
+                                    "ExEquipmentId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "SubStatus": {
+                                      "type": [
+                                        "array",
+                                        "null"
+                                      ],
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "SlotNumber": {
+                                            "type": "integer"
+                                          },
+                                          "Status": {
+                                            "type": "integer"
+                                          },
+                                          "Step": {
+                                            "type": "integer"
+                                          },
+                                          "IsLock": {
+                                            "type": "integer",
+                                            "default": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "SlotNumber",
+                                          "Status",
+                                          "Step"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "AlcesFlag": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "SerialId",
+                                    "ExEquipmentId",
+                                    "EnhancementPt",
+                                    "SubStatus"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           }
                         },
                         "required": [
                           "Id",
                           "Level",
                           "Rarity",
-                          "Rank",
-                          "Skills"
+                          "Rank"
                         ],
                         "additionalProperties": false
                       }
@@ -914,7 +1035,14 @@
               "type": "object",
               "properties": {
                 "TeamLevel": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Releases": {
                   "type": "object",
@@ -966,10 +1094,17 @@
                   }
                 },
                 "ReadStoryIds": {
-                  "type": "array",
-                  "items": {
-                    "type": "integer"
-                  }
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Enhancements": {
                   "type": "object",
@@ -1162,10 +1297,46 @@
                 "TalentFormationBonusFirst"
               ],
               "additionalProperties": false
+            },
+            "LapNum": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "BossHp": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "MaxHp": {
+                  "type": "integer"
+                },
+                "CurrentHp": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "MaxHp",
+                "CurrentHp"
+              ],
+              "additionalProperties": false
+            },
+            "LimitTime": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "QuadSpeed": {
+              "type": "boolean"
             }
           },
           "required": [
-            "ClanBattle",
+            "ClanBattleId",
+            "Phase",
+            "OrderNum",
             "Battle",
             "Player",
             "Settings"
@@ -1175,98 +1346,79 @@
         {
           "properties": {
             "Mode": {
-              "const": "Arena"
+              "const": "ClanTrial"
             },
-            "Party": {
+            "ClanBattleId": {
+              "type": "integer"
+            },
+            "Phase": {
+              "type": "integer"
+            },
+            "OrderNum": {
+              "type": "integer"
+            },
+            "Battle": {
               "type": "object",
               "properties": {
-                "Slots": {
-                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots"
+                "Party": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party"
                 },
-                "SupportSlot": {
+                "Opening": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Opening"
+                },
+                "Seed": {
+                  "type": "integer"
+                },
+                "Operations": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Operations",
+                  "default": null
+                }
+              },
+              "required": [
+                "Party",
+                "Opening",
+                "Seed"
+              ],
+              "additionalProperties": false
+            },
+            "Map": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "ClanBattleId": {
+                  "type": "integer"
+                },
+                "Rows": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Map/properties/Rows"
+                },
+                "StandardLimitTime": {
                   "type": [
                     "integer",
                     "null"
                   ],
                   "default": null
-                },
-                "Support": {
-                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Support",
-                  "default": null
                 }
               },
               "required": [
-                "Slots"
+                "ClanBattleId",
+                "Rows"
               ],
               "additionalProperties": false
-            },
-            "Opponent": {
-              "type": "object",
-              "properties": {
-                "TeamLevel": {
-                  "type": "integer"
-                },
-                "Party": {
-                  "type": "object",
-                  "properties": {
-                    "Slots": {
-                      "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots"
-                    },
-                    "SupportSlot": {
-                      "type": [
-                        "integer",
-                        "null"
-                      ],
-                      "default": null
-                    },
-                    "Support": {
-                      "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Support",
-                      "default": null
-                    }
-                  },
-                  "required": [
-                    "Slots"
-                  ],
-                  "additionalProperties": false
-                },
-                "Enhancements": {
-                  "type": [
-                    "object",
-                    "null"
-                  ],
-                  "properties": {
-                    "PrincessKnight": {
-                      "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements/properties/PrincessKnight"
-                    },
-                    "Roles": {
-                      "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements/properties/Roles"
-                    }
-                  },
-                  "required": [
-                    "PrincessKnight",
-                    "Roles"
-                  ],
-                  "additionalProperties": false,
-                  "default": null
-                }
-              },
-              "required": [
-                "TeamLevel",
-                "Party"
-              ],
-              "additionalProperties": false
-            },
-            "Seed": {
-              "type": "integer"
-            },
-            "Speed": {
-              "type": "integer"
             },
             "Player": {
               "type": "object",
               "properties": {
                 "TeamLevel": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Releases": {
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Releases"
@@ -1281,7 +1433,14 @@
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/LogSwitches"
                 },
                 "ReadStoryIds": {
-                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ReadStoryIds"
+                  "anyOf": [
+                    {
+                      "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ReadStoryIds"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Enhancements": {
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements"
@@ -1333,13 +1492,16 @@
                 "TalentFormationBonusFirst"
               ],
               "additionalProperties": false
+            },
+            "InfinityHp": {
+              "type": "boolean"
             }
           },
           "required": [
-            "Party",
-            "Opponent",
-            "Seed",
-            "Speed",
+            "ClanBattleId",
+            "Phase",
+            "OrderNum",
+            "Battle",
             "Player",
             "Settings"
           ],
@@ -1348,7 +1510,7 @@
         {
           "properties": {
             "Mode": {
-              "const": "GrandArena"
+              "const": "Arena"
             },
             "OpponentTeamLevel": {
               "type": "integer"
@@ -1437,14 +1599,20 @@
                 "PrincessKnight",
                 "Roles"
               ],
-              "additionalProperties": false,
-              "default": null
+              "additionalProperties": false
             },
             "Player": {
               "type": "object",
               "properties": {
                 "TeamLevel": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Releases": {
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Releases"
@@ -1459,7 +1627,142 @@
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/LogSwitches"
                 },
                 "ReadStoryIds": {
-                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ReadStoryIds"
+                  "anyOf": [
+                    {
+                      "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ReadStoryIds"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
+                },
+                "Enhancements": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements"
+                },
+                "ExInventory": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ExInventory"
+                }
+              },
+              "required": [
+                "TeamLevel",
+                "Releases",
+                "EnergyRecoveryRateMax",
+                "DamageBarrier"
+              ],
+              "additionalProperties": false
+            },
+            "Settings": {
+              "type": "object",
+              "properties": {
+                "FrameRate": {
+                  "type": "integer"
+                },
+                "ApplyOtherUserSkins": {
+                  "type": "boolean"
+                },
+                "ResetSkillReserveEveryTime": {
+                  "type": "boolean"
+                },
+                "AdvantageAndBreakdownBonusShows": {
+                  "type": "boolean"
+                },
+                "MultiTargetFirst": {
+                  "type": "boolean"
+                },
+                "TalentFormationBonusFirst": {
+                  "type": "boolean"
+                },
+                "PlayMultiTargetAppearance": {
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "required": [
+                "FrameRate",
+                "ApplyOtherUserSkins",
+                "ResetSkillReserveEveryTime",
+                "AdvantageAndBreakdownBonusShows",
+                "MultiTargetFirst",
+                "TalentFormationBonusFirst"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "OpponentTeamLevel",
+            "Battles",
+            "Player",
+            "Settings"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "Mode": {
+              "const": "GrandArena"
+            },
+            "OpponentTeamLevel": {
+              "type": "integer"
+            },
+            "Battles": {
+              "type": "array",
+              "items": {
+                "$ref": "#/properties/Scenario/anyOf/2/properties/Battles/items"
+              }
+            },
+            "OpponentEnhancements": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "PrincessKnight": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements/properties/PrincessKnight"
+                },
+                "Roles": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements/properties/Roles"
+                }
+              },
+              "required": [
+                "PrincessKnight",
+                "Roles"
+              ],
+              "additionalProperties": false
+            },
+            "Player": {
+              "type": "object",
+              "properties": {
+                "TeamLevel": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
+                },
+                "Releases": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Releases"
+                },
+                "EnergyRecoveryRateMax": {
+                  "type": "integer"
+                },
+                "DamageBarrier": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/DamageBarrier"
+                },
+                "LogSwitches": {
+                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/LogSwitches"
+                },
+                "ReadStoryIds": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ReadStoryIds"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Enhancements": {
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements"
@@ -1550,22 +1853,144 @@
                             "type": "integer"
                           },
                           "Level": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "Rarity": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "Rank": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "Skills": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills"
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "UnionBurst": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "SkillId": {
+                                      "type": "integer"
+                                    },
+                                    "SkillLevel": {
+                                      "type": "integer"
+                                    },
+                                    "SlotNumber": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "SkillId",
+                                    "SkillLevel"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "Main": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              },
+                              "Ex": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              },
+                              "Free": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              }
+                            },
+                            "required": [
+                              "UnionBurst",
+                              "Main",
+                              "Ex"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "SkillLevels": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "UnionBurst": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "const": "Max"
+                                  }
+                                ]
+                              },
+                              "Main": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "default": null
+                              },
+                              "Ex": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "default": null
+                              },
+                              "Free": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                }
+                              }
+                            },
+                            "required": [
+                              "UnionBurst"
+                            ],
+                            "additionalProperties": false
                           },
                           "BattleRarity": {
                             "type": "integer"
                           },
                           "ExceedStage": {
-                            "type": "integer"
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "ResistStatusId": {
                             "type": "integer"
@@ -1574,33 +1999,424 @@
                             "type": "integer"
                           },
                           "UnlockRarity6": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/UnlockRarity6"
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "QuestClear": {
+                                "type": "integer"
+                              },
+                              "Slot1": {
+                                "type": "integer"
+                              },
+                              "Slot2": {
+                                "type": "integer"
+                              },
+                              "Slot3": {
+                                "type": "integer"
+                              },
+                              "Status1": {
+                                "type": "integer"
+                              },
+                              "Status2": {
+                                "type": "integer"
+                              },
+                              "Status3": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "QuestClear",
+                              "Slot1",
+                              "Slot2",
+                              "Slot3",
+                              "Status1",
+                              "Status2",
+                              "Status3"
+                            ],
+                            "additionalProperties": false
                           },
                           "Skin": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skin"
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "IconSkinId": {
+                                "type": "integer"
+                              },
+                              "SdSkinId": {
+                                "type": "integer"
+                              },
+                              "StillSkinId": {
+                                "type": "integer"
+                              },
+                              "MotionId": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "IconSkinId",
+                              "SdSkinId",
+                              "StillSkinId",
+                              "MotionId"
+                            ],
+                            "additionalProperties": false
                           },
                           "Bonus": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Bonus"
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "Hp": {
+                                "type": "integer"
+                              },
+                              "Atk": {
+                                "type": "integer"
+                              },
+                              "Def": {
+                                "type": "integer"
+                              },
+                              "Matk": {
+                                "type": "integer"
+                              },
+                              "Mdef": {
+                                "type": "integer"
+                              },
+                              "Crt": {
+                                "type": "integer"
+                              },
+                              "Mcrt": {
+                                "type": "integer"
+                              },
+                              "Hrec": {
+                                "type": "integer"
+                              },
+                              "Erec": {
+                                "type": "integer"
+                              },
+                              "HrecRate": {
+                                "type": "integer"
+                              },
+                              "Pnt": {
+                                "type": "integer"
+                              },
+                              "Mpnt": {
+                                "type": "integer"
+                              },
+                              "LifeSteal": {
+                                "type": "integer"
+                              },
+                              "Dodge": {
+                                "type": "integer"
+                              },
+                              "ErecRate": {
+                                "type": "integer"
+                              },
+                              "EredRate": {
+                                "type": "integer"
+                              },
+                              "Accuracy": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "Hp",
+                              "Atk",
+                              "Def",
+                              "Matk",
+                              "Mdef",
+                              "Crt",
+                              "Mcrt",
+                              "Hrec",
+                              "Erec",
+                              "HrecRate",
+                              "Pnt",
+                              "Mpnt",
+                              "LifeSteal",
+                              "Dodge",
+                              "ErecRate",
+                              "EredRate",
+                              "Accuracy"
+                            ],
+                            "additionalProperties": false
                           },
                           "Equipment": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Equipment"
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "Id": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "IsSlot": {
+                                      "type": "boolean"
+                                    },
+                                    "EnhancementLevel": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "type": "integer",
+                                      "default": 0
+                                    },
+                                    "Rank": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "Id",
+                                    "IsSlot",
+                                    "EnhancementLevel"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "UniqueEquipment": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/UniqueEquipment"
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "Id": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "IsSlot": {
+                                      "type": "boolean"
+                                    },
+                                    "EnhancementLevel": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "type": "integer",
+                                      "default": 0
+                                    },
+                                    "Rank": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "Id",
+                                    "IsSlot",
+                                    "EnhancementLevel"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "ExEquipment": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/ExEquipment"
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "SerialId": {
+                                      "type": "integer"
+                                    },
+                                    "ExEquipmentId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "SubStatus": {
+                                      "type": [
+                                        "array",
+                                        "null"
+                                      ],
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "SlotNumber": {
+                                            "type": "integer"
+                                          },
+                                          "Status": {
+                                            "type": "integer"
+                                          },
+                                          "Step": {
+                                            "type": "integer"
+                                          },
+                                          "IsLock": {
+                                            "type": "integer",
+                                            "default": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "SlotNumber",
+                                          "Status",
+                                          "Step"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "AlcesFlag": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "SerialId",
+                                    "ExEquipmentId",
+                                    "EnhancementPt",
+                                    "SubStatus"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           },
                           "ClanExEquipment": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/ClanExEquipment"
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "SerialId": {
+                                      "type": "integer"
+                                    },
+                                    "ExEquipmentId": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "EnhancementPt": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "const": "Max"
+                                        }
+                                      ]
+                                    },
+                                    "SubStatus": {
+                                      "type": [
+                                        "array",
+                                        "null"
+                                      ],
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "SlotNumber": {
+                                            "type": "integer"
+                                          },
+                                          "Status": {
+                                            "type": "integer"
+                                          },
+                                          "Step": {
+                                            "type": "integer"
+                                          },
+                                          "IsLock": {
+                                            "type": "integer",
+                                            "default": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "SlotNumber",
+                                          "Status",
+                                          "Step"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "AlcesFlag": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "SerialId",
+                                    "ExEquipmentId",
+                                    "EnhancementPt",
+                                    "SubStatus"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
                           }
                         },
                         "required": [
                           "Id",
                           "Level",
                           "Rarity",
-                          "Rank",
-                          "Skills"
+                          "Rank"
                         ],
                         "additionalProperties": false
                       },
@@ -1778,7 +2594,7 @@
                           "SkillLimitCounter": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/properties/Scenario/anyOf/3/properties/Labyrinth/properties/StartState/properties/Enemies/items/properties/SkillLimitCounter/items"
+                              "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/StartState/properties/Enemies/items/properties/SkillLimitCounter/items"
                             }
                           },
                           "Damage": {
@@ -1925,7 +2741,7 @@
                             "SkillLimitCounter": {
                               "type": "array",
                               "items": {
-                                "$ref": "#/properties/Scenario/anyOf/3/properties/Labyrinth/properties/StartState/properties/Enemies/items/properties/SkillLimitCounter/items"
+                                "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/StartState/properties/Enemies/items/properties/SkillLimitCounter/items"
                               }
                             }
                           },
@@ -1956,7 +2772,578 @@
                 "OtherOwned": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items"
+                    "type": "object",
+                    "properties": {
+                      "Id": {
+                        "type": "integer"
+                      },
+                      "Level": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      },
+                      "Rarity": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      },
+                      "Rank": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      },
+                      "Skills": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "UnionBurst": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "SkillId": {
+                                  "type": "integer"
+                                },
+                                "SkillLevel": {
+                                  "type": "integer"
+                                },
+                                "SlotNumber": {
+                                  "type": "integer",
+                                  "default": 0
+                                }
+                              },
+                              "required": [
+                                "SkillId",
+                                "SkillLevel"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "Main": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                            }
+                          },
+                          "Ex": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                            }
+                          },
+                          "Free": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                            }
+                          }
+                        },
+                        "required": [
+                          "UnionBurst",
+                          "Main",
+                          "Ex"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "SkillLevels": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "UnionBurst": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "const": "Max"
+                              }
+                            ]
+                          },
+                          "Main": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "default": null
+                          },
+                          "Ex": {
+                            "type": [
+                              "array",
+                              "null"
+                            ],
+                            "default": null
+                          },
+                          "Free": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                            }
+                          }
+                        },
+                        "required": [
+                          "UnionBurst"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "BattleRarity": {
+                        "type": "integer"
+                      },
+                      "ExceedStage": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      },
+                      "ResistStatusId": {
+                        "type": "integer"
+                      },
+                      "ResistVariationId": {
+                        "type": "integer"
+                      },
+                      "UnlockRarity6": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "QuestClear": {
+                            "type": "integer"
+                          },
+                          "Slot1": {
+                            "type": "integer"
+                          },
+                          "Slot2": {
+                            "type": "integer"
+                          },
+                          "Slot3": {
+                            "type": "integer"
+                          },
+                          "Status1": {
+                            "type": "integer"
+                          },
+                          "Status2": {
+                            "type": "integer"
+                          },
+                          "Status3": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "QuestClear",
+                          "Slot1",
+                          "Slot2",
+                          "Slot3",
+                          "Status1",
+                          "Status2",
+                          "Status3"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "Skin": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "IconSkinId": {
+                            "type": "integer"
+                          },
+                          "SdSkinId": {
+                            "type": "integer"
+                          },
+                          "StillSkinId": {
+                            "type": "integer"
+                          },
+                          "MotionId": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "IconSkinId",
+                          "SdSkinId",
+                          "StillSkinId",
+                          "MotionId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "Bonus": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "Hp": {
+                            "type": "integer"
+                          },
+                          "Atk": {
+                            "type": "integer"
+                          },
+                          "Def": {
+                            "type": "integer"
+                          },
+                          "Matk": {
+                            "type": "integer"
+                          },
+                          "Mdef": {
+                            "type": "integer"
+                          },
+                          "Crt": {
+                            "type": "integer"
+                          },
+                          "Mcrt": {
+                            "type": "integer"
+                          },
+                          "Hrec": {
+                            "type": "integer"
+                          },
+                          "Erec": {
+                            "type": "integer"
+                          },
+                          "HrecRate": {
+                            "type": "integer"
+                          },
+                          "Pnt": {
+                            "type": "integer"
+                          },
+                          "Mpnt": {
+                            "type": "integer"
+                          },
+                          "LifeSteal": {
+                            "type": "integer"
+                          },
+                          "Dodge": {
+                            "type": "integer"
+                          },
+                          "ErecRate": {
+                            "type": "integer"
+                          },
+                          "EredRate": {
+                            "type": "integer"
+                          },
+                          "Accuracy": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "Hp",
+                          "Atk",
+                          "Def",
+                          "Matk",
+                          "Mdef",
+                          "Crt",
+                          "Mcrt",
+                          "Hrec",
+                          "Erec",
+                          "HrecRate",
+                          "Pnt",
+                          "Mpnt",
+                          "LifeSteal",
+                          "Dodge",
+                          "ErecRate",
+                          "EredRate",
+                          "Accuracy"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "Equipment": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "Id": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "IsSlot": {
+                                  "type": "boolean"
+                                },
+                                "EnhancementLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "EnhancementPt": {
+                                  "type": "integer",
+                                  "default": 0
+                                },
+                                "Rank": {
+                                  "type": "integer",
+                                  "default": 0
+                                }
+                              },
+                              "required": [
+                                "Id",
+                                "IsSlot",
+                                "EnhancementLevel"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      },
+                      "UniqueEquipment": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "Id": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "IsSlot": {
+                                  "type": "boolean"
+                                },
+                                "EnhancementLevel": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "EnhancementPt": {
+                                  "type": "integer",
+                                  "default": 0
+                                },
+                                "Rank": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "Id",
+                                "IsSlot",
+                                "EnhancementLevel"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      },
+                      "ExEquipment": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "SerialId": {
+                                  "type": "integer"
+                                },
+                                "ExEquipmentId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "EnhancementPt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "SubStatus": {
+                                  "type": [
+                                    "array",
+                                    "null"
+                                  ],
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "SlotNumber": {
+                                        "type": "integer"
+                                      },
+                                      "Status": {
+                                        "type": "integer"
+                                      },
+                                      "Step": {
+                                        "type": "integer"
+                                      },
+                                      "IsLock": {
+                                        "type": "integer",
+                                        "default": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "SlotNumber",
+                                      "Status",
+                                      "Step"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "AlcesFlag": {
+                                  "type": "integer",
+                                  "default": 0
+                                }
+                              },
+                              "required": [
+                                "SerialId",
+                                "ExEquipmentId",
+                                "EnhancementPt",
+                                "SubStatus"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      },
+                      "ClanExEquipment": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "SerialId": {
+                                  "type": "integer"
+                                },
+                                "ExEquipmentId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "EnhancementPt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "const": "Max"
+                                    }
+                                  ]
+                                },
+                                "SubStatus": {
+                                  "type": [
+                                    "array",
+                                    "null"
+                                  ],
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "SlotNumber": {
+                                        "type": "integer"
+                                      },
+                                      "Status": {
+                                        "type": "integer"
+                                      },
+                                      "Step": {
+                                        "type": "integer"
+                                      },
+                                      "IsLock": {
+                                        "type": "integer",
+                                        "default": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "SlotNumber",
+                                      "Status",
+                                      "Step"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "AlcesFlag": {
+                                  "type": "integer",
+                                  "default": 0
+                                }
+                              },
+                              "required": [
+                                "SerialId",
+                                "ExEquipmentId",
+                                "EnhancementPt",
+                                "SubStatus"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          {
+                            "const": "Max"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "Id",
+                      "Level",
+                      "Rarity",
+                      "Rank"
+                    ],
+                    "additionalProperties": false
                   }
                 }
               },
@@ -2017,7 +3404,14 @@
               "type": "object",
               "properties": {
                 "TeamLevel": {
-                  "type": "integer"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Releases": {
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Releases"
@@ -2032,7 +3426,14 @@
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/LogSwitches"
                 },
                 "ReadStoryIds": {
-                  "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ReadStoryIds"
+                  "anyOf": [
+                    {
+                      "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/ReadStoryIds"
+                    },
+                    {
+                      "const": "Max"
+                    }
+                  ]
                 },
                 "Enhancements": {
                   "$ref": "#/properties/Scenario/anyOf/0/properties/Player/properties/Enhancements"

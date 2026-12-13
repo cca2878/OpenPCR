@@ -17,10 +17,14 @@ internal static class LibraryApiTests
 		var simulator = new BattleSimulator(resources, example.MasterVersion);
 		var duel = example.Battles[0];
 		var imported = (ArenaRequest)simulator.Import(example);
-		var unit = new BattleCharacter(100101, Level: 100, Rarity: 3, Rank: 1, CharacterSkills.All(100));
-		var defender = unit with { Level = 120, Bonus = imported.Opponent.Party.Slots[0]!.Bonus };
-		var opponent = new ArenaOpponent(example.Arena!.OpponentTeamLevel, new BattleParty(defender), imported.Opponent.Enhancements);
-		var arena = new ArenaRequest(imported.Player, example.Settings, new BattleParty(unit), opponent, duel.Seed, duel.Opening.Speed);
+		// The v2 example gives a rank-1 character every skill; levels written per slot keep slots the rank has not opened.
+		BattleCharacter unit;
+		using (var growth = simulator.OpenGrowth(imported.Player.Releases))
+			unit = growth.Character(new CharacterDeclaration(100101, 100, 3, 1) { SkillLevels = new(100, [100, 100], [100]) });
+		var defender = unit with { Level = 120, Bonus = imported.Battles[0].Defenders.Slots[0]!.Bonus };
+		var arena = new ArenaRequest(imported.Player, example.Settings, example.Arena!.OpponentTeamLevel,
+			[new ArenaDuel(new BattleParty(unit), new BattleParty(defender), duel.Seed, duel.Opening.Speed)])
+		{ OpponentEnhancements = imported.OpponentEnhancements };
 		CheckStandardSkills(simulator, arena, unit);
 		var single = simulator.Run(arena);
 		int ownedPower = simulator.CalculateCharacterPower(arena.Player, unit);
@@ -33,7 +37,7 @@ internal static class LibraryApiTests
 			single.Battle.Csv == wire.Battle.Csv && single.Battle.ScriptExceptions is null, "Typed and v2 arena runs differ.");
 		Check(simulator.Run(arena, maxEngineFrames: 1).Settlement is null, "Frame budget produced a settlement.");
 
-		var changed = simulator.Run(arena with { Party = new BattleParty(unit with { Level = 50 }), Settings = arena.Settings with { FrameRate = 30 } });
+		var changed = simulator.Run(arena with { Battles = [arena.Battles[0] with { Attackers = new BattleParty(unit with { Level = 50 }) }], Settings = arena.Settings with { FrameRate = 30 } });
 		Check(changed.Battle.Units.First(u => !u.Enemy).MaxHp < single.Battle.Units.First(u => !u.Enemy).MaxHp, "The simulator reused the previous player's stats.");
 		var arenaWave = simulator.Prepare(arena);
 		var otherVersion = new BattleSimulator(resources, "200001010000");
@@ -97,7 +101,7 @@ internal static class LibraryApiTests
 		Check(challenge.Outcome is not null && resumed.Outcome is not null &&
 			resumed.Battles.First().Index == next.PartyIndex && resumed.Battles.Last().Battle.Csv == challenge.Battles.Last().Battle.Csv,
 			"EX resume did not reproduce the final party.");
-		var clan = (ClanBattleRequest)simulator.Import(Read("trial"));
+		var clan = (ClanTrialRequest)simulator.Import(Read("trial"));
 		var support = new OpenPCR.Growth.RawSupportUnit(100201, 100, 3, 0, 7, 0, 0, null, [100], [90, 80], [70], [], [], [], [], null, null);
 		var supported = clan with { Battle = clan.Battle with { Party = new BattleParty(unit).WithSupport(4, support) } };
 		var supportInput = simulator.Prepare(supported).Inputs;
@@ -120,11 +124,12 @@ internal static class LibraryApiTests
 		Check(trial.Settlement is { TotalDamage: >= 0 }, "Typed trial settlement is missing.");
 		CheckClanMap(simulator, clan, trial);
 		Console.WriteLine("Library API: typed runs, ownership, failed transition, controls, EX resume and checkpoint replay passed.");
+		GrowthDeclarationTests.Run(resources);
 	}
 
-	private static void CheckClanMap(BattleSimulator simulator, ClanBattleRequest trial, BattleReport<ClanBattleSettlement> expected)
+	private static void CheckClanMap(BattleSimulator simulator, ClanTrialRequest trial, BattleReport<ClanBattleSettlement> expected)
 	{
-		int period = trial.ClanBattle.ClanBattleId;
+		int period = trial.ClanBattleId;
 		var rows = new List<ClanBattleMapRow>();
 		using (var resources = simulator.OpenDatabases())
 		using (var command = resources.Master.CreateCommand())
@@ -160,13 +165,16 @@ internal static class LibraryApiTests
 		}
 	}
 
+	/// <summary>SkillLevels derive skill identities from the masterdata; the prepared character carries them.</summary>
 	private static void CheckStandardSkills(BattleSimulator simulator, ArenaRequest arena, BattleCharacter hiyori)
 	{
 		Elements.UnitData Prepare(BattleCharacter character) =>
-			simulator.Prepare(arena with { Party = new BattleParty(null, character) }, index: 0).Attackers.Single().Unique;
+			simulator.Prepare(arena with { Battles = [arena.Battles[0] with { Attackers = new BattleParty(null, character) }] }, index: 0).Attackers.Single().Unique;
+		using var growth = simulator.OpenGrowth(arena.Player.Releases);
+		CharacterDeclaration Levels(CharacterDeclaration character, SkillLevels levels) => character with { Skills = null, SkillLevels = levels };
 
-		int[] main = [62, 0];
-		var perSlot = hiyori with { Skills = CharacterSkills.BySlot(81, main, [33]) };
+		MaxOr<int>[] main = [62, 0];
+		var perSlot = growth.Character(Levels(hiyori, new(81, main, [33])));
 		main[0] = 9;
 		var prepared = Prepare(perSlot);
 		Check(prepared.UnionBurst[0].SkillId == 1001001 && prepared.UnionBurst[0].SkillLevel == 81 &&
@@ -174,21 +182,20 @@ internal static class LibraryApiTests
 			prepared.MainSkill[1].SkillId == 1001003 && prepared.MainSkill[1].SkillLevel == 0 &&
 			prepared.ExSkill[0].SkillId == 1001501 && prepared.ExSkill[0].SkillLevel == 33, "Wrong standard slot identity or level.");
 
-		var saren = new BattleCharacter(110301, 300, 5, 30, CharacterSkills.BySlot(299, [260, 87], [98]))
-		{ UniqueEquipment = [new(131031, true, 1)] };
-		Check(Prepare(saren).MainSkill[0].SkillId == 1103012, "Missing equipped skill evolution below its RF threshold.");
-		var rf = Prepare(saren with { Skills = CharacterSkills.BySlot(299, [261, 87], [98]) });
+		var saren = new CharacterDeclaration(110301, 300, 5, 30) { SkillLevels = new(299, [260, 87], [98]), UniqueEquipment = [new(131031, true, 1)] };
+		Check(Prepare(growth.Character(saren)).MainSkill[0].SkillId == 1103012, "Missing equipped skill evolution below its RF threshold.");
+		var rf = Prepare(growth.Character(saren with { SkillLevels = new(299, [261, 87], [98]) }));
 		Check(rf.MainSkill[0].SkillId == 1103212 && rf.MainSkill[0].SkillLevel == 261 && rf.MainSkill[1].SkillLevel == 87,
 			"Equipped RF skill did not follow its own invested level.");
-		var converted = Prepare(new BattleCharacter(105701, 100, 6, 7, CharacterSkills.BySlot(85, [55, 23], [90])));
+		var converted = Prepare(growth.Character(new CharacterDeclaration(105701, 100, 6, 7) { SkillLevels = new(85, [55, 23], [90]) }));
 		Check(converted.Id == 105701 && converted.UnionBurst[0].SkillId == 1703011 && converted.UnionBurst[0].SkillLevel == 85 &&
 			converted.MainSkill[0].SkillId == 1703012 && converted.MainSkill[1].SkillId == 1703003 && converted.MainSkill[1].SkillLevel == 23,
 			"Rarity conversion lost identity or invested levels.");
-		var exact = Prepare(hiyori with { Skills = CharacterSkills.Exact([new(1001001, 73)], [new(1001003, 19, 1)], [], [new(1001501, 45, 2)]) });
+		var exact = Prepare(hiyori with { Skills = new CharacterSkills([new(1001001, 73)], [new(1001003, 19, 1)], []) { Free = [new(1001501, 45, 2)] } });
 		Check(exact.MainSkill.Count == 1 && exact.MainSkill[0].SkillId == 1001003 && exact.MainSkill[0].SkillLevel == 19 && exact.MainSkill[0].SlotNumber == 1 &&
 			exact.FreeSkill.Single().SkillId == 1001501 && exact.FreeSkill[0].SkillLevel == 45 && exact.FreeSkill[0].SlotNumber == 2,
 			"Explicit selected skills lost their identity, level or slot.");
-		try { Prepare(hiyori with { Skills = CharacterSkills.BySlot(100, [75], [50]) }); }
+		try { growth.Character(Levels(hiyori, new(100, [75], [50]))); }
 		catch (InvalidDataException error) when (error.Message.Contains("main_skill slot 2")) { return; }
 		throw new Exception("Accepted a missing level for a defined skill slot.");
 	}

@@ -42,6 +42,7 @@ public sealed class BattleParty
 		return new(Slots.ToArray(), index, support);
 	}
 	internal IEnumerable<BattleCharacter> Characters => Slots.OfType<BattleCharacter>();
+	internal BattleParty Map(Func<BattleCharacter, BattleCharacter> map) => new(Slots.Select(u => u is null ? null : map(u)).ToArray(), SupportSlot, Support);
 	internal int[] Deck => Slots.Select((unit, index) => index == SupportSlot ? 1 : unit?.Id ?? 0).ToArray();
 	internal BattleParty Copy() => new(Slots.Select(u => u?.Copy()).ToArray(), SupportSlot, Support is { } s ? s with
 	{

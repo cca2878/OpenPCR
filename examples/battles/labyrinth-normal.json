@@ -15,7 +15,6 @@
             "Rarity": 3,
             "Rank": 1,
             "Skills": {
-              "Kind": "Exact",
               "UnionBurst": [
                 {
                   "SkillId": 1001001,

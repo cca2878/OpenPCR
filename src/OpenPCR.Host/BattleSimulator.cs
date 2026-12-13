@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using OpenPCR.Growth;
@@ -30,9 +31,27 @@ public sealed class BattleSimulator
 		player.Validate();
 		using var preparation = BattleSession.BeginPreparation();
 		using var master = ResourceDatabases.OpenMaster(ResourceRoot, MasterVersion);
-		var raw = character.Resolve(new CharacterSkillCatalog(new GrowthMasterData(master)));
+		var raw = character.ToRaw();
 		using var calculator = new GrowthCalculator(BattlePlanner.Growth(MasterVersion, player, [raw]), master, MasterVersion);
 		return calculator.CalculateCharacterPower(raw.Id);
+	}
+
+	/// <summary>
+	/// Open this deployment's masterdata to expand declarations into explicit growth. <paramref name="releases"/> are the
+	/// account's release switches; rarity change decides which rarity selects evolved skills.
+	/// </summary>
+	public GrowthResolver OpenGrowth(BattleReleases releases) => new(ResourceDatabases.OpenMaster(ResourceRoot, MasterVersion), releases);
+
+	/// <summary>
+	/// Growth the game would not allow: levels, ranks and enhancements above their caps, items in the wrong slot, skills in
+	/// slots the rank has not opened. The findings are for review; preparation and runs accept such values as given.
+	/// </summary>
+	public IReadOnlyList<GrowthFinding> Check(BattleScenario scenario)
+	{
+		ArgumentNullException.ThrowIfNull(scenario);
+		scenario.Validate();
+		using var master = ResourceDatabases.OpenMaster(ResourceRoot, MasterVersion);
+		return GrowthChecks.Check(scenario, new GrowthMasterData(master));
 	}
 
 	/// <summary>Import a v2 request after checking the version it was authored for.</summary>
@@ -76,7 +95,7 @@ public sealed class BattleSimulator
 		return BattleSession.Create(battle, new BattleRunOptions(ResourceRoot, maxEngineFrames), progress, clock: clock);
 	}
 
-	public BattleReport<ClanBattleSettlement> Run(ClanBattleRequest request, int maxEngineFrames = DefaultMaxEngineFrames, Action<BattleProgress>? progress = null, BattleUpdateClock? clock = null)
+	public BattleReport<ClanBattleSettlement> Run(ClanChallenge request, int maxEngineFrames = DefaultMaxEngineFrames, Action<BattleProgress>? progress = null, BattleUpdateClock? clock = null)
 		=> BattleReport<ClanBattleSettlement>.From(Run((BattleScenario)request, maxEngineFrames, progress, clock).Battles.Single());
 
 	public BattleReport<ArenaWaveSettlement> Run(ArenaRequest request, int maxEngineFrames = DefaultMaxEngineFrames, Action<BattleProgress>? progress = null, BattleUpdateClock? clock = null)

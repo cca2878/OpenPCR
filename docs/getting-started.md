@@ -76,12 +76,12 @@ stderr 每 60 帧输出一行进度，stdout 是结果 JSON，`--csv-dir` 把每
 
 ```bash
 cp examples/battles/trial.json /tmp/battle.json
-# 编辑 /tmp/battle.json：Scenario.Battle.Party.Slots 中的角色、Scenario.ClanBattle 的期次和 BOSS 等
+# 编辑 /tmp/battle.json：Scenario.Battle.Party.Slots 中的角色、Scenario 的 ClanBattleId、Phase、OrderNum（期次、阶段和 BOSS）等
 runner validate --resources /data/openpcr-resources --request /tmp/battle.json
 runner run --resources /data/openpcr-resources --request /tmp/battle.json --max-engine-frames 20000
 ```
 
-字段见 [战斗请求](requests.md#v3)。在 C# 中可以直接构造同样的对象，见 [嵌入使用](embedding.md)。
+字段见 [战斗请求](requests.md#v3)。不需要具体练度时，角色可以写成声明：等级、星级、Rank、装备等字段写 `"Max"`，技能改写 `"SkillLevels": { "UnionBurst": "Max" }`，取部署资源下的最大值；也可以只把某一槽的某个成员写成 `"Max"`，见 [声明](requests.md#声明)；`runner resolve` 输出展开后的请求。在 C# 中可以直接构造同样的对象，见 [嵌入使用](embedding.md)。
 
 要复现自己账号的真实战斗，养成数据应直接取自服务器响应：`runner import account` 从 `load/index` 和 `home/index` 生成 `Player` 和持有角色，黎明界、竞技场对手和训练场支援也有对应的种类，见 [Runner](tools/runner.md#import)。
 

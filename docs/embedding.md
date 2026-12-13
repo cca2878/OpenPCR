@@ -25,8 +25,8 @@ C# 调用方用 `new BattleSimulator(resources, masterVersion)` 绑定只读资�
 
 | 请求 | 单局／整场 | 运行结果 |
 | --- | --- | --- |
-| `ClanBattleRequest` | 会战或训练场，包含玩法参数和一个 `BattleRound` | `BattleReport<ClanBattleSettlement>`，结算含总伤害 |
-| `ArenaRequest` | 己方编成、完整的 `ArenaOpponent`、seed 和速度 | `BattleReport<ArenaWaveSettlement>`，结算含双方 HP 和伤害 |
+| `ClanBattleRequest`、`ClanTrialRequest` | 会战或训练场：期次、阶段、BOSS 序号和一个 `BattleRound` | `BattleReport<ClanBattleSettlement>`，结算含总伤害 |
+| `ArenaRequest` | 对手等级与强化、1 个 `ArenaDuel`（双方编成、seed 和速度） | `BattleReport<ArenaWaveSettlement>`，结算含双方 HP 和伤害 |
 | `GrandArenaRequest` | 同一个对手的 2～3 个有序 `ArenaDuel` | `GrandArenaResult`，含逐局结算、当前比分和整场状态 |
 | `LabyrinthRequest` | 关卡和有序编成，EX 可指定续战状态 | `LabyrinthChallengeResult`，含普通或 EX 逐队结算、续战输入及最终结算 |
 
@@ -36,21 +36,44 @@ C# 调用方用 `new BattleSimulator(resources, masterVersion)` 绑定只读资�
 using OpenPCR.Host;
 
 var simulator = new BattleSimulator(resources, masterVersion);
-var hiyori = new BattleCharacter(100101, Level: 100, Rarity: 3, Rank: 7,
-    Skills: CharacterSkills.BySlot(unionBurst: 100, main: [98, 95], ex: [90]));
-var opponent = new ArenaOpponent(TeamLevel: 120, Party: new BattleParty(
-    hiyori with { Level = 120, Skills = CharacterSkills.All(100) }));
-var request = new ArenaRequest(player, settings, new BattleParty(hiyori), opponent, seed, Speed: 2);
+var hiyori = new BattleCharacter(100101, Level: 100, Rarity: 3, Rank: 7, Skills: skills);   // skills 为具体技能
+var duel = new ArenaDuel(new BattleParty(hiyori), new BattleParty(hiyori with { Level = 120 }), seed, Speed: 2);
+var request = new ArenaRequest(player, settings, OpponentTeamLevel: 120, [duel]);
 var result = simulator.Run(request);
 if (result.Settlement is { } wave)
     Console.WriteLine($"{wave.Result}, 剩余 {wave.RemainTime} 毫秒");
 ```
 
-`BattlePlayer` 提供账号等级、开放开关、日志设置、剧情、队伍强化和 EX 库存。普通队伍直接接收 `BattleCharacter`，按传入顺序排入五格，空位可用 null 表示。常规技能按部署的 `unit_skill_data`、星级、专武和等级解析。要统一设置等级可用 `CharacterSkills.All(n)`；逐槽设等级用 `BySlot`，0 表示该槽未学。带自由技能或已知技能身份的服务器记录可经 `BattleCharacter.FromUnit` 导入。
+`BattlePlayer` 提供账号等级、开放开关、日志设置、剧情、队伍强化和 EX 库存。普通队伍直接接收 `BattleCharacter`，按传入顺序排入五格，空位可用 null 表示。请求中的值都是具体值：`CharacterSkills` 是技能 ID、等级和槽号的条目。带自由技能或已知技能身份的服务器记录可经 `BattleCharacter.FromUnit` 导入。
+
+## 声明
+
+不需要逐项给出养成时，用 `CharacterDeclaration` 写角色，再由 `GrowthResolver` 按部署的 masterdata 展开成 `BattleCharacter`。取值规则与 JSON 的 [声明](requests.md#声明) 相同。
+
+```csharp
+using var growth = simulator.OpenGrowth(player.Releases);
+int team = growth.MaxTeamLevel;                                       // 队伍等级上限
+var party = new BattleParty(
+    growth.Character(CharacterDeclaration.Max(135101), team),          // 各项都取最大值，等级按队伍等级
+    growth.Character(CharacterDeclaration.Max(133001) with { Rank = 38 }, team),   // 装备按 Rank 38 填
+    growth.Character(new CharacterDeclaration(100101, 100, 3, 7)
+    {
+        SkillLevels = new(MaxOr.Max, [MaxOr.Max, 200], [MaxOr.Max]),   // 逐槽，Max 为角色等级
+        ExEquipment = [new(0, 4107401, MaxOr.Max, []), new(0, MaxOr.Max, MaxOr.Max, []), new(0, 0, 0, [])],   // 指定装备强化取满；该部位【行会】金装
+        UniqueEquipment = [new(MaxOr.Max, true, MaxOr.Max) { Rank = 5 }]                                       // 停在 R5 的最高等级
+    }, team));
+var maxPlayer = player with { TeamLevel = team, ReadStoryIds = growth.Stories(party.Slots.OfType<BattleCharacter>()) };
+var findings = simulator.Check(request);                              // 游戏不允许的养成，只报告
+```
+
+- `CharacterDeclaration` 的成员与 `BattleCharacter` 相同；可声明的成员是 `MaxOr<int>` 或 `MaxList<T>`，接受具体值、集合表达式或 `MaxOr.Max`。装备列表的元素是 `EquipmentSlot`、`UniqueEquipmentSlot`、`ExEquipmentSlot`，`Raw*` 值可直接放进列表。`BattleCharacter` 可隐式转为声明，便于在已有角色上改几项。
+- 技能写 `Skills`（具体条目）或 `SkillLevels`（等级，可为 Max）之一。
+- `growth.Character(声明, 队伍等级)` 的队伍等级是该角色所属一方的；省略时用队伍等级上限。
+- `simulator.Check` 只报告，准备和运行照常接受超出游戏限制的值。
 
 PJJC 的 `ArenaDuel` 分别接收双方的 `BattleParty`、seed 和速度，对手等级和强化在 `GrandArenaRequest` 中给一次。两队打平且缺少第三队时，整场状态为 `MissingParty`，比分为 1:1。黎明界在 `LabyrinthContext.Roster` 声明包括未出战成员在内的玩法持有名单，各 `LabyrinthRound` 按 ID 选择其中角色。
 
-请求文件是这些类型的 JSON：v3 文档用 `BattleDocument.Read(path)` 或 `BattleDocument.Parse(json)` 读取，`BattleDocument.Create(masterVersion, request).ToJson()` 写出。用 `simulator.Import(document)` 校验文档声明的主数据版本并取得玩法请求；`BattleRunner.Run(document, options)` 直接执行文档并返回 [v3 整场结果](results.md#v3)，序列结果可用 `BattleResultDocument.From(request, sequence.ReadResult())` 转换。v2 文件用 `BattleRequest.Read` 读取，`Upgrade()` 转为 v3 文档，`simulator.Import` 和 `BattleRunner.Run` 同样接受 v2 文档。
+请求文件是这些类型的 JSON：v3 文档用 `BattleDocument.Read(path, resources)` 或 `BattleDocument.Parse(json, resources)` 读取，读取时展开其中的声明，`BattleDocument.Create(masterVersion, request).ToJson()` 写出。用 `simulator.Import(document)` 校验文档声明的主数据版本并取得玩法请求；`BattleRunner.Run(document, options)` 直接执行文档并返回 [v3 整场结果](results.md#v3)，序列结果可用 `BattleResultDocument.From(request, sequence.ReadResult())` 转换。v2 文件用 `BattleRequest.Read` 读取，`Upgrade()` 转为 v3 文档，`simulator.Import` 和 `BattleRunner.Run` 同样接受 v2 文档。
 
 ## 从服务器响应生成输入
 
@@ -71,7 +94,7 @@ var request = new LabyrinthRequest(ServerLabyrinth.Player(account, context), set
 | `ServerResponse` | 一份响应：`{data_headers, data}`、记录了 `response` 的交换，或只有 `data` | `Data` 与 `data_headers.servertime` |
 | `ServerAccount` | `load/index`、`home/index` | `Player` 与 `Units`；`PlayerFor(characters)` 只保留这些角色装备的 EX 装备 |
 | `ServerLabyrinth` | `labyrinth/top`、`labyrinth/resume`、`battle_start`、`boss_battle_start` | `LabyrinthContext`、本场 seed、EX 各队的 `LabyrinthRound` |
-| `ServerArena` | `arena/info` 或 `arena/search`、`arena/start`、`grand_arena/start` | `ArenaOpponent` 与 seed；公主竞技场的对手等级、强化和各局 |
+| `ServerArena` | `arena/info` 或 `arena/search`、`arena/start`、`grand_arena/start` | `ArenaOpponent`（对手等级、防守队、强化）与 seed；公主竞技场的对手等级、强化和各局 |
 | `ServerTrial` | 训练场支援列表 | `RawSupportUnit`，用于 `BattleParty.WithSupport` |
 
 功能开关按 `load/index` 的 servertime 判定，也可以显式传入时间；只有 `data` 的响应没有 servertime，必须显式传入。黎明界的关卡默认取 `labyrinth/resume` 的 `status.quest_id`，不在关卡上时由调用方给出。EX 的 `seed_list` 按顺序对应非空编队。同一角色被多名成员出借时，按出借者的 viewer ID 选择支援。命令行用法见 [Runner](tools/runner.md#import)。

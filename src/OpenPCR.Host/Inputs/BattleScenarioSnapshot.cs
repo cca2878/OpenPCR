@@ -10,18 +10,13 @@ internal static class BattleScenarioSnapshot
 		var player = request.Player.Copy();
 		return request switch
 		{
-			ArenaRequest arena => arena with
+			ArenaChallenge arena => arena with
 			{
 				Player = player,
-				Party = arena.Party.Copy(),
-				Opponent = arena.Opponent with
-				{
-					Party = arena.Opponent.Party.Copy(),
-					Enhancements = arena.Opponent.Enhancements is { } team ? BattlePlayer.CopyTeam(team) : null
-				}
+				Battles = arena.Battles.Select(Copy).ToArray(),
+				OpponentEnhancements = arena.OpponentEnhancements is { } team ? BattlePlayer.CopyTeam(team) : null
 			},
-			GrandArenaRequest grand => new GrandArenaRequest(player, request.Settings, grand.OpponentTeamLevel, grand.Battles.Select(Copy).ToArray(), grand.OpponentEnhancements is { } grandTeam ? BattlePlayer.CopyTeam(grandTeam) : null),
-			ClanBattleRequest clan => clan with { Player = player, Battle = Copy(clan.Battle) },
+			ClanChallenge clan => clan with { Player = player, Battle = Copy(clan.Battle) },
 			LabyrinthRequest lab => new LabyrinthRequest(player, request.Settings, lab.Labyrinth with
 			{
 				Roster = lab.Labyrinth.Roster.Select(m => m with { Character = m.Character.Copy() }).ToArray(),

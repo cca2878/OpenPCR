@@ -7,6 +7,7 @@
 | 跑通第一场战斗 | [入门](getting-started.md) |
 | 准备 masterdata 和 prefab 库，检查部署 | [资源准备](resources.md) |
 | 用自己的账号数据写战斗请求 | [战斗请求](requests.md) |
+| 不逐项给出养成，按部署资源取满练度 | [声明](requests.md#声明)、[嵌入使用](embedding.md#声明) |
 | 从游戏服务器的响应生成请求的组成部分 | [嵌入使用](embedding.md#从服务器响应生成输入)、[Runner](tools/runner.md#import) |
 | 推演黎明界，包括 EX 整场 | [黎明界](labyrinth.md) |
 | 读懂结果和结算 | [战斗结果](results.md) |

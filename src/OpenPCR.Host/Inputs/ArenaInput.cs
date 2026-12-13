@@ -37,14 +37,14 @@ internal static class ArenaRequestValidation
 	internal static void Validate(ArenaChallenge request)
 	{
 		int count = request.BattleCount;
-		if (request.DefenderLevel <= 0 || request is GrandArenaRequest && count is not (2 or 3))
-			throw new InvalidDataException("Arena requires an opponent team level and one JJC or two to three PJJC parties.");
-		BattlePlayer.CheckTeam(request.DefenderEnhancements);
+		if (request.Battles is null || request.OpponentTeamLevel <= 0 || (request is GrandArenaRequest ? count is not (2 or 3) : count != 1))
+			throw new InvalidDataException("Arena requires an opponent team level and one JJC or two to three PJJC battles.");
+		BattlePlayer.CheckTeam(request.OpponentEnhancements);
 		var attackers = new HashSet<int>();
 		var defenders = new HashSet<int>();
 		for (int index = 0; index < count; index++)
 		{
-			var battle = request.DuelAt(index) ?? throw new InvalidDataException("Missing arena duel.");
+			var battle = request.Battles[index] ?? throw new InvalidDataException("Missing arena duel.");
 			if (battle.Attackers is null || battle.Defenders is null || battle.Defenders.SupportSlot.HasValue || !battle.Defenders.Characters.Any())
 				throw new InvalidDataException("Arena requires one to five defenders and an attack party.");
 			foreach (var c in battle.Attackers.Characters) c.Validate();

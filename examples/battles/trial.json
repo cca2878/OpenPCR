@@ -2,15 +2,10 @@
   "Schema": "openpcr-battle/v3",
   "MasterVersion": "202611101034",
   "Scenario": {
-    "Mode": "ClanBattle",
-    "ClanBattle": {
-      "ClanBattleId": 1001,
-      "Phase": 1,
-      "OrderNum": 1,
-      "Mode": "Trial",
-      "QuadSpeed": false,
-      "InfinityHp": false
-    },
+    "Mode": "ClanTrial",
+    "ClanBattleId": 1001,
+    "Phase": 1,
+    "OrderNum": 1,
     "Battle": {
       "Party": {
         "Slots": [
@@ -20,7 +15,6 @@
             "Rarity": 3,
             "Rank": 1,
             "Skills": {
-              "Kind": "Exact",
               "UnionBurst": [
                 {
                   "SkillId": 1001001,
@@ -118,6 +112,7 @@
       "MultiTargetFirst": false,
       "TalentFormationBonusFirst": false,
       "PlayMultiTargetAppearance": false
-    }
+    },
+    "InfinityHp": false
   }
 }

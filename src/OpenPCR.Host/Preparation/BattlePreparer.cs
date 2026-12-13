@@ -22,11 +22,11 @@ public static class BattlePreparer
 		{
 			ArenaChallenge arena => ArenaBattlePreparer.Prepare(arena, simulator),
 			LabyrinthRequest lab => LabyrinthBattlePreparer.Prepare(lab, simulator),
-			ClanBattleRequest clan => Prepare(clan, simulator),
+			ClanChallenge clan => Prepare(clan, simulator),
 			_ => throw new NotSupportedException("Unknown battle scenario.")
 		};
 	}
-	private static PreparedBattle Prepare(ClanBattleRequest request, BattleSimulator simulator)
+	private static PreparedBattle Prepare(ClanChallenge request, BattleSimulator simulator)
 	{
 		request.Validate();
 		using (BattleSession.BeginPreparation())

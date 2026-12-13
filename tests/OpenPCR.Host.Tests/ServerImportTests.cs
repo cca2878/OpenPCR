@@ -81,7 +81,7 @@ internal static class ServerImportTests
 		var deck = JsonNode.Parse(File.ReadAllText(Path.Combine("tests", "data", "v2", "arena.json")))!["Battles"]![0]!["Opponent"]!["arena_deck"]!;
 		var search = Envelope(new JsonObject { ["search_opponent"] = new JsonArray(new JsonObject { ["viewer_id"] = 42, ["team_level"] = 150, ["arena_deck"] = deck.DeepClone() }) });
 		var opponent = ServerArena.Opponent(search, 42);
-		check(opponent.TeamLevel == 150 && opponent.Party.Slots.Count(s => s is not null) == deck.AsArray().Count && opponent.Enhancements is null, "Arena opponent mismatch.");
+		check(opponent.TeamLevel == 150 && opponent.Defenders.Slots.Count(s => s is not null) == deck.AsArray().Count && opponent.Enhancements is null, "Arena opponent mismatch.");
 		Reject(() => ServerArena.Opponent(search, 43), "Unknown opponent viewer accepted.");
 		JsonObject Wave(int number) => new() { ["wave_num"] = number, ["seed"] = number * 10, ["vs_user_arena_deck"] = deck.DeepClone() };
 		var grand = ServerArena.GrandOpponent(Envelope(new JsonObject { ["opponent_team_level"] = 150, ["wave_info_list"] = new JsonArray(Wave(2), Wave(1)) }));

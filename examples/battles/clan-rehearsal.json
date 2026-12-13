@@ -3,19 +3,9 @@
   "MasterVersion": "202611101034",
   "Scenario": {
     "Mode": "ClanBattle",
-    "ClanBattle": {
-      "ClanBattleId": 1001,
-      "Phase": 1,
-      "OrderNum": 1,
-      "Mode": "Clan",
-      "LapNum": 1,
-      "BossHp": {
-        "MaxHp": 10000000,
-        "CurrentHp": 8000000
-      },
-      "QuadSpeed": true,
-      "InfinityHp": false
-    },
+    "ClanBattleId": 1001,
+    "Phase": 1,
+    "OrderNum": 1,
     "Battle": {
       "Party": {
         "Slots": [
@@ -25,7 +15,6 @@
             "Rarity": 3,
             "Rank": 1,
             "Skills": {
-              "Kind": "Exact",
               "UnionBurst": [
                 {
                   "SkillId": 1001001,
@@ -123,6 +112,12 @@
       "MultiTargetFirst": false,
       "TalentFormationBonusFirst": false,
       "PlayMultiTargetAppearance": false
-    }
+    },
+    "LapNum": 1,
+    "BossHp": {
+      "MaxHp": 10000000,
+      "CurrentHp": 8000000
+    },
+    "QuadSpeed": true
   }
 }

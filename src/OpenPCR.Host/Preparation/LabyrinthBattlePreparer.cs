@@ -32,12 +32,11 @@ public static class LabyrinthBattlePreparer
 	internal static PreparedLabyrinthBattle Prepare(LabyrinthRequest request, BattleSimulator simulator, LabyrinthExState? state)
 	{
 		request.Validate();
-		var context = request.Labyrinth;
 		using (BattleSession.BeginPreparation())
 		{
 			using var database = simulator.OpenDatabases();
 			var masterRows = new GrowthMasterData(database.Master);
-			var catalog = new CharacterSkillCatalog(masterRows);
+			var context = request.Labyrinth;
 			var stage = LabyrinthStage.Read(masterRows, context.QuestId, context.Difficulty);
 			bool isEx = stage.Category == 60;
 			if (!isEx && request.Battles.Length != 1) throw new InvalidDataException("Quest " + context.QuestId + " is not an EX quest; describe exactly one battle.");
@@ -57,11 +56,11 @@ public static class LabyrinthBattlePreparer
 			var definition = new BattleDefinition(database.MasterVersion, battle.Party.ToArray(), null, scene, BattlePlanner.Account(request.Player, masterRows),
 				BattlePlanner.Settings(request.Settings, battle.Opening, bossInfinityHp: false, clanRehearsalMaxSpeed: null), BattlePlanner.Logging(request.Player));
 			definition.Validate(preparedLabyrinth: true);
-			var growth = BattlePlanner.Growth(database.MasterVersion, request.Player, context.AccountUnits.Select(c => c.Resolve(catalog)));
+			var growth = BattlePlanner.Growth(database.MasterVersion, request.Player, context.AccountUnits.Select(c => c.ToRaw()));
 			using var calculator = new GrowthCalculator(growth, database.Master, database.MasterVersion);
 			var account = growth.Units.Keys.ToDictionary(id => id, id => calculator.CalculateUnit(id));
 			var units = context.Roster.ToDictionary(source => source.Character.Id,
-				source => source.Source == LabyrinthUnitSource.Player ? account[source.Character.Id] : calculator.CalculateLabyrinthNpc(source.Character.Resolve(catalog), source.Character.Bonus));
+				source => source.Source == LabyrinthUnitSource.Player ? account[source.Character.Id] : calculator.CalculateLabyrinthNpc(source.Character.ToRaw(), source.Character.Bonus));
 			var owned = battle.Party.Where(id => id > 1).Select(id => units[id]).ToArray();
 			var npcs = context.Roster.Where(source => source.Source == LabyrinthUnitSource.Npc).Select(source => source.Character.Id).ToHashSet();
 			var limited = new List<PreparedLimitedUnit>();

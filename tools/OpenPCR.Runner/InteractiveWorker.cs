@@ -78,12 +78,12 @@ internal static class InteractiveWorker
 			var entry = RequireSession().ReadEntry();
 			return new BattleRunResult(BattleRunResult.CurrentSchema, entry.Battle.Completed, new[] { new BattleRunEntry(entry.Index, entry.Battle, entry.Settlement, entry.Next) }, null);
 		}
-		// A request argument is a v3 document or a v2 request.
-		(BattleScenario Scenario, string MasterVersion, bool V3) ReadRequest(JsonElement value)
+		// A request argument is a v3 document, read against the resources the command names, or a v2 request.
+		(BattleScenario Scenario, string MasterVersion, bool V3) ReadRequest(JsonElement value, string resources)
 		{
 			if (RequestCommands.IsV3(value))
 			{
-				var document = BattleDocument.Parse(value.GetRawText());
+				var document = BattleDocument.Parse(value.GetRawText(), resources);
 				return (document.Scenario, document.MasterVersion, true);
 			}
 			var v2 = BattleRequest.Parse(value.GetRawText());
@@ -113,8 +113,8 @@ internal static class InteractiveWorker
 					{
 						case "prepare":
 							RequireNone();
-							var toPrepare = ReadRequest(arguments.GetProperty("request"));
 							string prepareResources = arguments.GetProperty("resources").GetString() ?? throw new ArgumentException("resources is required.");
+							var toPrepare = ReadRequest(arguments.GetProperty("request"), prepareResources);
 							if (toPrepare.Scenario is GrandArenaRequest)
 								throw new NotSupportedException("Create the Grand Arena sequence with create(request).");
 							var ready = new BattleSimulator(prepareResources, toPrepare.MasterVersion).Prepare(toPrepare.Scenario);
@@ -134,7 +134,7 @@ internal static class InteractiveWorker
 							}
 							else
 							{
-								var toRun = ReadRequest(arguments.GetProperty("request"));
+								var toRun = ReadRequest(arguments.GetProperty("request"), runOptions.Resources);
 								var simulator = new BattleSimulator(runOptions.Resources, toRun.MasterVersion);
 								sequence = simulator.Start(toRun.Scenario, runOptions.MaxEngineFrames, clock: Clock(arguments));
 								v3 = toRun.V3 ? toRun.Scenario : null;

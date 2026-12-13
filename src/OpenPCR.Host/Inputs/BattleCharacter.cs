@@ -24,17 +24,18 @@ public sealed record BattleCharacter(int Id, int Level, int Rarity, int Rank, Ch
 	{
 		if (Id <= 1 || Level <= 0 || Rarity <= 0 || Rank <= 0 || Skills is null)
 			throw new InvalidDataException($"Invalid growth or missing skills for character {Id}.");
+		Skills.Validate();
 		if (Equipment is null || UniqueEquipment is null || ExEquipment is null || ClanExEquipment is null ||
 			Equipment.Any(s => s is null) || UniqueEquipment.Any(s => s is null) || ExEquipment.Any(s => s is null) || ClanExEquipment.Any(s => s is null))
 			throw new InvalidDataException($"Invalid equipment slots for character {Id}.");
 	}
 
-	internal RawUnit Resolve(CharacterSkillCatalog catalog)
+	/// <summary>The growth inputs of this character.</summary>
+	internal RawUnit ToRaw()
 	{
 		Validate();
-		var (ub, main, ex) = Skills.Resolve(this, catalog);
 		return new(Id, Level, Rarity, BattleRarity, Rank, ExceedStage, ResistStatusId, ResistVariationId, UnlockRarity6,
-			Equipment, UniqueEquipment, ExEquipment, ClanExEquipment, ub, main, ex, Skills.Free, Skin);
+			Equipment, UniqueEquipment, ExEquipment, ClanExEquipment, Skills.UnionBurst, Skills.Main, Skills.Ex, Skills.Free, Skin);
 	}
 
 	/// <summary>Import complete server growth, including the original skill identities, levels and slot order.</summary>
@@ -48,7 +49,7 @@ public sealed record BattleCharacter(int Id, int Level, int Rarity, int Rank, Ch
 		if (new[] { unit.ExEquipSlot, unit.CbExEquipSlot }.Any(list => list?.Any(s => s is null || s.SubStatus?.Any(sub => sub is null) == true) == true))
 			throw new InvalidDataException($"Invalid EX equipment for character {unit.Id}.");
 		var u = BattlePlanner.Unit(unit);
-		return new(u.Id, u.UnitLevel, u.UnitRarity, u.PromotionLevel, CharacterSkills.Exact(u.UnionBurst, u.MainSkill, u.ExSkill, u.FreeSkill))
+		return new(u.Id, u.UnitLevel, u.UnitRarity, u.PromotionLevel, new CharacterSkills(u.UnionBurst, u.MainSkill, u.ExSkill) { Free = u.FreeSkill })
 		{
 			BattleRarity = u.BattleRarity,
 			ExceedStage = u.ExceedStage,

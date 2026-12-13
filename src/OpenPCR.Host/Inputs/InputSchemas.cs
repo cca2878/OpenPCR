@@ -22,11 +22,38 @@ public static class InputSchemas
 			"Battle request: the player side, device settings, the battle sequence and exactly one mode section (ClanBattle, Labyrinth, Arena or GrandArena). "
 			+ "Arena and GrandArena use supplied opponent decks; scene rules select the time limit and background."),
 		["battle-document.schema.json"] = Schema<BattleDocument>(BattleDocument.JsonOptions(), BattleDocument.CurrentSchema,
-			"Battle request v3: the resource version and one scenario. Scenario.Mode selects ClanBattle, Arena, GrandArena or Labyrinth; "
-			+ "the fields are the members of the matching C# request records."),
+			"Battle request v3: the resource version and one scenario. Scenario.Mode selects ClanBattle, ClanTrial, Arena, GrandArena or Labyrinth; "
+			+ "the fields are the members of the matching C# request records. Characters may be written as CharacterDeclaration and "
+			+ "Player.TeamLevel and ReadStoryIds as \"Max\"; readers expand them with the deployed masterdata."),
 		["battle-clock.schema.json"] = Schema<BattleClockInput>(BattleClockInput.Options(), BattleClockInput.CurrentSchema,
 			"Optional explicit Unity update clock."),
 	};
+
+	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => AllowNullElements(context, Declarations(context, MaxDeclarations(context, schema)));
+
+	/// <summary>Readers accept a declaration wherever a character appears, and Max for the player's team level and stories.</summary>
+	private static JsonNode Declarations(JsonSchemaExporterContext context, JsonNode schema)
+	{
+		if (context.TypeInfo.Type == typeof(BattleCharacter))
+			return JsonSchemaExporter.GetJsonSchemaAsNode(context.TypeInfo.Options, typeof(CharacterDeclaration), ExporterOptions);
+		if (context.PropertyInfo is { } property && property.DeclaringType == typeof(BattlePlayer) && property.Name is "TeamLevel" or "ReadStoryIds")
+			return new JsonObject { ["anyOf"] = new JsonArray(schema.DeepClone(), new JsonObject { ["const"] = MaxOr.Name }) };
+		return schema;
+	}
+
+	/// <summary><see cref="MaxOr{T}"/> and <see cref="MaxList{T}"/> have converters, which the exporter describes as any value.</summary>
+	private static JsonNode MaxDeclarations(JsonSchemaExporterContext context, JsonNode schema)
+	{
+		var type = context.TypeInfo.Type;
+		if (!type.IsGenericType) return schema;
+		var definition = type.GetGenericTypeDefinition();
+		if (definition != typeof(MaxOr<>) && definition != typeof(MaxList<>)) return schema;
+		var element = type.GetGenericArguments()[0];
+		var value = JsonSchemaExporter.GetJsonSchemaAsNode(context.TypeInfo.Options, definition == typeof(MaxOr<>) ? element : element.MakeArrayType(), ExporterOptions);
+		return new JsonObject { ["anyOf"] = new JsonArray(value, new JsonObject { ["const"] = MaxOr.Name }) };
+	}
+
+	private static JsonSchemaExporterOptions ExporterOptions => new() { TreatNullObliviousAsNonNullable = true, TransformSchemaNode = Transform };
 
 	/// <summary>The exporter does not read element annotations; a collection of nullable references (party slots) admits null items.</summary>
 	private static JsonNode AllowNullElements(JsonSchemaExporterContext context, JsonNode schema)
@@ -45,11 +72,7 @@ public static class InputSchemas
 		options = new JsonSerializerOptions(options);
 		options.TypeInfoResolver ??= new DefaultJsonTypeInfoResolver();
 		options.RespectNullableAnnotations = true;
-		var node = JsonSchemaExporter.GetJsonSchemaAsNode(options, typeof(T), new JsonSchemaExporterOptions
-		{
-			TreatNullObliviousAsNonNullable = true,
-			TransformSchemaNode = AllowNullElements
-		});
+		var node = JsonSchemaExporter.GetJsonSchemaAsNode(options, typeof(T), ExporterOptions);
 		var root = new JsonObject
 		{
 			["$schema"] = "https://json-schema.org/draft/2020-12/schema",

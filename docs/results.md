@@ -7,7 +7,7 @@
 ```jsonc
 {
   "Schema": "openpcr-battle-result/v3",
-  "Mode": "GrandArena",              // 与请求的 Scenario.Mode 相同
+  "Mode": "GrandArena",              // 与请求的 Scenario.Mode 相同：ClanBattle、ClanTrial、Arena、GrandArena、Labyrinth
   "Status": "Completed",             // Running、ReadyToAdvance、Completed、FrameLimitReached、MissingParty、Faulted
   "Battles": [ { "Index": 0, "Battle": { }, "Settlement": { "Kind": "Arena" }, "Next": null } ],
   "Outcome": { "Kind": "ArenaSeries", "AttackerWins": 2, "DefenderWins": 0 }

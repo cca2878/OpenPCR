@@ -29,9 +29,9 @@ internal static class BattlePlanner
 
 	internal static long ReleaseTime(bool released) => released ? 1 : 3;
 
-	internal static PlannedBattle PlanClan(ClanBattleRequest request, string masterVersion, GrowthMasterData master)
+	internal static PlannedBattle PlanClan(ClanChallenge request, string masterVersion, GrowthMasterData master)
 	{
-		var clan = request.ClanBattle;
+		var clan = request.Stage;
 		var battle = request.Battle.Formation();
 		var (lapFrom, slot) = ResolveClanBoss(request, master);
 		int waveGroup = slot.WaveGroupId;
@@ -68,8 +68,7 @@ internal static class BattlePlanner
 		var settings = Settings(request.Settings, battle.Opening, bossInfinityHp: clan.InfinityHp, clanRehearsalMaxSpeed: clan.IsTrial ? null : clan.QuadSpeed ? 4 : 2);
 		var definition = new BattleDefinition(masterVersion, battle.Party.ToArray(), support is not null ? new BattleSupportIdentity(support.Id, SupportOwnerViewerId) : null,
 			scene, Account(request.Player, master), settings, Logging(request.Player));
-		var catalog = new CharacterSkillCatalog(master);
-		return new PlannedBattle(definition, Growth(masterVersion, request.Player, request.Battle.Party.Characters.Select(c => c.Resolve(catalog)), support), battle.Execution());
+		return new PlannedBattle(definition, Growth(masterVersion, request.Player, request.Battle.Party.Characters.Select(c => c.ToRaw()), support), battle.Execution());
 	}
 
 	/// <summary>
@@ -88,10 +87,10 @@ internal static class BattlePlanner
 		}) ?? throw new InvalidDataException($"Lap {lap} is outside the map of {clan.ClanBattleId} phase {clan.Phase}.");
 	}
 
-	private static (int LapFrom, ClanBattleBossSlot Boss) ResolveClanBoss(ClanBattleRequest request, GrowthMasterData master)
+	private static (int LapFrom, ClanBattleBossSlot Boss) ResolveClanBoss(ClanChallenge request, GrowthMasterData master)
 	{
 		const string table = "clan_battle_2_map_data";
-		var clan = request.ClanBattle;
+		var clan = request.Stage;
 		if (request.Map is { } map)
 		{
 			foreach (var row in map.Rows)
