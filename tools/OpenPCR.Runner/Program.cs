@@ -7,11 +7,14 @@ using System.Text.Json;
 using OpenPCR.Host;
 
 const string usage = """
-OpenPCR.Runner - runs openpcr-battle/v2 requests.
+OpenPCR.Runner - runs openpcr-battle/v3 and v2 requests.
   run --resources <root> --request <battle.json> --max-engine-frames <int> [--csv-dir <directory>] [--clock <clock.json>]
-      Runs every battle of the request; stdout is the openpcr-battle-result/v2 result, stderr the progress.
+      Runs every battle of the request; stdout is the result of the request's version (openpcr-battle-result/v3
+      or v2), stderr the progress.
       --csv-dir writes battle-<index>.csv for each battle.
       Exit 0 = completed, 1 = failed, 3 = a battle used up its frame budget.
+  upgrade <battle.json>
+      Writes the v2 request as an openpcr-battle/v3 document to stdout; a v3 document is validated and rewritten.
   worker
       JSON Lines on stdin/stdout.
   schema --write|--check <directory>
@@ -22,8 +25,9 @@ if (args.Length == 0) { Console.Error.WriteLine(usage); return 2; }
 if (args[0] == "help" || args.Contains("--help")) { Console.WriteLine(usage); return 0; }
 if (args.Length == 1 && args[0] == "worker") return InteractiveWorker.Serve();
 if (args[0] == "run") return Run(args[1..]);
+if (args.Length == 2 && args[0] == "upgrade") return Upgrade(args[1]);
 if (args.Length == 3 && args[0] == "schema" && args[1] is "--write" or "--check") return Schemas(args[1] == "--write", args[2]);
-return Invalid(args[0] is "worker" or "schema" ? "Unexpected arguments for " + args[0] : "Unknown command: " + args[0]);
+return Invalid(args[0] is "worker" or "schema" or "upgrade" ? "Unexpected arguments for " + args[0] : "Unknown command: " + args[0]);
 
 static int Invalid(string message)
 {
@@ -42,18 +46,23 @@ static int Run(string[] args)
 	if (!int.TryParse(values["--max-engine-frames"], NumberStyles.None, CultureInfo.InvariantCulture, out int frames)) return Invalid("--max-engine-frames takes a whole number");
 	try
 	{
-		var request = BattleRequest.Read(values["--request"]);
+		string text = File.ReadAllText(values["--request"]);
 		var options = new BattleRunOptions(values["--resources"], frames);
 		var clock = values.TryGetValue("--clock", out var clockPath) ? BattleClockInput.Read(clockPath).Prepare() : null;
-		var result = BattleRunner.Run(request, options, progress => Console.Error.WriteLine(JsonSerializer.Serialize(progress)), clock);
-		if (values.TryGetValue("--csv-dir", out var directory))
+		Action<BattleProgress> progress = p => Console.Error.WriteLine(JsonSerializer.Serialize(p));
+		if (IsV3(text))
 		{
-			Directory.CreateDirectory(directory);
-			foreach (var battle in result.Battles)
-				File.WriteAllText(Path.Combine(directory, "battle-" + battle.Index.ToString(CultureInfo.InvariantCulture) + ".csv"), battle.Battle.Csv);
+			// The v3 result is written for every status; an undecided Grand Arena exits 1 like a rejected v2 request.
+			var result = BattleRunner.Run(BattleDocument.Parse(text), options, progress, clock);
+			WriteCsv(values, result.Battles.Select(b => (b.Index, b.Battle.Csv)));
+			Console.WriteLine(result.ToJson());
+			if (result.Status == BattleSequenceStatus.MissingParty) Console.Error.WriteLine("GrandArena is undecided; supply the third party and its seed.");
+			return result.Status switch { BattleSequenceStatus.Completed => 0, BattleSequenceStatus.FrameLimitReached => 3, _ => 1 };
 		}
-		Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { IncludeFields = true, WriteIndented = true }));
-		return result.Completed ? 0 : 3;
+		var v2 = BattleRunner.Run(BattleRequest.Parse(text), options, progress, clock);
+		WriteCsv(values, v2.Battles.Select(b => (b.Index, b.Battle.Csv)));
+		Console.WriteLine(JsonSerializer.Serialize(v2, new JsonSerializerOptions { IncludeFields = true, WriteIndented = true }));
+		return v2.Completed ? 0 : 3;
 	}
 	// A rejected request or deployment is explained by its message. Anything else is a defect and keeps its stack trace.
 	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
@@ -61,6 +70,34 @@ static int Run(string[] args)
 		Console.Error.WriteLine(exception.Message); return 1;
 	}
 	catch (Exception exception) { Console.Error.WriteLine(exception); return 1; }
+}
+
+static bool IsV3(string text)
+{
+	using var document = JsonDocument.Parse(text);
+	return BattleDocument.Declares(document.RootElement);
+}
+
+static void WriteCsv(Dictionary<string, string> values, IEnumerable<(int Index, string Csv)> battles)
+{
+	if (!values.TryGetValue("--csv-dir", out var directory)) return;
+	Directory.CreateDirectory(directory);
+	foreach (var (index, csv) in battles)
+		File.WriteAllText(Path.Combine(directory, "battle-" + index.ToString(CultureInfo.InvariantCulture) + ".csv"), csv);
+}
+
+static int Upgrade(string path)
+{
+	try
+	{
+		string text = File.ReadAllText(path);
+		Console.WriteLine((IsV3(text) ? BattleDocument.Parse(text) : BattleRequest.Parse(text).Upgrade()).ToJson());
+		return 0;
+	}
+	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException)
+	{
+		Console.Error.WriteLine(exception.Message); return 1;
+	}
 }
 
 static int Schemas(bool write, string directory)

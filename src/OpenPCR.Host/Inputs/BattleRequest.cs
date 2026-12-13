@@ -46,6 +46,9 @@ public sealed record BattleRequest(
 	/// <summary>Structural checks that need no resources; masterdata-dependent checks run while planning.</summary>
 	internal void Validate() => ToScenario();
 
+	/// <summary>The same request as an <c>openpcr-battle/v3</c> document.</summary>
+	public BattleDocument Upgrade() => BattleDocument.Create(MasterVersion, ToScenario());
+
 	/// <summary>Read the versioned document as a library scenario. Checks duplicated source identities during import.</summary>
 	internal BattleScenario ToScenario()
 	{

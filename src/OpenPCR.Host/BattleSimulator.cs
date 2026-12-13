@@ -43,6 +43,15 @@ public sealed class BattleSimulator
 		return document.ToScenario();
 	}
 
+	/// <summary>Import a v3 document after checking the version it was authored for.</summary>
+	public BattleScenario Import(BattleDocument document)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		document.Validate();
+		RequireVersion(document.MasterVersion);
+		return document.Scenario;
+	}
+
 	private void RequireVersion(string version)
 	{
 		if (version != MasterVersion) throw new InvalidDataException($"Resource version mismatch: input requires {version}, simulator uses {MasterVersion}.");

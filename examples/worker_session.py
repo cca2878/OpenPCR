@@ -45,7 +45,8 @@ def main():
             checkpoint = send('capture')['checkpointId']
             send('run')
             expected = send('result')
-            if not expected['Completed']:
+            # A v3 result reports Status; a v2 result reports Completed.
+            if expected.get('Status', 'Completed' if expected.get('Completed') else None) != 'Completed':
                 raise RuntimeError('Scene did not settle within the host frame budget')
             send('restore', {'checkpointId': checkpoint})
             send('run')

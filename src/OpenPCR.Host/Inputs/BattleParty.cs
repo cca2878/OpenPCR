@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
@@ -20,6 +21,17 @@ public sealed class BattleParty
 		var ordered = new BattleCharacter?[5];
 		slots.CopyTo(ordered, 0);
 		Slots = Array.AsReadOnly(ordered); SupportSlot = slot; Support = support;
+	}
+	/// <summary>JSON form: the slots, and the zero-based support slot with its support record.</summary>
+	[JsonConstructor]
+	private BattleParty(IReadOnlyList<BattleCharacter?> slots, int? supportSlot = null, RawSupportUnit? support = null) : this(slots?.ToArray()!, null, null)
+	{
+		if (supportSlot.HasValue != support is not null) throw new InvalidDataException("SupportSlot and Support must be given together.");
+		if (support is not null)
+		{
+			var party = WithSupport(supportSlot!.Value, support);
+			SupportSlot = party.SupportSlot; Support = party.Support;
+		}
 	}
 	/// <summary>Reserve an empty slot (zero based) for the selected training-ground support.</summary>
 	public BattleParty WithSupport(int index, RawSupportUnit support)

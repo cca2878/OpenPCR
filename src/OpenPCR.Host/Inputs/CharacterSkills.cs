@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
 
 /// <summary>Invested levels on standard slots, or explicit skill entries from a source with its own selections.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "Kind")]
+[JsonDerivedType(typeof(Levels), "Levels")]
+[JsonDerivedType(typeof(Specified), "Exact")]
 public abstract class CharacterSkills
 {
 	private CharacterSkills(IEnumerable<RawSkill>? free) => Free = Entries(free ?? []);
@@ -42,6 +46,9 @@ public abstract class CharacterSkills
 			Main = main is null ? null : Array.AsReadOnly(main.ToArray());
 			Ex = ex is null ? null : Array.AsReadOnly(ex.ToArray());
 		}
+		[JsonConstructor]
+		private Levels(int unionBurst, IReadOnlyList<int>? main = null, IReadOnlyList<int>? ex = null, IReadOnlyList<RawSkill>? free = null)
+			: this(unionBurst, main?.ToArray(), ex?.ToArray(), (IEnumerable<RawSkill>?)free) { }
 		internal override (IReadOnlyList<RawSkill>, IReadOnlyList<RawSkill>, IReadOnlyList<RawSkill>) Resolve(BattleCharacter character, CharacterSkillCatalog catalog)
 			=> catalog.Resolve(character, this);
 	}
@@ -55,6 +62,9 @@ public abstract class CharacterSkills
 		{
 			UnionBurst = Entries(ub); Main = Entries(main); Ex = Entries(ex);
 		}
+		[JsonConstructor]
+		private Specified(IReadOnlyList<RawSkill> unionBurst, IReadOnlyList<RawSkill> main, IReadOnlyList<RawSkill> ex, IReadOnlyList<RawSkill>? free = null)
+			: this((IEnumerable<RawSkill>)unionBurst, main, ex, free) { }
 		internal override (IReadOnlyList<RawSkill>, IReadOnlyList<RawSkill>, IReadOnlyList<RawSkill>) Resolve(BattleCharacter character, CharacterSkillCatalog catalog)
 			=> (UnionBurst, Main, Ex);
 	}

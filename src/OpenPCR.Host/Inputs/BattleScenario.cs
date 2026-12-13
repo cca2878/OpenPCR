@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 using OpenPCR.Growth;
 
@@ -49,6 +50,11 @@ public sealed record ArenaDuel(BattleParty Attackers, BattleParty Defenders, int
 }
 
 /// <summary>A playable challenge in a single mode. Validate checks its structure without opening resources.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "Mode")]
+[JsonDerivedType(typeof(ClanBattleRequest), "ClanBattle")]
+[JsonDerivedType(typeof(ArenaRequest), "Arena")]
+[JsonDerivedType(typeof(GrandArenaRequest), "GrandArena")]
+[JsonDerivedType(typeof(LabyrinthRequest), "Labyrinth")]
 public abstract record BattleScenario(BattlePlayer Player, BattleDeviceSettings Settings)
 {
 	internal abstract int BattleCount { get; }

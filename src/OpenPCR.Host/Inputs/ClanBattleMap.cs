@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace OpenPCR.Host;
 
@@ -36,6 +37,9 @@ public sealed class ClanBattleMapRow
 		AuraEffect = auraEffect;
 		Bosses = Array.AsReadOnly(slots);
 	}
+	[JsonConstructor]
+	private ClanBattleMapRow(int id, int phase, int lapFrom, int lapTo, int auraEffect, IReadOnlyList<ClanBattleBossSlot> bosses)
+		: this(id, phase, lapFrom, lapTo, auraEffect, (IEnumerable<ClanBattleBossSlot>)bosses) { }
 }
 
 /// <summary>Explicit team maps for one clan battle period, used for the lifetime of a single battle session.</summary>
@@ -68,4 +72,7 @@ public sealed class ClanBattleMap
 		Rows = Array.AsReadOnly(snapshot);
 		StandardLimitTime = standardLimitTime;
 	}
+	[JsonConstructor]
+	private ClanBattleMap(int clanBattleId, IReadOnlyList<ClanBattleMapRow> rows, int? standardLimitTime = null)
+		: this(clanBattleId, (IEnumerable<ClanBattleMapRow>)rows, standardLimitTime) { }
 }

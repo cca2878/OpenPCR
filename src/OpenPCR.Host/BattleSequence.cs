@@ -72,6 +72,15 @@ public sealed class BattleSequence : IDisposable
 		return simulator.Start(simulator.Import(request), options.MaxEngineFrames, progress, clock);
 	}
 
+	/// <summary>Prepare and create the first battle of a v3 document.</summary>
+	public static BattleSequence Start(BattleDocument document, BattleRunOptions options, Action<BattleProgress>? progress = null, BattleUpdateClock? clock = null)
+	{
+		ArgumentNullException.ThrowIfNull(document);
+		ArgumentNullException.ThrowIfNull(options);
+		var simulator = new BattleSimulator(options.Resources, document.MasterVersion);
+		return simulator.Start(simulator.Import(document), options.MaxEngineFrames, progress, clock);
+	}
+
 	internal static BattleSequence Start(BattleScenario request, BattleSimulator simulator, int maxEngineFrames, Action<BattleProgress>? progress, BattleUpdateClock? clock)
 	{
 		ArgumentNullException.ThrowIfNull(request);
@@ -87,6 +96,13 @@ public sealed class BattleSequence : IDisposable
 		var result = sequence.RunToEnd();
 		if (result.Status == BattleSequenceStatus.MissingParty) throw new InvalidDataException("GrandArena is undecided; supply the third party and its seed.");
 		return BattleRunResult.From(result);
+	}
+
+	/// <summary>Run every battle of a v3 document. An undecided Grand Arena is reported by Status MissingParty.</summary>
+	public static BattleResultDocument Run(BattleDocument document, BattleRunOptions options, Action<BattleProgress>? progress = null, BattleUpdateClock? clock = null)
+	{
+		using var sequence = Start(document, options, progress, clock);
+		return BattleResultDocument.From(document.Scenario, sequence.RunToEnd());
 	}
 
 	private BattleSession Create(LabyrinthExState? state)
