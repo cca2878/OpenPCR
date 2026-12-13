@@ -3,12 +3,15 @@ using global::OpenPCR.AnimKit;
 using global::OpenPCR.Host;
 using global::OpenPCR.Runtime.Api;
 using System;
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Google.Protobuf;
 using Microsoft.Data.Sqlite;
 using Pcr.Prefab;
@@ -28,7 +31,14 @@ internal sealed class AnimKitInputs
 	private static readonly Func<TrackEntry, float> trackMixDuration = CompileFieldGetter<TrackEntry, float>("mixDuration");
 	private static readonly Func<TrackEntry, object?> trackEvent = CompileFieldGetter<TrackEntry, object?>("Event");
 	private static readonly Func<Elements.Battle.BattleManager, List<BattleAnimKitController>> managerSpines = CompileFieldGetter<Elements.Battle.BattleManager, List<BattleAnimKitController>>("unitSpineControllerList");
+	private static readonly ConcurrentDictionary<int, PropertyOnly> propertyOnlyCache = new();
+	private static readonly ConcurrentDictionary<int, RenderAttachments> renderAttachmentsCache = new();
+	private static readonly RenderDrawOrder sharedRenderDrawOrder = new(0);
 	internal static List<BattleAnimKitController> Spines(Elements.Battle.BattleManager manager) => managerSpines(manager);
+	private static PropertyOnly SharedPropertyOnly(int propertyId) => propertyOnlyCache.GetOrAdd(propertyId, static id => new PropertyOnly(id));
+	private static RenderAttachments SharedRenderAttachments(int count, int slotIndex)
+		=> count < 0 ? new RenderAttachments(count, slotIndex) : renderAttachmentsCache.GetOrAdd(slotIndex, static slot => new RenderAttachments(0, slot));
+	private static RenderDrawOrder SharedRenderDrawOrder(int count) => count < 0 ? new RenderDrawOrder(count) : sharedRenderDrawOrder;
 	private static Func<TTarget, TValue> CompileFieldGetter<TTarget, TValue>(string name)
 	{
 		var field = typeof(TTarget).GetField(name, RuntimeBinding.Members) ?? throw new MissingFieldException(typeof(TTarget).FullName, name);
@@ -38,6 +48,7 @@ internal sealed class AnimKitInputs
 		return Expression.Lambda<Func<TTarget, TValue>>(access, target).Compile();
 	}
 	private readonly Dictionary<string, (SkeletonData Data, SpineMix Mix)> cache = new();
+	private readonly List<(int Offset, int Length)> messageSlices = new();
 	private readonly IReadOnlySet<string> logicBones;
 	/// <param name="prefabs">The battle whose logic bone names the skeletons keep bone timelines for.</param>
 	public AnimKitInputs(ResourceDatabases resources, BattlePrefabs prefabs) { database = resources.Prefab; logicBones = prefabs.LogicBoneNames; }
@@ -83,9 +94,88 @@ internal sealed class AnimKitInputs
 		K4os.Compression.LZ4.LZ4Pickler.Unpickle<PooledBufferWriter>(packed, buffer);
 		return parser.ParseFrom(buffer.WrittenSpan);
 	}
-	private static SpineAnimation ParseAnimation(byte[] blob)
+	private static void UnpackToBuffer(object value, PooledBufferWriter buffer)
 	{
-		var animation = Unpack(blob, SpineAnimation.Parser);
+		var packed = value as byte[] ?? throw new InvalidDataException("Prefab compressed column must be an LZ4 pickle blob.");
+		K4os.Compression.LZ4.LZ4Pickler.Unpickle<PooledBufferWriter>(packed, buffer);
+	}
+	private ref struct PackedSpineAnimation
+	{
+		public uint FormatVersion;
+		public ReadOnlySpan<int> Entries;
+		public ReadOnlySpan<float> PoseFrames;
+		public ReadOnlySpan<byte> PoseCurveTypes;
+		public ReadOnlySpan<float> PoseCurveParams;
+		public double Duration;
+	}
+	private static bool TryReadVarint32(ReadOnlySpan<byte> data, ref int pos, out uint value)
+	{
+		value = 0; int shift = 0;
+		while (pos < data.Length)
+		{
+			byte b = data[pos++];
+			value |= (uint)(b & 0x7F) << shift;
+			if ((b & 0x80) == 0) return true;
+			shift += 7;
+			if (shift >= 35) return false;
+		}
+		return false;
+	}
+	private static bool TryReadPackedSpineAnimation(ReadOnlySpan<byte> data, List<(int Offset, int Length)> messages, out PackedSpineAnimation result)
+	{
+		result = default;
+		messages.Clear();
+		if (!BitConverter.IsLittleEndian) return false;
+		bool hasEntries = false, hasPoseFrames = false, hasCurveTypes = false, hasCurveParams = false;
+		int pos = 0;
+		while (pos < data.Length)
+		{
+			if (!TryReadVarint32(data, ref pos, out uint tag)) return false;
+			uint field = tag >> 3, wire = tag & 7;
+			switch (field)
+			{
+				case 1 when wire == 0:
+					if (!TryReadVarint32(data, ref pos, out result.FormatVersion)) return false;
+					break;
+				case 3 when wire == 2:
+					if (hasEntries || !TryReadVarint32(data, ref pos, out uint eLen) || eLen > (uint)(data.Length - pos) || (eLen & 3) != 0) return false;
+					result.Entries = MemoryMarshal.Cast<byte, int>(data.Slice(pos, (int)eLen));
+					pos += (int)eLen; hasEntries = true;
+					break;
+				case 4 when wire == 2:
+					if (hasPoseFrames || !TryReadVarint32(data, ref pos, out uint fLen) || fLen > (uint)(data.Length - pos) || (fLen & 3) != 0) return false;
+					result.PoseFrames = MemoryMarshal.Cast<byte, float>(data.Slice(pos, (int)fLen));
+					pos += (int)fLen; hasPoseFrames = true;
+					break;
+				case 5 when wire == 2:
+					if (hasCurveTypes || !TryReadVarint32(data, ref pos, out uint cLen) || cLen > (uint)(data.Length - pos)) return false;
+					result.PoseCurveTypes = data.Slice(pos, (int)cLen);
+					pos += (int)cLen; hasCurveTypes = true;
+					break;
+				case 6 when wire == 2:
+					if (hasCurveParams || !TryReadVarint32(data, ref pos, out uint pLen) || pLen > (uint)(data.Length - pos) || (pLen & 3) != 0) return false;
+					result.PoseCurveParams = MemoryMarshal.Cast<byte, float>(data.Slice(pos, (int)pLen));
+					pos += (int)pLen; hasCurveParams = true;
+					break;
+				case 7 when wire == 2:
+					if (!TryReadVarint32(data, ref pos, out uint mLen) || mLen > (uint)(data.Length - pos)) return false;
+					messages.Add((pos, (int)mLen));
+					pos += (int)mLen;
+					break;
+				case 8 when wire == 1:
+					if (data.Length - pos < 8) return false;
+					result.Duration = BinaryPrimitives.ReadDoubleLittleEndian(data.Slice(pos, 8));
+					pos += 8;
+					break;
+				default:
+					return false;
+			}
+		}
+		return true;
+	}
+	private static SpineAnimation ParseAnimationSpan(ReadOnlySpan<byte> span)
+	{
+		var animation = SpineAnimation.Parser.ParseFrom(span);
 		if (animation.FormatVersion != 2) throw new InvalidDataException("Unsupported spine animation format version: " + animation.FormatVersion);
 		if (animation.Entries.Count % 4 != 0) throw new InvalidDataException("Spine animation entries must hold four values per timeline.");
 		return animation;
@@ -135,7 +225,7 @@ internal sealed class AnimKitInputs
 		BattleAnimKitController controller = (BattleAnimKitController)RuntimeHelpers.GetUninitializedObject(typeof(BattleAnimKitController));
 		RuntimeBinding.Set(controller, "separatorSlots", new List<Slot>());
 		RuntimeBinding.Set(controller, "separatorSlotNames", Array.Empty<string>());
-		RuntimeBinding.Set(controller, "defaultAttachmentDic", input.Data.DefaultSkin?.CopyAttachment() ?? new Dictionary<Skin.AttachmentKeyTuple, Attachment>());
+		RuntimeBinding.Set(controller, "defaultAttachmentDic", new Dictionary<Skin.AttachmentKeyTuple, Attachment>());
 		RuntimeBinding.Set(controller, "DefaultSkin", input.Data.DefaultSkin);
 		RuntimeBinding.Set(controller, "currentChildObjectShader", Array.Empty<Shader>());
 		RuntimeBinding.Set(controller, "colorShader", new ColorShader());
@@ -165,60 +255,104 @@ internal sealed class AnimKitInputs
 		var animations = (Dictionary<string, Animation>)RuntimeBinding.Get(data, "animations")!;
 		foreach (var (name, blob) in Animations(bundle))
 		{
-			var animation = ParseAnimation(blob); var entries = animation.Entries;
-			if (animation.PoseFrames.Count != 0 || animation.PoseCurveTypes.Length != 0 || animation.PoseCurveParams.Count != 0) throw new InvalidDataException("Effect animation carries pose frames: " + bundle);
-			var timelines = new ExposedList<Timeline>(entries.Count >> 2); int message = 0;
-			for (int e = 0; e < entries.Count; e += 4)
+			using var buffer = new PooledBufferWriter();
+			UnpackToBuffer(blob, buffer);
+			var span = buffer.WrittenSpan;
+			ExposedList<Timeline> timelines; double duration;
+			if (TryReadPackedSpineAnimation(span, messageSlices, out var packed))
 			{
-				var kind = (SpineTimelineKind)entries[e]; int property = entries[e + 1];
-				if (entries[e + 2] != 0) throw new InvalidDataException("Effect timeline identities carry no frames.");
-				switch ((SpineTimelineStorage)entries[e + 3])
+				if (packed.FormatVersion != 2) throw new InvalidDataException("Unsupported spine animation format version: " + packed.FormatVersion);
+				if ((packed.Entries.Length & 3) != 0) throw new InvalidDataException("Spine animation entries must hold four values per timeline.");
+				if (packed.PoseFrames.Length != 0 || packed.PoseCurveTypes.Length != 0 || packed.PoseCurveParams.Length != 0) throw new InvalidDataException("Effect animation carries pose frames: " + bundle);
+				var entries = packed.Entries;
+				timelines = new ExposedList<Timeline>(entries.Length >> 2); int message = 0;
+				for (int e = 0; e < entries.Length; e += 4)
 				{
-					case SpineTimelineStorage.Message when kind == SpineTimelineKind.Deform:
-						{
-							if (mix.DefaultMix != 0 || mix.Entries.Any(entry => entry.Duration != 0))
-								throw new NotSupportedException("Effect deform with mixing requires actual attachment/property identity input: " + bundle);
-							if (message >= animation.MessageEntries.Count) throw new InvalidDataException("Effect animation message timelines are short.");
-							var deform = SpineTimeline.Parser.ParseFrom(animation.MessageEntries[message++]);
-							if (deform.Kind != SpineTimelineKind.Deform || deform.Index != property || deform.Index < 0 || deform.DeformSlot < 0 || string.IsNullOrEmpty(deform.DeformAttachment) || deform.Times.Count != 0)
-								throw new InvalidDataException("Invalid authored effect Deform identity.");
-							// With no mixing or events, render-only effect timelines cannot affect duration or completion.
-							projectedDeform = true;
-							break;
-						}
-					case SpineTimelineStorage.Identity:
-						{
-							int type = kind switch
+					var kind = (SpineTimelineKind)entries[e]; int property = entries[e + 1];
+					if (entries[e + 2] != 0) throw new InvalidDataException("Effect timeline identities carry no frames.");
+					switch ((SpineTimelineStorage)entries[e + 3])
+					{
+						case SpineTimelineStorage.Message when kind == SpineTimelineKind.Deform:
 							{
-								SpineTimelineKind.Rotate => 0,
-								SpineTimelineKind.Translate => 1,
-								SpineTimelineKind.Scale => 2,
-								SpineTimelineKind.Shear => 3,
-								SpineTimelineKind.Attachment => 4,
-								SpineTimelineKind.Color => 5,
-								SpineTimelineKind.Event => 7,
-								SpineTimelineKind.DrawOrder => 8,
-								SpineTimelineKind.IkConstraint => 9,
-								SpineTimelineKind.TransformConstraint => 10,
-								SpineTimelineKind.PathConstraintPosition => 11,
-								SpineTimelineKind.PathConstraintSpacing => 12,
-								SpineTimelineKind.PathConstraintMix => 13,
-								SpineTimelineKind.TwoColor => 14,
-								_ => throw new InvalidDataException("Unknown effect timeline identity.")
-							};
-							timelines.Add(new PropertyOnly((type << 24) + property));
+								if (mix.DefaultMix != 0 || mix.Entries.Any(entry => entry.Duration != 0))
+									throw new NotSupportedException("Effect deform with mixing requires actual attachment/property identity input: " + bundle);
+								if (message >= messageSlices.Count) throw new InvalidDataException("Effect animation message timelines are short.");
+								var slice = messageSlices[message++];
+								var deform = SpineTimeline.Parser.ParseFrom(span.Slice(slice.Offset, slice.Length));
+								if (deform.Kind != SpineTimelineKind.Deform || deform.Index != property || deform.Index < 0 || deform.DeformSlot < 0 || string.IsNullOrEmpty(deform.DeformAttachment) || deform.Times.Count != 0)
+									throw new InvalidDataException("Invalid authored effect Deform identity.");
+								// With no mixing or events, render-only effect timelines cannot affect duration or completion.
+								projectedDeform = true;
+								break;
+							}
+						case SpineTimelineStorage.Identity:
+							timelines.Add(SharedPropertyOnly(EffectPropertyId(kind, property)));
 							break;
-						}
-					default: throw new InvalidDataException("Unknown effect timeline storage.");
+						default: throw new InvalidDataException("Unknown effect timeline storage.");
+					}
 				}
+				if (message != messageSlices.Count) throw new InvalidDataException("Effect animation has trailing message timelines.");
+				duration = packed.Duration;
 			}
-			if (message != animation.MessageEntries.Count) throw new InvalidDataException("Effect animation has trailing message timelines.");
-			animations.Add(name, new Animation(name, timelines, (float)animation.Duration));
+			else
+			{
+				var animation = ParseAnimationSpan(span); var entries = animation.Entries;
+				if (animation.PoseFrames.Count != 0 || animation.PoseCurveTypes.Length != 0 || animation.PoseCurveParams.Count != 0) throw new InvalidDataException("Effect animation carries pose frames: " + bundle);
+				timelines = new ExposedList<Timeline>(entries.Count >> 2); int message = 0;
+				for (int e = 0; e < entries.Count; e += 4)
+				{
+					var kind = (SpineTimelineKind)entries[e]; int property = entries[e + 1];
+					if (entries[e + 2] != 0) throw new InvalidDataException("Effect timeline identities carry no frames.");
+					switch ((SpineTimelineStorage)entries[e + 3])
+					{
+						case SpineTimelineStorage.Message when kind == SpineTimelineKind.Deform:
+							{
+								if (mix.DefaultMix != 0 || mix.Entries.Any(entry => entry.Duration != 0))
+									throw new NotSupportedException("Effect deform with mixing requires actual attachment/property identity input: " + bundle);
+								if (message >= animation.MessageEntries.Count) throw new InvalidDataException("Effect animation message timelines are short.");
+								var deform = SpineTimeline.Parser.ParseFrom(animation.MessageEntries[message++]);
+								if (deform.Kind != SpineTimelineKind.Deform || deform.Index != property || deform.Index < 0 || deform.DeformSlot < 0 || string.IsNullOrEmpty(deform.DeformAttachment) || deform.Times.Count != 0)
+									throw new InvalidDataException("Invalid authored effect Deform identity.");
+								projectedDeform = true;
+								break;
+							}
+						case SpineTimelineStorage.Identity:
+							timelines.Add(SharedPropertyOnly(EffectPropertyId(kind, property)));
+							break;
+						default: throw new InvalidDataException("Unknown effect timeline storage.");
+					}
+				}
+				if (message != animation.MessageEntries.Count) throw new InvalidDataException("Effect animation has trailing message timelines.");
+				duration = animation.Duration;
+			}
+			animations.Add(name, new Animation(name, timelines, (float)duration));
 		}
 		if (animations.Count == 0) throw new InvalidDataException("Missing independent effect animation input: " + bundle);
 		BattleAnimKitController controller = CreateController((data, mix), skillId, skillId, 0, eAnimKitType.SKILL_EFFECT);
 		if (projectedDeform) zeroMixRenderEffects.Add(controller, new object());
 		return controller;
+	}
+	private static int EffectPropertyId(SpineTimelineKind kind, int property)
+	{
+		int type = kind switch
+		{
+			SpineTimelineKind.Rotate => 0,
+			SpineTimelineKind.Translate => 1,
+			SpineTimelineKind.Scale => 2,
+			SpineTimelineKind.Shear => 3,
+			SpineTimelineKind.Attachment => 4,
+			SpineTimelineKind.Color => 5,
+			SpineTimelineKind.Event => 7,
+			SpineTimelineKind.DrawOrder => 8,
+			SpineTimelineKind.IkConstraint => 9,
+			SpineTimelineKind.TransformConstraint => 10,
+			SpineTimelineKind.PathConstraintPosition => 11,
+			SpineTimelineKind.PathConstraintSpacing => 12,
+			SpineTimelineKind.PathConstraintMix => 13,
+			SpineTimelineKind.TwoColor => 14,
+			_ => throw new InvalidDataException("Unknown effect timeline identity.")
+		};
+		return (type << 24) + property;
 	}
 
 	public BattleAnimKitController CreateMode(int skinId, RuntimeMasterData master, eAnimKitType type)
@@ -235,8 +369,9 @@ internal sealed class AnimKitInputs
 			bool found = false;
 			foreach (var (name, blob) in Animations(bundle))
 			{
-				found = true; var animation = ParseAnimation(blob);
-				animations.Add(name, new Animation(name, ReadTimelines(animation, data, keep), (float)animation.Duration));
+				found = true;
+				var (timelines, duration) = ReadAnimationBlob(blob, data, keep);
+				animations.Add(name, new Animation(name, timelines, duration));
 			}
 			if (!found) throw new InvalidDataException("Missing mode animation timelines: " + bundle);
 			input = (data, mix); cache.Add(key, input);
@@ -259,14 +394,28 @@ internal sealed class AnimKitInputs
 			foreach (var (name, blob) in Animations(bundle))
 			{
 				found = true;
-				SpineAnimation animation; ExposedList<Timeline> timelines;
-				try { animation = ParseAnimation(blob); timelines = ReadTimelines(animation, data, keep); }
+				ExposedList<Timeline> timelines; float duration;
+				try { (timelines, duration) = ReadAnimationBlob(blob, data, keep); }
 				catch (AnimationInputReadException) { break; } // Native AddAnimationCysp owns this failure, retains earlier entries and aborts this bundle.
-				if (!animations.ContainsKey(name)) animations.Add(name, new Animation(name, timelines, (float)animation.Duration));
+				if (!animations.ContainsKey(name)) animations.Add(name, new Animation(name, timelines, duration));
 			}
 			if (!found) throw new InvalidDataException("Missing cysp animations: " + bundle);
 		}
 		cache.Add(key, (data, mix)); return (data, mix);
+	}
+	private (ExposedList<Timeline> Timelines, float Duration) ReadAnimationBlob(byte[] blob, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
+	{
+		using var buffer = new PooledBufferWriter();
+		UnpackToBuffer(blob, buffer);
+		var span = buffer.WrittenSpan;
+		if (TryReadPackedSpineAnimation(span, messageSlices, out var packed))
+		{
+			if (packed.FormatVersion != 2) throw new InvalidDataException("Unsupported spine animation format version: " + packed.FormatVersion);
+			if ((packed.Entries.Length & 3) != 0) throw new InvalidDataException("Spine animation entries must hold four values per timeline.");
+			return (ReadPackedTimelines(span, packed, messageSlices, data, keep), (float)packed.Duration);
+		}
+		var animation = ParseAnimationSpan(span);
+		return (ReadTimelines(animation, data, keep), (float)animation.Duration);
 	}
 	private static SkeletonData ReadSetup(SkeletonSetup raw)
 	{
@@ -330,15 +479,30 @@ internal sealed class AnimKitInputs
 					};
 					if (attachment is BoundingBoxAttachment or PathAttachment)
 					{
-						int[]? weights = item.Weighted ? item.Bones.ToArray() : null;
+						int[]? weights = null;
+						if (item.Weighted)
+						{
+							var srcBones = item.Bones;
+							weights = new int[srcBones.Count];
+							for (int i = 0; i < weights.Length; i++) weights[i] = srcBones[i];
+						}
 						RuntimeBinding.Set(attachment, "bones", weights);
 						RuntimeBinding.Set(attachment, "worldVerticesLength", item.VertexCount << 1);
-						RuntimeBinding.Set(attachment, "vertices", item.Vertices.Select((x, i) => x * (weights is not null && i % 3 == 2 ? 1f : 0.5f)).ToArray());
+						var srcVerts = item.Vertices;
+						var verts = new float[srcVerts.Count];
+						if (weights is not null)
+							for (int i = 0; i < verts.Length; i++) verts[i] = srcVerts[i] * (i % 3 == 2 ? 1f : 0.5f);
+						else
+							for (int i = 0; i < verts.Length; i++) verts[i] = srcVerts[i] * 0.5f;
+						RuntimeBinding.Set(attachment, "vertices", verts);
 					}
 					if (attachment is PathAttachment path)
 					{
 						RuntimeBinding.Set(path, "closed", item.Closed); RuntimeBinding.Set(path, "constantSpeed", item.ConstantSpeed);
-						RuntimeBinding.Set(path, "lengths", item.Lengths.Select(x => x * 0.5f).ToArray());
+						var srcLengths = item.Lengths;
+						var lengths = new float[srcLengths.Count];
+						for (int i = 0; i < lengths.Length; i++) lengths[i] = srcLengths[i] * 0.5f;
+						RuntimeBinding.Set(path, "lengths", lengths);
 					}
 					skin.AddAttachment(slot.SlotIndex, item.Key, attachment);
 				}
@@ -432,6 +596,78 @@ internal sealed class AnimKitInputs
 		};
 		return (type << 24) + index;
 	}
+	private static ExposedList<Timeline> ReadPackedTimelines(ReadOnlySpan<byte> rawData, PackedSpineAnimation animation, List<(int Offset, int Length)> messages, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
+	{
+		var entries = animation.Entries; var frames = animation.PoseFrames; var curveTypes = animation.PoseCurveTypes; var parameters = animation.PoseCurveParams;
+		int frame = 0, curve = 0, parameter = 0, message = 0;
+		var result = new ExposedList<Timeline>(entries.Length >> 2);
+		for (int e = 0; e < entries.Length; e += 4)
+		{
+			var kind = (SpineTimelineKind)entries[e]; int index = entries[e + 1], count = entries[e + 2];
+			if (count < 0) throw new InvalidDataException("Spine animation entry has a negative frame count.");
+			switch ((SpineTimelineStorage)entries[e + 3])
+			{
+				case SpineTimelineStorage.Pose:
+					{
+						int width = kind switch { SpineTimelineKind.Rotate => 1, SpineTimelineKind.Translate or SpineTimelineKind.Scale or SpineTimelineKind.Shear => 2, _ => throw new InvalidDataException("Spine animation pose entry has a non-pose kind.") };
+						int floats = count * (1 + width);
+						if (count == 0 || frame + floats > frames.Length || curve + count - 1 > curveTypes.Length) throw new InvalidDataException("Spine animation pose columns are short.");
+						int curves = 0;
+						for (int i = 0; i < count - 1; i++) { byte c = curveTypes[curve + i]; if (c == 2) curves++; else if (c > 2) throw new InvalidDataException("Unknown animation curve " + c); }
+						if (parameter + curves * 4 > parameters.Length) throw new InvalidDataException("Spine animation curve parameters are short.");
+						if (!keep.Bones[index])
+							result.Add(SharedPropertyOnly(RenderPropertyId(kind, index, count)));
+						else
+						{
+							float scale = kind == SpineTimelineKind.Translate ? 0.5f : 1f;
+							CurveTimeline timeline = kind switch
+							{
+								SpineTimelineKind.Rotate => new RotateTimeline(count, index),
+								SpineTimelineKind.Translate => new TranslateTimeline(count, index),
+								SpineTimelineKind.Scale => new ScaleTimeline(count, index),
+								_ => new ShearTimeline(count, index),
+							};
+							for (int i = 0, o = frame, p = parameter; i < count; i++, o += 1 + width)
+							{
+								if (timeline is RotateTimeline rotate) rotate.SetFrame(i, frames[o], frames[o + 1] * scale);
+								else ((TranslateTimeline)timeline).SetFrame(i, frames[o], frames[o + 1] * scale, frames[o + 2] * scale);
+								if (i < count - 1)
+								{
+									byte c = curveTypes[curve + i];
+									if (c == 1) timeline.SetStepped(i);
+									else if (c == 2) { timeline.SetCurve(i, parameters[p], parameters[p + 1], parameters[p + 2], parameters[p + 3]); p += 4; }
+								}
+							}
+							result.Add(timeline);
+						}
+						frame += floats; curve += count - 1; parameter += curves * 4;
+						break;
+					}
+				case SpineTimelineStorage.Identity:
+					result.Add(kind switch
+					{
+						SpineTimelineKind.Color when count > 0 => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.Color, index, count)),
+						SpineTimelineKind.TwoColor when count > 0 => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
+						SpineTimelineKind.DrawOrder => SharedRenderDrawOrder(count),
+						_ => throw new InvalidDataException("Spine animation identity entry has an unsupported kind."),
+					});
+					break;
+				case SpineTimelineStorage.Message:
+					{
+						if (message >= messages.Count) throw new InvalidDataException("Spine animation message timelines are short.");
+						var slice = messages[message++];
+						if (kind == SpineTimelineKind.Attachment && !keep.Slots[index]) { result.Add(SharedRenderAttachments(count, index)); break; }
+						var input = SpineTimeline.Parser.ParseFrom(rawData.Slice(slice.Offset, slice.Length));
+						if (input.Kind != kind || input.Index != index || input.Times.Count != count) throw new InvalidDataException("Spine animation message timeline disagrees with its entry.");
+						result.Add(BuildTimeline(input, data, keep));
+						break;
+					}
+				default: throw new InvalidDataException("Unknown spine timeline storage.");
+			}
+		}
+		if (frame != frames.Length || curve != curveTypes.Length || parameter != parameters.Length || message != messages.Count) throw new InvalidDataException("Spine animation columns have trailing data.");
+		return result;
+	}
 	private static ExposedList<Timeline> ReadTimelines(SpineAnimation animation, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
 	{
 		var entries = animation.Entries; var frames = animation.PoseFrames; var curveTypes = animation.PoseCurveTypes.Span; var parameters = animation.PoseCurveParams;
@@ -453,7 +689,7 @@ internal sealed class AnimKitInputs
 						if (parameter + curves * 4 > parameters.Count) throw new InvalidDataException("Spine animation curve parameters are short.");
 						// Timelines of bones no battle reader reaches keep only their identity, like the other render-only timelines.
 						if (!keep.Bones[index])
-							result.Add(new PropertyOnly(RenderPropertyId(kind, index, count)));
+							result.Add(SharedPropertyOnly(RenderPropertyId(kind, index, count)));
 						else
 						{
 							// Scale and Shear derive from TranslateTimeline and are written as two-value frames with scale 1.
@@ -484,9 +720,9 @@ internal sealed class AnimKitInputs
 				case SpineTimelineStorage.Identity:
 					result.Add(kind switch
 					{
-						SpineTimelineKind.Color when count > 0 => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Color, index, count)),
-						SpineTimelineKind.TwoColor when count > 0 => new PropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
-						SpineTimelineKind.DrawOrder => new RenderDrawOrder(count),
+						SpineTimelineKind.Color when count > 0 => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.Color, index, count)),
+						SpineTimelineKind.TwoColor when count > 0 => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
+						SpineTimelineKind.DrawOrder => SharedRenderDrawOrder(count),
 						_ => throw new InvalidDataException("Spine animation identity entry has an unsupported kind."),
 					});
 					break;
@@ -494,7 +730,7 @@ internal sealed class AnimKitInputs
 					{
 						if (message >= animation.MessageEntries.Count) throw new InvalidDataException("Spine animation message timelines are short.");
 						var bytes = animation.MessageEntries[message++];
-						if (kind == SpineTimelineKind.Attachment && !keep.Slots[index]) { result.Add(new RenderAttachments(count, index)); break; }
+						if (kind == SpineTimelineKind.Attachment && !keep.Slots[index]) { result.Add(SharedRenderAttachments(count, index)); break; }
 						var input = SpineTimeline.Parser.ParseFrom(bytes);
 						if (input.Kind != kind || input.Index != index || input.Times.Count != count) throw new InvalidDataException("Spine animation message timeline disagrees with its entry.");
 						result.Add(BuildTimeline(input, data, keep));
@@ -513,11 +749,11 @@ internal sealed class AnimKitInputs
 		bool render = kind is SpineTimelineKind.Rotate or SpineTimelineKind.Translate or SpineTimelineKind.Scale or SpineTimelineKind.Shear ? !keep.Bones[index] : kind == SpineTimelineKind.Attachment && !keep.Slots[index];
 		Timeline timeline = kind switch
 		{
-			SpineTimelineKind.Rotate when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Rotate, index, count)),
-			SpineTimelineKind.Translate when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Translate, index, count)),
-			SpineTimelineKind.Scale when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Scale, index, count)),
-			SpineTimelineKind.Shear when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Shear, index, count)),
-			SpineTimelineKind.Attachment when render => new RenderAttachments(count, index),
+			SpineTimelineKind.Rotate when render => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.Rotate, index, count)),
+			SpineTimelineKind.Translate when render => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.Translate, index, count)),
+			SpineTimelineKind.Scale when render => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.Scale, index, count)),
+			SpineTimelineKind.Shear when render => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.Shear, index, count)),
+			SpineTimelineKind.Attachment when render => SharedRenderAttachments(count, index),
 			SpineTimelineKind.Rotate => new RotateTimeline(count, index),
 			SpineTimelineKind.Translate => new TranslateTimeline(count, index),
 			SpineTimelineKind.Scale => new ScaleTimeline(count, index),
@@ -527,9 +763,9 @@ internal sealed class AnimKitInputs
 			SpineTimelineKind.PathConstraintPosition => new PathConstraintPositionTimeline(count, index),
 			SpineTimelineKind.PathConstraintSpacing => new PathConstraintSpacingTimeline(count, index),
 			SpineTimelineKind.PathConstraintMix => new PathConstraintMixTimeline(count, index),
-			SpineTimelineKind.Color => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Color, index, count)),
-			SpineTimelineKind.TwoColor => new PropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
-			SpineTimelineKind.DrawOrder => new RenderDrawOrder(count),
+			SpineTimelineKind.Color => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.Color, index, count)),
+			SpineTimelineKind.TwoColor => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
+			SpineTimelineKind.DrawOrder => SharedRenderDrawOrder(count),
 			SpineTimelineKind.Event => new UnsubscribedEvents(input.Times),
 			SpineTimelineKind.Deform => Deform(index, input.DeformSlot, input.DeformAttachment, count, data),
 			_ => throw new NotSupportedException("Unrepresented animation timeline " + kind)
@@ -614,7 +850,7 @@ internal sealed class AnimKitInputs
 		var attachment = data.Skins.Items[skin].GetAttachment(slot, name);
 		if (attachment is not VertexAttachment vertex) throw new AnimationInputReadException("Missing/wrong Deform attachment.");
 		var timeline = new DeformTimeline(count, slot, vertex);
-		return attachment is PathAttachment ? timeline : new PropertyOnly(timeline.PropertyId);
+		return attachment is PathAttachment ? timeline : SharedPropertyOnly(timeline.PropertyId);
 	}
 	private sealed class AnimationInputReadException(string message) : Exception(message);
 	// The original DAMAGE callback finds EventTimeline and reads its first authored time.

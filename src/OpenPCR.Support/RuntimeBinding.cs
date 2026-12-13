@@ -11,8 +11,8 @@ public static class RuntimeBinding
 	public const BindingFlags Members = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
 	// Cache successful lookups by type, member name and runtime argument types; failures throw without being cached.
-	private static readonly ConcurrentDictionary<(Type, string), MemberInfo> setters = new();
-	// Fields use direct loads; properties, constants and mismatched receiver kinds retain reflection behavior.
+	private static readonly ConcurrentDictionary<(Type, string, bool), Action<object?, object?>> setters = new();
+	// Fields use direct loads/stores; properties, constants and mismatched receiver kinds retain reflection behavior.
 	private static readonly ConcurrentDictionary<(Type, string, bool), Func<object?, object?>> getters = new();
 	private static readonly ConcurrentDictionary<CallKey, MethodInfo> methods = new();
 	private readonly record struct CallKey(Type Type, string Name, int Count, Type? A0, Type? A1, Type? A2, Type? A3);
@@ -20,8 +20,10 @@ public static class RuntimeBinding
 	public static void Set(object target, string name, object? value)
 	{
 		var type = target is Type declaration ? declaration : target.GetType();
-		if (!setters.TryGetValue((type, name), out var member))
+		bool isStatic = target is Type;
+		if (!setters.TryGetValue((type, name, isStatic), out var write))
 		{
+			MemberInfo? member = null;
 			for (Type? search = type; search is not null && member is null; search = search.BaseType)
 			{
 				var property = search.GetProperty(name, Members | BindingFlags.DeclaredOnly);
@@ -29,10 +31,26 @@ public static class RuntimeBinding
 				else member = search.GetField(name, Members | BindingFlags.DeclaredOnly);
 			}
 			if (member is null) throw new MissingMemberException(target.GetType().FullName, name);
-			setters[(type, name)] = member;
+			write = Writer(member, isStatic);
+			setters[(type, name, isStatic)] = write;
 		}
-		if (member is PropertyInfo p) p.SetValue(target is Type ? null : target, value);
-		else ((FieldInfo)member).SetValue(target is Type ? null : target, value);
+		write(isStatic ? null : target, value);
+	}
+	private static Action<object?, object?> Writer(MemberInfo member, bool isStatic)
+	{
+		if (member is PropertyInfo property) return (receiver, value) => property.SetValue(receiver, value);
+		var field = (FieldInfo)member;
+		if (field.IsInitOnly || field.IsLiteral || field.IsStatic != isStatic) return (receiver, value) => field.SetValue(receiver, value);
+		var receiver = System.Linq.Expressions.Expression.Parameter(typeof(object));
+		var value = System.Linq.Expressions.Expression.Parameter(typeof(object));
+		var target = System.Linq.Expressions.Expression.Field(field.IsStatic ? null : System.Linq.Expressions.Expression.Convert(receiver, field.DeclaringType!), field);
+		System.Linq.Expressions.Expression converted = field.FieldType.IsValueType
+			? System.Linq.Expressions.Expression.Condition(
+				System.Linq.Expressions.Expression.Equal(value, System.Linq.Expressions.Expression.Constant(null)),
+				System.Linq.Expressions.Expression.Default(field.FieldType),
+				System.Linq.Expressions.Expression.Convert(value, field.FieldType))
+			: System.Linq.Expressions.Expression.Convert(value, field.FieldType);
+		return System.Linq.Expressions.Expression.Lambda<Action<object?, object?>>(System.Linq.Expressions.Expression.Assign(target, converted), receiver, value).Compile();
 	}
 	public static object? Get(object target, string name)
 	{

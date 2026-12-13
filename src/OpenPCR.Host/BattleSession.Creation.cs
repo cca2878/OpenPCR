@@ -63,7 +63,7 @@ public sealed partial class BattleSession
 			var database = session.Own(new ResourceDatabases(options.Resources, definition.MasterVersion));
 			if (arena is not null) database.RequireArenaResources(arena, input.Products.Account);
 			var master = session.Own(new RuntimeMasterData(database));
-			master.LoadBattleTables();
+			master.LoadBattleTables(input);
 			if (input.Labyrinth is not null)
 			{
 				master.LoadLabyrinthRelicTables();
