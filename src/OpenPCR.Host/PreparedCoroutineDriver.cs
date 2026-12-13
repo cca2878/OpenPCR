@@ -3,6 +3,7 @@ using global::OpenPCR.Runtime.Impl;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
 
 namespace OpenPCR.Host;
@@ -10,6 +11,13 @@ namespace OpenPCR.Host;
 /// <summary>Ordered Update/end-of-frame driver for explicitly prepared resource coroutines.</summary>
 internal sealed class PreparedCoroutineDriver : IDisposable
 {
+	private static readonly Func<WaitForSeconds, float> waitSecondsGetter = CompileWaitSecondsGetter();
+	private static Func<WaitForSeconds, float> CompileWaitSecondsGetter()
+	{
+		var field = typeof(WaitForSeconds).GetField("m_Seconds", RuntimeBinding.Members) ?? throw new MissingFieldException(typeof(WaitForSeconds).FullName, "m_Seconds");
+		var target = Expression.Parameter(typeof(WaitForSeconds));
+		return Expression.Lambda<Func<WaitForSeconds, float>>(Expression.Field(target, field), target).Compile();
+	}
 	private sealed class Routine
 	{
 		internal readonly MonoBehaviour Owner;
@@ -32,6 +40,7 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 	}
 	private readonly List<Routine> routines = new();
 	private int frame;
+	private bool anyRemoved;
 	public PreparedCoroutineDriver() => PreparedCoroutineOperations.Initialize(Start, Stop, StopAll);
 	private object Start(object owner, IEnumerator iterator)
 	{
@@ -47,17 +56,17 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 	private void Stop(object owner, object token)
 	{
 		foreach (var routine in routines)
-			if (ReferenceEquals(owner, routine.Owner) && (ReferenceEquals(token, routine.Handle) || ReferenceEquals(token, routine.Iterator))) routine.Removed = true;
+			if (ReferenceEquals(owner, routine.Owner) && (ReferenceEquals(token, routine.Handle) || ReferenceEquals(token, routine.Iterator))) { routine.Removed = true; anyRemoved = true; }
 	}
 	private void StopAll(object owner)
 	{
-		foreach (var routine in routines) if (ReferenceEquals(owner, routine.Owner)) routine.Removed = true;
+		foreach (var routine in routines) if (ReferenceEquals(owner, routine.Owner)) { routine.Removed = true; anyRemoved = true; }
 	}
 	private void Advance(Routine routine)
 	{
 		while (!routine.Current.MoveNext())
 		{
-			if (routine.Parents.Count == 0) { routine.Removed = true; return; }
+			if (routine.Parents.Count == 0) { routine.Removed = true; anyRemoved = true; return; }
 			routine.Current = routine.Parents.Pop();
 		}
 		routine.Yield = routine.Current.Current;
@@ -68,9 +77,21 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 			Advance(routine);
 			return;
 		}
-		if (routine.Yield is WaitForSeconds seconds) routine.Remaining = (float)RuntimeBinding.Get(seconds, "m_Seconds")!;
+		if (routine.Yield is WaitForSeconds seconds) routine.Remaining = waitSecondsGetter(seconds);
 		else if (routine.Yield is not null && routine.Yield is not CustomYieldInstruction && routine.Yield is not WaitForEndOfFrame)
 			throw new NotSupportedException("Coroutine yield requires its Native scheduling producer: " + routine.Yield.GetType().FullName);
+	}
+	private void CompactRemoved()
+	{
+		if (!anyRemoved) return;
+		anyRemoved = false;
+		int write = 0;
+		for (int read = 0, count = routines.Count; read < count; read++)
+		{
+			var routine = routines[read];
+			if (!routine.Removed) routines[write++] = routine;
+		}
+		if (write < routines.Count) routines.RemoveRange(write, routines.Count - write);
 	}
 	public void BeginFrame(int nextFrame)
 	{
@@ -79,13 +100,13 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 	}
 	public void Update()
 	{
-		// Routines started during this pass are appended past the initial count and removals wait for RemoveAll, so
+		// Routines started during this pass are appended past the initial count and removals wait for CompactRemoved, so
 		// iterating that prefix preserves order and keeps them from receiving a second MoveNext.
 		for (int index = 0, count = routines.Count; index < count; index++)
 		{
 			var routine = routines[index];
 			if (routine.Removed) continue;
-			if (!routine.Owner || !routine.OwnerObject.activeInHierarchy) { routine.Removed = true; continue; }
+			if (!routine.Owner || !routine.OwnerObject.activeInHierarchy) { routine.Removed = true; anyRemoved = true; continue; }
 			if (routine.StartedFrame == frame || routine.Yield is WaitForEndOfFrame) continue;
 			if (routine.Yield is WaitForSeconds)
 			{
@@ -95,7 +116,7 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 			if (routine.Yield is CustomYieldInstruction condition && condition.keepWaiting) continue;
 			Advance(routine);
 		}
-		routines.RemoveAll(routine => routine.Removed);
+		CompactRemoved();
 	}
 	public void EndFrame()
 	{
@@ -104,7 +125,7 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 			var routine = routines[index];
 			if (!routine.Removed && routine.Yield is WaitForEndOfFrame && routine.Owner && routine.OwnerObject.activeInHierarchy) Advance(routine);
 		}
-		routines.RemoveAll(routine => routine.Removed);
+		CompactRemoved();
 	}
-	public void Dispose() { routines.Clear(); PreparedCoroutineOperations.EndSession(); }
+	public void Dispose() { routines.Clear(); anyRemoved = false; PreparedCoroutineOperations.EndSession(); }
 }

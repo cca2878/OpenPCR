@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Linq.Expressions;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Google.Protobuf;
 using Microsoft.Data.Sqlite;
@@ -20,6 +22,21 @@ internal sealed class AnimKitInputs
 	private readonly SqliteConnection database;
 	private static readonly ConditionalWeakTable<BattleAnimKitController, object> zeroMixRenderEffects = new();
 	private static readonly ConditionalWeakTable<BattleAnimKitController, HashSet<(int Type, int Index)>> unitAnimations = new();
+	private static readonly Func<global::OpenPCR.AnimKit.AnimationState, object?> stateEvent = CompileFieldGetter<global::OpenPCR.AnimKit.AnimationState, object?>("Event");
+	private static readonly Func<global::OpenPCR.AnimKit.AnimationState, ExposedList<TrackEntry>> stateTracks = CompileFieldGetter<global::OpenPCR.AnimKit.AnimationState, ExposedList<TrackEntry>>("tracks");
+	private static readonly Func<TrackEntry, TrackEntry?> trackMixingFrom = CompileFieldGetter<TrackEntry, TrackEntry?>("mixingFrom");
+	private static readonly Func<TrackEntry, float> trackMixDuration = CompileFieldGetter<TrackEntry, float>("mixDuration");
+	private static readonly Func<TrackEntry, object?> trackEvent = CompileFieldGetter<TrackEntry, object?>("Event");
+	private static readonly Func<Elements.Battle.BattleManager, List<BattleAnimKitController>> managerSpines = CompileFieldGetter<Elements.Battle.BattleManager, List<BattleAnimKitController>>("unitSpineControllerList");
+	internal static List<BattleAnimKitController> Spines(Elements.Battle.BattleManager manager) => managerSpines(manager);
+	private static Func<TTarget, TValue> CompileFieldGetter<TTarget, TValue>(string name)
+	{
+		var field = typeof(TTarget).GetField(name, RuntimeBinding.Members) ?? throw new MissingFieldException(typeof(TTarget).FullName, name);
+		var target = Expression.Parameter(typeof(TTarget));
+		Expression access = Expression.Field(target, field);
+		if (access.Type != typeof(TValue)) access = Expression.Convert(access, typeof(TValue));
+		return Expression.Lambda<Func<TTarget, TValue>>(access, target).Compile();
+	}
 	private readonly Dictionary<string, (SkeletonData Data, SpineMix Mix)> cache = new();
 	private readonly IReadOnlySet<string> logicBones;
 	/// <param name="prefabs">The battle whose logic bone names the skeletons keep bone timelines for.</param>
@@ -150,7 +167,7 @@ internal sealed class AnimKitInputs
 		{
 			var animation = ParseAnimation(blob); var entries = animation.Entries;
 			if (animation.PoseFrames.Count != 0 || animation.PoseCurveTypes.Length != 0 || animation.PoseCurveParams.Count != 0) throw new InvalidDataException("Effect animation carries pose frames: " + bundle);
-			var timelines = new ExposedList<Timeline>(); int message = 0;
+			var timelines = new ExposedList<Timeline>(entries.Count >> 2); int message = 0;
 			for (int e = 0; e < entries.Count; e += 4)
 			{
 				var kind = (SpineTimelineKind)entries[e]; int property = entries[e + 1];
@@ -400,11 +417,26 @@ internal sealed class AnimKitInputs
 	/// Timelines of one <c>SpineAnimation</c>. POSE entries read their frames from the columns, and only for bones a
 	/// battle reader reaches; the rest keep their kind, index and frame count. MESSAGE entries are parsed only when built.
 	/// </summary>
+	private static int RenderPropertyId(SpineTimelineKind kind, int index, int count)
+	{
+		if (count <= 0) throw new ArgumentException("frameCount must be > 0: " + count, "frameCount");
+		int type = kind switch
+		{
+			SpineTimelineKind.Rotate => 0,
+			SpineTimelineKind.Translate => 1,
+			SpineTimelineKind.Scale => 2,
+			SpineTimelineKind.Shear => 3,
+			SpineTimelineKind.Color => 5,
+			SpineTimelineKind.TwoColor => 14,
+			_ => throw new InvalidDataException("Unknown render timeline kind: " + kind)
+		};
+		return (type << 24) + index;
+	}
 	private static ExposedList<Timeline> ReadTimelines(SpineAnimation animation, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
 	{
 		var entries = animation.Entries; var frames = animation.PoseFrames; var curveTypes = animation.PoseCurveTypes.Span; var parameters = animation.PoseCurveParams;
 		int frame = 0, curve = 0, parameter = 0, message = 0;
-		var result = new ExposedList<Timeline>();
+		var result = new ExposedList<Timeline>(entries.Count >> 2);
 		for (int e = 0; e < entries.Count; e += 4)
 		{
 			var kind = (SpineTimelineKind)entries[e]; int index = entries[e + 1], count = entries[e + 2];
@@ -421,13 +453,7 @@ internal sealed class AnimKitInputs
 						if (parameter + curves * 4 > parameters.Count) throw new InvalidDataException("Spine animation curve parameters are short.");
 						// Timelines of bones no battle reader reaches keep only their identity, like the other render-only timelines.
 						if (!keep.Bones[index])
-							result.Add(kind switch
-							{
-								SpineTimelineKind.Rotate => new PropertyOnly(new RotateTimeline(count, index).PropertyId),
-								SpineTimelineKind.Translate => new PropertyOnly(new TranslateTimeline(count, index).PropertyId),
-								SpineTimelineKind.Scale => new PropertyOnly(new ScaleTimeline(count, index).PropertyId),
-								_ => new PropertyOnly(new ShearTimeline(count, index).PropertyId),
-							});
+							result.Add(new PropertyOnly(RenderPropertyId(kind, index, count)));
 						else
 						{
 							// Scale and Shear derive from TranslateTimeline and are written as two-value frames with scale 1.
@@ -458,8 +484,8 @@ internal sealed class AnimKitInputs
 				case SpineTimelineStorage.Identity:
 					result.Add(kind switch
 					{
-						SpineTimelineKind.Color when count > 0 => new PropertyOnly(new ColorTimeline(count, index).PropertyId),
-						SpineTimelineKind.TwoColor when count > 0 => new PropertyOnly(new TwoColorTimeline(count, index).PropertyId),
+						SpineTimelineKind.Color when count > 0 => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Color, index, count)),
+						SpineTimelineKind.TwoColor when count > 0 => new PropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
 						SpineTimelineKind.DrawOrder => new RenderDrawOrder(count),
 						_ => throw new InvalidDataException("Spine animation identity entry has an unsupported kind."),
 					});
@@ -487,10 +513,10 @@ internal sealed class AnimKitInputs
 		bool render = kind is SpineTimelineKind.Rotate or SpineTimelineKind.Translate or SpineTimelineKind.Scale or SpineTimelineKind.Shear ? !keep.Bones[index] : kind == SpineTimelineKind.Attachment && !keep.Slots[index];
 		Timeline timeline = kind switch
 		{
-			SpineTimelineKind.Rotate when render => new PropertyOnly(new RotateTimeline(count, index).PropertyId),
-			SpineTimelineKind.Translate when render => new PropertyOnly(new TranslateTimeline(count, index).PropertyId),
-			SpineTimelineKind.Scale when render => new PropertyOnly(new ScaleTimeline(count, index).PropertyId),
-			SpineTimelineKind.Shear when render => new PropertyOnly(new ShearTimeline(count, index).PropertyId),
+			SpineTimelineKind.Rotate when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Rotate, index, count)),
+			SpineTimelineKind.Translate when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Translate, index, count)),
+			SpineTimelineKind.Scale when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Scale, index, count)),
+			SpineTimelineKind.Shear when render => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Shear, index, count)),
 			SpineTimelineKind.Attachment when render => new RenderAttachments(count, index),
 			SpineTimelineKind.Rotate => new RotateTimeline(count, index),
 			SpineTimelineKind.Translate => new TranslateTimeline(count, index),
@@ -501,8 +527,8 @@ internal sealed class AnimKitInputs
 			SpineTimelineKind.PathConstraintPosition => new PathConstraintPositionTimeline(count, index),
 			SpineTimelineKind.PathConstraintSpacing => new PathConstraintSpacingTimeline(count, index),
 			SpineTimelineKind.PathConstraintMix => new PathConstraintMixTimeline(count, index),
-			SpineTimelineKind.Color => new PropertyOnly(new ColorTimeline(count, index).PropertyId),
-			SpineTimelineKind.TwoColor => new PropertyOnly(new TwoColorTimeline(count, index).PropertyId),
+			SpineTimelineKind.Color => new PropertyOnly(RenderPropertyId(SpineTimelineKind.Color, index, count)),
+			SpineTimelineKind.TwoColor => new PropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
 			SpineTimelineKind.DrawOrder => new RenderDrawOrder(count),
 			SpineTimelineKind.Event => new UnsubscribedEvents(input.Times),
 			SpineTimelineKind.Deform => Deform(index, input.DeformSlot, input.DeformAttachment, count, data),
@@ -570,14 +596,17 @@ internal sealed class AnimKitInputs
 	}
 	public static void RequireUnsubscribedEvents(BattleAnimKitController controller)
 	{
-		if (RuntimeBinding.Get(controller.state, "Event") is not null) throw new NotSupportedException("animation event subscriptions require full event data; this resource projection provides ordered event identity only.");
-		var tracks = (ExposedList<TrackEntry>)RuntimeBinding.Get(controller.state, "tracks")!;
-		foreach (var entry in tracks)
-			for (var current = entry; current is not null; current = (TrackEntry?)RuntimeBinding.Get(current, "mixingFrom"))
+		var state = controller.state;
+		if (stateEvent(state) is not null) throw new NotSupportedException("animation event subscriptions require full event data; this resource projection provides ordered event identity only.");
+		bool zeroMix = zeroMixRenderEffects.TryGetValue(controller, out _);
+		var tracks = stateTracks(state);
+		var items = tracks.Items;
+		for (int i = 0, count = tracks.Count; i < count; i++)
+			for (var current = items[i]; current is not null; current = trackMixingFrom(current))
 			{
-				if (zeroMixRenderEffects.TryGetValue(controller, out _) && (float)RuntimeBinding.Get(current, "mixDuration")! != 0)
+				if (zeroMix && trackMixDuration(current) != 0)
 					throw new NotSupportedException("Projected effect deform cannot acquire a nonzero runtime mix.");
-				if (RuntimeBinding.Get(current, "Event") is not null) throw new NotSupportedException("Track event consumer is outside the unsubscribed animation projection.");
+				if (trackEvent(current) is not null) throw new NotSupportedException("Track event consumer is outside the unsubscribed animation projection.");
 			}
 	}
 	private static Timeline Deform(int skin, int slot, string name, int count, SkeletonData data)
@@ -602,12 +631,14 @@ internal sealed class AnimKitInputs
 	private sealed class RenderAttachment(string name) : Attachment(name);
 	// AnimationState.ApplyMixingFrom skips attachment and draw order timelines by type before adding to totalAlpha, so
 	// render-only ones keep their type and property identity and only their Apply is empty.
-	private sealed class RenderAttachments(int frameCount, int slotIndex) : AttachmentTimeline(frameCount, slotIndex), Timeline
+	private sealed class RenderAttachments : AttachmentTimeline, Timeline
 	{
+		public RenderAttachments(int frameCount, int slotIndex) : base(frameCount < 0 ? frameCount : 0, slotIndex) { }
 		public new void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<global::OpenPCR.AnimKit.Event> firedEvents, float alpha, MixPose pose, MixDirection direction) { }
 	}
-	private sealed class RenderDrawOrder(int frameCount) : DrawOrderTimeline(frameCount), Timeline
+	private sealed class RenderDrawOrder : DrawOrderTimeline, Timeline
 	{
+		public RenderDrawOrder(int frameCount) : base(frameCount < 0 ? frameCount : 0) { }
 		public new void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<global::OpenPCR.AnimKit.Event> firedEvents, float alpha, MixPose pose, MixDirection direction) { }
 	}
 	private sealed class PropertyOnly(int propertyId) : Timeline

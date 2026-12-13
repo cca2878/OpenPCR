@@ -77,7 +77,7 @@ public sealed partial class BattleSession
 /// <summary>Explicit static storage boundary. Closed singleton bases are included, not just open definitions.</summary>
 internal static class CheckpointStatics
 {
-	private const string ExpectedLayout = "07126A573DCEE8B69C24D5A15EB0B5845348B352EE83A3CE80B13568ED1A6877";
+	private const string ExpectedLayout = "B5162EB77057A1E7EF4A381C33FBD2DE878079A0BE582A017344D69AA93BE056";
 	internal static string LayoutFingerprint => Fingerprint(Candidates());
 	private static string Fingerprint(IEnumerable<FieldInfo> fields) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", fields.Select(f => $"{f.DeclaringType!.FullName}|{f.Name}|{f.FieldType}|{Policy(f)}")))));
 	internal static void ValidateInventory(IEnumerable<FieldInfo> fields)
@@ -122,6 +122,8 @@ internal static class CheckpointStatics
 		if (field.DeclaringType == typeof(PreparedStatements)) return "shared-input-or-reflection-cache"; // Read-only statements of the connections, rebound before each use.
 		if ((field.DeclaringType == typeof(CommonEffectInputs) && field.Name == "resolved") || (field.DeclaringType == typeof(SkillEffectResources) && field.Name == "common")) return "shared-input-or-reflection-cache"; // Immutable per prefab database file.
 		if (field.DeclaringType == typeof(ResourceDatabases) && field.Name is "checkedMasters" or "knownExEquipment") return "shared-input-or-reflection-cache"; // Immutable per masterdata file.
+		if (field.DeclaringType == typeof(AnimKitInputs) && field.Name is "stateEvent" or "stateTracks" or "trackMixingFrom" or "trackMixDuration" or "trackEvent" or "managerSpines") return "shared-input-or-reflection-cache"; // Compiled field accessors.
+		if (field.DeclaringType == typeof(PreparedCoroutineDriver) && field.Name == "waitSecondsGetter") return "shared-input-or-reflection-cache"; // Compiled field accessor.
 		return "snapshot";
 	}
 	private static bool Shared(FieldInfo field)

@@ -86,13 +86,15 @@ public sealed partial class GrowthCalculator
 	{
 		if (level == -1) level = MaxLevel(node);
 		if (level is < 1 or > 5) return;
-		var row = master.Find(prefix + "_skill_enhance_level", ("enhance_level_id", node.Int("enhance_level_id_" + level)));
+		var row = master.Find(prefix + "_skill_enhance_level", "enhance_level_id", node.Int("enhance_level_id_" + level));
 		if (row is null) return;
 		for (int index = 1; index <= 5; index++)
 		{
 			int enhance = row.Int("enhance_id_" + index);
-			var data = master.Find(prefix + "_skill_enhance_data", ("enhance_id", enhance));
-			if (data is not null && Enumerable.Range(1, 5).Any(i => data.Int("talent_id_" + i) == talent)) Add(result, (eParamType)data.Int("parameter_type"), data.Int("enhance_value"));
+			var data = master.Find(prefix + "_skill_enhance_data", "enhance_id", enhance);
+			if (data is not null)
+				for (int i = 1; i <= 5; i++)
+					if (data.Int("talent_id_" + i) == talent) { Add(result, (eParamType)data.Int("parameter_type"), data.Int("enhance_value")); break; }
 		}
 	}
 	private static void Add<T>(Dictionary<T, int> dictionary, T key, int value) where T : notnull => dictionary[key] = unchecked(dictionary.GetValueOrDefault(key) + value);

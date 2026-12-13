@@ -601,15 +601,16 @@ public sealed partial class BattleSession : IDisposable
 			if (wrapper is not Collider2D && wrapper is not Rigidbody2D) throw new NotSupportedException("Unwired destruction " + wrapper.GetType()); destroy.Add(wrapper);
 		}
 	   );
+		var animKit = new AnimKitInputs(db, prefabs);
 		PreparedAnimKitLoads.Bind((type, skin, controllerSkin, enemyColor, parentTransform, prefabSkin) =>
 		{
 			BattleAnimKitController controller;
 			if ((type == (int)eAnimKitType.SD_MODE_CHANGE || type == (int)eAnimKitType.SD_SHADOW_MODE_CHANGE) && skin == controllerSkin && enemyColor == 0 && prefabSkin == 0)
-				controller = new AnimKitInputs(db, prefabs).CreateMode(skin, md, (eAnimKitType)type);
+				controller = animKit.CreateMode(skin, md, (eAnimKitType)type);
 			else if (type == (int)eAnimKitType.SKILL_EFFECT && skin == controllerSkin && prefabSkin == 0)
-				controller = new AnimKitInputs(db, prefabs).CreateEffect(skin, enemyColor);
+				controller = animKit.CreateEffect(skin, enemyColor);
 			else if ((type == (int)eAnimKitType.SD_NORMAL_BOUND || type == (int)eAnimKitType.SD_SHADOW_BOUND) && controllerSkin == (prefabSkin != 0 ? prefabSkin : skin) && enemyColor == 0)
-				controller = new AnimKitInputs(db, prefabs).CreateUnitSkin(skin, md, (eAnimKitType)type, prefabSkin);
+				controller = animKit.CreateUnitSkin(skin, md, (eAnimKitType)type, prefabSkin);
 			else throw new NotSupportedException("animation resource identity");
 			int begin = sceneNodes.Count; var pair = Node(new object[] { controller }, (Transform)parentTransform, new(0, 0, 0), new(1, 1, 1)); SceneScripting.RegisterNodes(sceneNodes.GetRange(begin, sceneNodes.Count - begin)); PreparedTransformInputs.Register(poses[^1]); bm.AddUnitSpineControllerList(controller); controller.IsStopState = false; return controller;
 		}
@@ -642,7 +643,8 @@ public sealed partial class BattleSession : IDisposable
 			players.Select(unit => UnitUtility.GetConversionUnit(unit.Unique.Id, unit.DeckRarity)).ToArray(), execution);
 		ubBridge = new UbBattleManager(this, bm, state.PlayerInputs.Read().PlayerUnitIds);
 		RuntimeBinding.Set(RuntimeBinding.Get(bm, "battleUnionBurstController"), "battleManager", ubBridge);
-		Action updateManager = () => RuntimeBinding.Call(bm, "Update");
+		var updateMethod = typeof(BattleManager).GetMethod("Update", RuntimeBinding.Members) ?? throw new MissingMethodException(typeof(BattleManager).FullName, "Update");
+		var updateManager = (Action)Delegate.CreateDelegate(typeof(Action), bm, updateMethod);
 		Action<Exception> reportScriptException = error => state.ScriptExceptions.Add(new(state.EngineFrame,
 			(int)bm.FrameCount, bm.TimeLimit, "Elements.Battle.BattleManager.Update", error.GetType().FullName,
 			error.Message, BattleScriptCallbacks.ReadStackTrace(error)));
@@ -659,7 +661,8 @@ public sealed partial class BattleSession : IDisposable
 				state.CreatedUnits ??= bm.UnitList.Concat(bm.EnemyList).ToList();
 				state.PlayerInputs.Apply(bm, ui);
 				if (state.UbExploration) ubBridge.NormalizeControls();
-				foreach (BattleAnimKitController spine in (List<BattleAnimKitController>)RuntimeBinding.Get(bm, "unitSpineControllerList")) AnimKitInputs.RequireUnsubscribedEvents(spine);
+				var spines = AnimKitInputs.Spines(bm);
+				for (int i = 0, count = spines.Count; i < count; i++) AnimKitInputs.RequireUnsubscribedEvents(spines[i]);
 				BattleScriptCallbacks.Update(updateManager, reportScriptException);
 			}
 			coroutineDriver.Update();

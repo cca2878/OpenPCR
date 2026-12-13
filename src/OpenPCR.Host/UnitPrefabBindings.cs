@@ -27,13 +27,27 @@ internal sealed class UnitPrefabBindings
 	public void Bind(UnitPrefab tree, UnitCtrl unit, UnitActionController controller)
 	{
 		var geometry = tree.Geometry ?? throw new InvalidDataException("Missing unit geometry.");
-		Copy(geometry, unit, "UnitAppearDelay", "BossAppearDelay", "BossDeltaX", "BossDeltaY", "BossBodyWidthOffset", "Scale", "BattleCameraSize", "AllUnitCenter", "UseTargetCursorOver", "OverCursorSize", "DisableFlash", "IsForceLeftDir", "BossSortIsBack", "IsGameStartDepthBack", "OneRemainingDisableEffect");
+		unit.UnitAppearDelay = geometry.UnitAppearDelay;
+		unit.BossAppearDelay = geometry.BossAppearDelay;
+		unit.BossDeltaX = geometry.BossDeltaX;
+		unit.BossDeltaY = geometry.BossDeltaY;
+		unit.BossBodyWidthOffset = geometry.BossBodyWidthOffset;
+		unit.Scale = geometry.Scale;
+		unit.BattleCameraSize = geometry.BattleCameraSize;
+		unit.AllUnitCenter = geometry.AllUnitCenter;
+		unit.UseTargetCursorOver = geometry.UseTargetCursorOver;
+		unit.OverCursorSize = geometry.OverCursorSize;
+		unit.DisableFlash = geometry.DisableFlash;
+		unit.IsForceLeftDir = geometry.IsForceLeftDir;
+		unit.BossSortIsBack = geometry.BossSortIsBack;
+		unit.IsGameStartDepthBack = geometry.IsGameStartDepthBack;
+		unit.OneRemainingDisableEffect = geometry.OneRemainingDisableEffect;
 		foreach (string name in new[] { "gameStartEffects", "dieEffects", "damageEffects", "SummonEffects", "idleEffects", "auraEffects" }) RuntimeBinding.Set(unit, name, new List<PrefabWithTime>());
 		foreach (string name in new[] { "gameStartShakes", "dieShakes", "damageShakes" }) RuntimeBinding.Set(unit, name, new List<ShakeEffect>());
 		foreach (var group in tree.PresetEffects)
 		{
 			string name = group.Slot switch { PresetEffectSlot.GameStart => "gameStartEffects", PresetEffectSlot.Die => "dieEffects", PresetEffectSlot.Damage => "damageEffects", PresetEffectSlot.Summon => "SummonEffects", PresetEffectSlot.Idle => "idleEffects", PresetEffectSlot.Aura => "auraEffects", _ => throw new InvalidDataException("Unknown preset effect slot.") };
-			var values = new List<PrefabWithTime>();
+			var values = new List<PrefabWithTime>(group.Effects.Count);
 			foreach (var effect in group.Effects)
 				values.Add(new PrefabWithTime { Prefab = Reference(tree.PrefabId, effect.Prefab), PrefabLeft = Reference(tree.PrefabId, effect.PrefabLeft), Time = effect.Time, SummonSkillIndex = effect.SummonSkillIndex, TargetBoneName = inputs.RequireLogicBone(effect.TargetBoneName), EffectDifficlty = (PrefabWithTime.eEffectDifficulty)effect.EffectDifficulty, IsTrackRotation = effect.IsTrackRotation });
 			RuntimeBinding.Set(unit, name, values);
@@ -41,25 +55,41 @@ internal sealed class UnitPrefabBindings
 		foreach (var group in tree.UnitShakes)
 		{
 			string name = group.Slot switch { UnitShakeSlot.GameStartShakes => "gameStartShakes", UnitShakeSlot.DieShakes => "dieShakes", UnitShakeSlot.DamageShakes => "damageShakes", _ => throw new InvalidDataException("Unknown unit shake slot.") };
-			RuntimeBinding.Set(unit, name, group.Shakes.Select(Shake).ToList());
+			var shakes = new List<ShakeEffect>(group.Shakes.Count);
+			foreach (var shake in group.Shakes) shakes.Add(Shake(shake));
+			RuntimeBinding.Set(unit, name, shakes);
 		}
 		// Prepared serialized values only. UnitCtrl.Initialize creates the actual
 		// PartsData runtime copies through its existing constructor and master rows.
-		unit.BossPartsList = tree.BossParts.Select(source =>
+		var bossParts = new List<PartsData>(tree.BossParts.Count);
+		foreach (var source in tree.BossParts)
 		{
 			if (source.PartIndex <= 0) throw new InvalidDataException("Serialized boss part requires its original positive index.");
 			var part = (PartsData)RuntimeHelpers.GetUninitializedObject(typeof(PartsData));
-			Copy(source, part, "PositionX", "PositionY", "BodyWidthValue", "EnemyId", "DisableStartBreakEffect", "BreakEffectTime", "BreakEffectOffsetY", "BreakEffectSize", "ChangeAttachmentStartTime", "ChangeAttachmentEndTime");
+			part.PositionX = source.PositionX;
+			part.PositionY = source.PositionY;
+			part.BodyWidthValue = source.BodyWidthValue;
+			part.EnemyId = source.EnemyId;
+			part.DisableStartBreakEffect = source.DisableStartBreakEffect;
+			part.BreakEffectTime = source.BreakEffectTime;
+			part.BreakEffectOffsetY = source.BreakEffectOffsetY;
+			part.BreakEffectSize = source.BreakEffectSize;
+			part.ChangeAttachmentStartTime = source.ChangeAttachmentStartTime;
+			part.ChangeAttachmentEndTime = source.ChangeAttachmentEndTime;
 			part.Index = source.PartIndex;
-			part.AttachmentNamePairList = source.Attachments.Select(pair => new BasePartsData.AttachmentNamePair
-			{
-				TargetSlotName = pair.TargetSlotName,
-				TargetAttachmentName = pair.TargetAttachmentName,
-				AppliedSlotName = pair.AppliedSlotName,
-				AppliedAttachmentName = pair.AppliedAttachmentName
-			}).ToList();
-			return part;
-		}).ToList();
+			var attachments = new List<BasePartsData.AttachmentNamePair>(source.Attachments.Count);
+			foreach (var pair in source.Attachments)
+				attachments.Add(new BasePartsData.AttachmentNamePair
+				{
+					TargetSlotName = pair.TargetSlotName,
+					TargetAttachmentName = pair.TargetAttachmentName,
+					AppliedSlotName = pair.AppliedSlotName,
+					AppliedAttachmentName = pair.AppliedAttachmentName
+				});
+			part.AttachmentNamePairList = attachments;
+			bossParts.Add(part);
+		}
+		unit.BossPartsList = bossParts;
 		foreach (string name in new[] { "UnionBurstList", "MainSkillList", "SpecialSkillList", "SpecialSkillEvolutionList", "UnionBurstEvolutionList", "MainSkillEvolutionList", "SubUnionBurstList" }) RuntimeBinding.Set(controller, name, new List<Skill>());
 		foreach (var source in tree.Slots.Where(slot => slot.SlotName != SlotName.AttackDetail).OrderBy(slot => slot.Ordinal))
 		{
@@ -82,34 +112,102 @@ internal sealed class UnitPrefabBindings
 		if (!source.BlurEffectsExtracted || !source.ChangeSortDatasExtracted || source.SlowEffect is null || source.ZoomEffect is null || !source.ScaleChangersExtracted) throw new InvalidDataException("Skill extraction markers are required.");
 		if (!source.SlowEffect.HasTo) throw new InvalidDataException("Missing authored SlowEffect.To; re-extract unit_prefab.");
 		var skill = new Skill();
-		Copy(source, skill, "IsPrincessForm", "ParameterTarget", "SkillMotionType", "BlackOutTime", "CutInSkipTime", "ForcePlayNoTarget", "ForceComboDamage", "TrackDamageNum", "PauseStopState");
-		skill.ShakeEffects = source.ShakeEffects.Select(Shake).ToList();
+		skill.IsPrincessForm = source.IsPrincessForm;
+		skill.ParameterTarget = source.ParameterTarget;
+		skill.SkillMotionType = (SkillMotionType)source.SkillMotionType;
+		skill.BlackOutTime = source.BlackOutTime;
+		skill.CutInSkipTime = source.CutinSkipTime;
+		skill.ForcePlayNoTarget = source.ForcePlayNoTarget;
+		skill.ForceComboDamage = source.ForceComboDamage;
+		skill.TrackDamageNum = source.TrackDamageNum;
+		skill.PauseStopState = source.PauseStopState;
+		if (source.ShakeEffects.Count != 0)
+		{
+			var shakes = new List<ShakeEffect>(source.ShakeEffects.Count);
+			foreach (var item in source.ShakeEffects) shakes.Add(Shake(item));
+			skill.ShakeEffects = shakes;
+		}
+		skill.ActionParametersOnPrefab.Capacity = source.Parameters.Count;
 		foreach (var sourceParameter in source.Parameters)
 		{
-			var parameter = new ActionParameterOnPrefab(); Copy(sourceParameter, parameter, "Visible", "ActionType", "EffectType");
+			var parameter = new ActionParameterOnPrefab();
+			parameter.Visible = sourceParameter.Visible;
+			parameter.ActionType = (eActionType)sourceParameter.ActionType;
+			parameter.EffectType = (eEffectType)sourceParameter.EffectType;
 			parameter.IsExcludedFromBlackOutTarget = sourceParameter.IsExcludedFromBlackoutTarget;
-			parameter.KnockAnimationCurve = PrefabInputs.LoadCurve(sourceParameter.KnockCurve ?? new Curve());
-			parameter.KnockDownAnimationCurve = PrefabInputs.LoadCurve(sourceParameter.KnockDownCurve ?? new Curve());
-			parameter.Details = sourceParameter.Details.Select(detail => ReadDetail(id, detail)).ToList(); skill.ActionParametersOnPrefab.Add(parameter);
+			if (sourceParameter.KnockCurve is { Keys.Count: > 0 } knockCurve)
+				parameter.KnockAnimationCurve = PrefabInputs.LoadCurve(knockCurve);
+			if (sourceParameter.KnockDownCurve is { Keys.Count: > 0 } knockDownCurve)
+				parameter.KnockDownAnimationCurve = PrefabInputs.LoadCurve(knockDownCurve);
+			var details = new List<ActionParameterOnPrefabDetail>(sourceParameter.Details.Count);
+			foreach (var detail in sourceParameter.Details) details.Add(ReadDetail(id, detail));
+			parameter.Details = details;
+			skill.ActionParametersOnPrefab.Add(parameter);
 		}
-		skill.SkillEffects = source.Effects.Select(effect => ReadEffect(id, effect)).ToList();
+		if (source.Effects.Count != 0)
+		{
+			var effects = new List<NormalSkillEffect>(source.Effects.Count);
+			foreach (var effect in source.Effects) effects.Add(ReadEffect(id, effect));
+			skill.SkillEffects = effects;
+		}
 		foreach (var child in source.OverrideSkills) skill.OverrideSkillList.Add(ReadSkill(id, child));
-		skill.PrincessSkillMovieDataList = source.PrincessSkillMovieData.Select(movie => new Elements.PrincessSkillMovieData { UseFade = movie.UseFade, FadeStartTime = movie.FadeStartTime, FadeDuration = movie.FadeDuration }).ToList();
-		skill.BlurEffects = source.BlurEffects.Select(blur => new BlurEffect.BlurEffectData { StartTime = blur.StartTime, Value = blur.Value, StartDuration = blur.StartDuration, Duration = blur.Duration, EndDuration = blur.EndDuration }).ToList();
-		skill.ChangeSortDatas = source.ChangeSortDatas.Select(sort => new Elements.ChangeSortOrderData { SortType = (Elements.ChangeSortOrderData.eSortType)sort.SortType, Time = sort.Time }).ToList();
-		Copy(source.SlowEffect, skill.SlowEffect, "Enable", "StartDelay", "StartDuration", "Duration", "EndDuration", "To");
-		Copy(source.ZoomEffect, skill.ZoomEffect, "Enable", "ConsiderScreenSize", "StartDelay", "StartDuration", "Duration", "EndDuration", "To", "ZoomTarget", "OffsetY", "OffsetX", "UseYBottom", "StartEasingType", "EndEasingType", "BoneName");
-		inputs.RequireLogicBone(skill.ZoomEffect.BoneName);
-		foreach (var plual in source.ZoomEffect.ZoomEffectList)
+		var movies = new List<Elements.PrincessSkillMovieData>(source.PrincessSkillMovieData.Count);
+		foreach (var movie in source.PrincessSkillMovieData)
+			movies.Add(new Elements.PrincessSkillMovieData { UseFade = movie.UseFade, FadeStartTime = movie.FadeStartTime, FadeDuration = movie.FadeDuration });
+		skill.PrincessSkillMovieDataList = movies;
+		if (source.BlurEffects.Count != 0)
 		{
-			var target = new BattleDefine.ZoomEffectPlual(); skill.ZoomEffect.ZoomEffectList.Add(target);
-			Copy(plual, target, "StartDuration", "Duration", "To", "OffsetX", "OffsetY", "ZoomTarget", "StartEasingType", "UseYBottom", "BoneName");
-			inputs.RequireLogicBone(target.BoneName);
+			var blurs = new List<BlurEffect.BlurEffectData>(source.BlurEffects.Count);
+			foreach (var blur in source.BlurEffects)
+				blurs.Add(new BlurEffect.BlurEffectData { StartTime = blur.StartTime, Value = blur.Value, StartDuration = blur.StartDuration, Duration = blur.Duration, EndDuration = blur.EndDuration });
+			skill.BlurEffects = blurs;
 		}
-		skill.ScaleChangers = source.ScaleChangers.Select(changer =>
+		var sorts = new List<Elements.ChangeSortOrderData>(source.ChangeSortDatas.Count);
+		foreach (var sort in source.ChangeSortDatas)
+			sorts.Add(new Elements.ChangeSortOrderData { SortType = (Elements.ChangeSortOrderData.eSortType)sort.SortType, Time = sort.Time });
+		skill.ChangeSortDatas = sorts;
+		var slow = source.SlowEffect;
+		skill.SlowEffect.Enable = slow.Enable;
+		skill.SlowEffect.StartDelay = slow.StartDelay;
+		skill.SlowEffect.StartDuration = slow.StartDuration;
+		skill.SlowEffect.Duration = slow.Duration;
+		skill.SlowEffect.EndDuration = slow.EndDuration;
+		skill.SlowEffect.To = slow.To;
+		var zoom = source.ZoomEffect;
+		skill.ZoomEffect.Enable = zoom.Enable;
+		skill.ZoomEffect.ConsiderScreenSize = zoom.ConsiderScreenSize;
+		skill.ZoomEffect.StartDelay = zoom.StartDelay;
+		skill.ZoomEffect.StartDuration = zoom.StartDuration;
+		skill.ZoomEffect.Duration = zoom.Duration;
+		skill.ZoomEffect.EndDuration = zoom.EndDuration;
+		skill.ZoomEffect.To = zoom.To;
+		skill.ZoomEffect.ZoomTarget = (eZoomTarget)zoom.ZoomTarget;
+		skill.ZoomEffect.OffsetY = zoom.OffsetY;
+		skill.ZoomEffect.OffsetX = zoom.OffsetX;
+		skill.ZoomEffect.UseYBottom = zoom.UseYBottom;
+		skill.ZoomEffect.StartEasingType = (CustomEasing.eType)zoom.StartEasingType;
+		skill.ZoomEffect.EndEasingType = (CustomEasing.eType)zoom.EndEasingType;
+		skill.ZoomEffect.BoneName = inputs.RequireLogicBone(zoom.BoneName);
+		foreach (var plual in zoom.ZoomEffectList)
 		{
-			var target = new ScaleChanger(); Copy(changer, target, "Time", "Scale", "Duration", "Easing"); return target;
-		}).ToList();
+			var target = new BattleDefine.ZoomEffectPlual
+			{
+				StartDuration = plual.StartDuration,
+				Duration = plual.Duration,
+				To = plual.To,
+				OffsetX = plual.OffsetX,
+				OffsetY = plual.OffsetY,
+				ZoomTarget = (eZoomTarget)plual.ZoomTarget,
+				StartEasingType = (CustomEasing.eType)plual.StartEasingType,
+				UseYBottom = plual.UseYBottom,
+				BoneName = inputs.RequireLogicBone(plual.BoneName)
+			};
+			skill.ZoomEffect.ZoomEffectList.Add(target);
+		}
+		var changers = new List<ScaleChanger>(source.ScaleChangers.Count);
+		foreach (var changer in source.ScaleChangers)
+			changers.Add(new ScaleChanger { Time = changer.Time, Scale = changer.Scale, Duration = changer.Duration, Easing = (CustomEasing.eType)changer.Easing });
+		skill.ScaleChangers = changers;
 		return skill;
 	}
 	private ActionParameterOnPrefabDetail ReadDetail(int id, ActionDetail source)
@@ -118,35 +216,73 @@ internal sealed class UnitPrefabBindings
 		var detail = new ActionParameterOnPrefabDetail { Visible = source.Visible, ActionId = source.ActionId };
 		foreach (var item in source.ExecTimes) detail.ExecTimeForPrefab.Add(new ActionExecTime { Time = item.Time, DamageNumType = (eDamageEffectType)item.DamageNumType, Weight = item.Weight, DamageNumScale = item.DamageNumScale });
 		foreach (var item in source.ExecTimeCombos) detail.ExecTimeCombo.Add(new ActionExecTimeCombo { StartTime = item.StartTime, OffsetTime = item.OffsetTime, Weight = item.Weight, Count = item.Count, InterporationType = (Elements.Battle.Core.eComboInterporationType)item.InterpolationType, Curve = PrefabInputs.LoadCurve(item.Curve ?? new Curve()) });
-		detail.ActionEffectList = source.ActionEffects.Select(effect => ReadEffect(id, effect)).ToList();
-		detail.ActionSubEffectList = source.ActionSubEffects.Select(effect => ReadEffect(id, effect)).ToList();
+		var actionEffects = new List<NormalSkillEffect>(source.ActionEffects.Count);
+		foreach (var effect in source.ActionEffects) actionEffects.Add(ReadEffect(id, effect));
+		detail.ActionEffectList = actionEffects;
+		var subEffects = new List<NormalSkillEffect>(source.ActionSubEffects.Count);
+		foreach (var effect in source.ActionSubEffects) subEffects.Add(ReadEffect(id, effect));
+		detail.ActionSubEffectList = subEffects;
 		return detail;
 	}
 	private NormalSkillEffect ReadEffect(int id, SkillEffect source)
 	{
-		var effect = new NormalSkillEffect();
-		Copy(source, effect, "IsReaction", "TargetActionIsReflexive", "TargetActionIndex", "TargetActionId", "FireActionId", "TargetMotionIndex", "EffectBehavior", "EffectTarget", "TargetBone", "TrackType", "TrackDimension", "TargetBoneName", "TrackRotation", "DestroyOnEnemyDead", "CenterY", "DeltaY", "TrackTarget", "Height", "AbsoluteFireDistance", "TargetBranchId");
-		inputs.RequireLogicBone(effect.TargetBoneName);
-		effect.FireArmEndTarget = (eEffectTarget)source.FirearmEndTarget; effect.FireArmEndTargetBone = (eTargetBone)source.FirearmEndTargetBone;
-		effect.IsAbsoluteFireArm = source.IsAbsoluteFirearm; effect.PlayWithCutIn = source.PlayWithCutin;
-		effect.Prefab = Reference(id, source.Prefab); effect.PrefabLeft = Reference(id, source.PrefabLeft);
-		effect.ExecTime = source.ExecTimes.ToArray(); effect.ShakeEffects = source.ShakeEffects.Select(Shake).ToList();
-		effect.FireArmEndEffects = source.FireArmEndEffects.Select(child => (SkillEffectBase)ReadEffect(id, child)).ToList();
+		var effect = new NormalSkillEffect
+		{
+			IsReaction = source.IsReaction,
+			TargetActionIsReflexive = source.TargetActionIsReflexive,
+			TargetActionIndex = source.TargetActionIndex,
+			TargetActionId = source.TargetActionId,
+			FireActionId = source.FireActionId,
+			TargetMotionIndex = source.TargetMotionIndex,
+			EffectBehavior = (eEffectBehavior)source.EffectBehavior,
+			EffectTarget = (eEffectTarget)source.EffectTarget,
+			TargetBone = (eTargetBone)source.TargetBone,
+			TrackType = (eTrackType)source.TrackType,
+			TrackDimension = (eTrackDimension)source.TrackDimension,
+			TargetBoneName = inputs.RequireLogicBone(source.TargetBoneName),
+			TrackRotation = source.TrackRotation,
+			DestroyOnEnemyDead = source.DestroyOnEnemyDead,
+			CenterY = source.CenterY,
+			DeltaY = source.DeltaY,
+			TrackTarget = source.TrackTarget,
+			Height = source.Height,
+			AbsoluteFireDistance = source.AbsoluteFireDistance,
+			TargetBranchId = source.TargetBranchId,
+			FireArmEndTarget = (eEffectTarget)source.FirearmEndTarget,
+			FireArmEndTargetBone = (eTargetBone)source.FirearmEndTargetBone,
+			IsAbsoluteFireArm = source.IsAbsoluteFirearm,
+			PlayWithCutIn = source.PlayWithCutin,
+			Prefab = Reference(id, source.Prefab),
+			PrefabLeft = Reference(id, source.PrefabLeft),
+			ExecTime = source.ExecTimes.ToArray()
+		};
+		if (source.ShakeEffects.Count != 0)
+		{
+			var shakes = new List<ShakeEffect>(source.ShakeEffects.Count);
+			foreach (var shake in source.ShakeEffects) shakes.Add(Shake(shake));
+			effect.ShakeEffects = shakes;
+		}
+		if (source.FireArmEndEffects.Count != 0)
+		{
+			var endEffects = new List<SkillEffectBase>(source.FireArmEndEffects.Count);
+			foreach (var child in source.FireArmEndEffects) endEffects.Add(ReadEffect(id, child));
+			effect.FireArmEndEffects = endEffects;
+		}
 		return effect;
 	}
 	private static ShakeEffect Shake(Pcr.Prefab.ShakeEffect source)
 	{
 		// Serialized input object: constructor is not certified; runtime reset and simulation remain the real mirror bodies.
 		var shake = (ShakeEffect)RuntimeHelpers.GetUninitializedObject(typeof(ShakeEffect));
-		Copy(source, shake, "ShakeType", "StartTime", "Duration", "TargetMotion", "StartAmplitude", "EndAmplitude", "StartFrequency", "EndFrequency", "Rotation"); return shake;
-	}
-	private static void Copy(object source, object target, params string[] names)
-	{
-		foreach (string name in names)
-		{
-			var field = target.GetType().GetField(name, RuntimeBinding.Members) ?? throw new MissingFieldException(target.GetType().FullName, name);
-			var input = source.GetType().GetProperty(name == "CutInSkipTime" ? "CutinSkipTime" : name)?.GetValue(source) ?? throw new InvalidDataException("Missing serialized field " + name);
-			field.SetValue(target, field.FieldType.IsEnum ? Enum.ToObject(field.FieldType, input) : input);
-		}
+		shake.ShakeType = (ShakeType)source.ShakeType;
+		shake.StartTime = source.StartTime;
+		shake.Duration = source.Duration;
+		shake.TargetMotion = source.TargetMotion;
+		shake.StartAmplitude = source.StartAmplitude;
+		shake.EndAmplitude = source.EndAmplitude;
+		shake.StartFrequency = source.StartFrequency;
+		shake.EndFrequency = source.EndFrequency;
+		shake.Rotation = source.Rotation;
+		return shake;
 	}
 }
