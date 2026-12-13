@@ -53,7 +53,13 @@ internal static class AnimKitSources
 	public static void Standalone(string source, string key, string name, UnityBundle bundle, Rows rows)
 	{
 		bool mode = source == "mode_spine";
-		Tree asset = mode ? bundle.Container[$"assets/_elementsresources/resources/spine/sdmodechange/spine_{key}_1/{key}_1_skeletondata.asset"].Tree : bundle.OfType(AssetClassID.MonoBehaviour).Single(o => o.Tree.ContainsKey("skeletonJSON")).Tree;
+		Tree asset;
+		if (mode)
+		{
+			var (kind, skin) = Sources.ModeSpineIdentity(key);
+			asset = bundle.Container[$"assets/_elementsresources/resources/spine/{kind}/spine_{skin}_1/{skin}_1_skeletondata.asset"].Tree;
+		}
+		else asset = bundle.OfType(AssetClassID.MonoBehaviour).Single(o => o.Tree.ContainsKey("skeletonJSON")).Tree;
 		var reference = asset.Node("skeletonJSON");
 		if (reference.Int("m_FileID") != 0 || reference.Long("m_PathID") == 0) throw new InvalidDataException("Unresolved skeletonJSON PPtr");
 		var obj = mode ? bundle.OfType(AssetClassID.TextAsset).Single(o => o.Id == reference.Long("m_PathID")) : bundle.OfType(AssetClassID.TextAsset).Single(o => o.Tree.Text("m_Name").EndsWith(".skel", StringComparison.Ordinal));

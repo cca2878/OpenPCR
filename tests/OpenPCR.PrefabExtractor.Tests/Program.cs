@@ -280,9 +280,14 @@ try
 		command.Parameters.AddWithValue("$md5", Convert.ToHexStringLower(MD5.HashData(corrupt))); command.ExecuteNonQuery();
 		command.CommandText = "INSERT INTO manifest_entries VALUES('a/spine_sdnormal_106361.unity3d','AssetBundles/Android','abcd',$md5,4,'asset'),('a/spine_sdshadow_106361.unity3d','AssetBundles/Android','abcd',$md5,4,'asset');";
 		command.ExecuteNonQuery();
+		command.CommandText = "INSERT INTO manifest_entries VALUES('a/spine_sdmodechange_118631_1.unity3d','AssetBundles/Android','abcd',$md5,4,'asset'),('a/spine_sdshadowmodechange_118631_1.unity3d','AssetBundles/Android','abcd',$md5,4,'asset');";
+		command.ExecuteNonQuery();
 	}
 	byte[] original = SHA256.HashData(File.ReadAllBytes(databasePath));
 	Check(Sources.Keys("unit_spine", new Resources(manifest, bundles, null), null!).SequenceEqual(["106361", "shadow_106361"]), "manifest discovery retains distinct normal/shadow keys");
+	var modeKeys = Sources.Keys("mode_spine", new Resources(manifest, bundles, null), null!).ToArray();
+	Check(modeKeys.SequenceEqual(["118631", "shadow_118631"]) && modeKeys.SelectMany(key => Sources.BundleNames("mode_spine", key, null))
+		.SequenceEqual(["spine_sdmodechange_118631_1.unity3d", "spine_sdshadowmodechange_118631_1.unity3d"]), "mode change discovery and resolution preserve shadow identity");
 	string[] shadowCli = ["extract", "--resources", root, "--manifest", manifest, "--bundles", bundles, "--source", "unit_spine", "--keys", "shadow_106361"];
 	Check(await OpenPCR.PrefabExtractor.Program.Main(shadowCli) == 1, "missing offline shadow bundle fails");
 	File.WriteAllBytes(Path.Combine(bundles, "spine_sdshadow_106361.unity3d"), corrupt);

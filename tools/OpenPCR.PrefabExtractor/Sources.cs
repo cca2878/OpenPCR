@@ -23,7 +23,8 @@ internal static class Sources
 			"spine" => Match(@"^spine_.+_chara_base\.cysp\.unity3d$", "spine_", "_chara_base.cysp.unity3d"),
 			"unit_spine" => Match(@"^spine_sdnormal_.+\.unity3d$", "spine_sdnormal_", ".unity3d")
 				.Concat(Match(@"^spine_sdshadow_.+\.unity3d$", "spine_sdshadow_", ".unity3d").Select(key => "shadow_" + key)),
-			"mode_spine" => Match(@"^spine_sdmodechange_.+_1\.unity3d$", "spine_sdmodechange_", "_1.unity3d"),
+			"mode_spine" => Match(@"^spine_sdmodechange_.+_1\.unity3d$", "spine_sdmodechange_", "_1.unity3d")
+				.Concat(Match(@"^spine_sdshadowmodechange_.+_1\.unity3d$", "spine_sdshadowmodechange_", "_1.unity3d").Select(key => "shadow_" + key)),
 			"skill_spine" => Match(@"^spine_skilleffect_.+\.unity3d$", "spine_skilleffect_", ".unity3d"),
 			"firearm" => database.Keys("prefab_tree", "prefab_id"),
 			"battle_manager" => ["0"],
@@ -39,7 +40,7 @@ internal static class Sources
 		"equipment_skill" => [$"all_equipment_skill_{key}.unity3d"],
 		"spine" => [$"spine_{key}_chara_base.cysp.unity3d"],
 		"unit_spine" => [$"spine_{UnitSpineIdentity(key).Kind}_{UnitSpineIdentity(key).Skin}.unity3d"],
-		"mode_spine" => [$"spine_sdmodechange_{key}_1.unity3d"],
+		"mode_spine" => [$"spine_{ModeSpineIdentity(key).Kind}_{ModeSpineIdentity(key).Skin}_1.unity3d"],
 		"skill_spine" => [$"spine_skilleffect_{key}.unity3d"],
 		"cysp" => new[] { $"spine_{key}_battle.cysp.unity3d", $"spine_{key}_common_battle.cysp.unity3d" }.Where(n => resources!.Contains(n)).ToArray(),
 		"battle_manager" => ["bdl_battlemanager.unity3d", "bdl_battlespinecontroller.unity3d"],
@@ -93,6 +94,8 @@ internal static class Sources
 		}
 		return rows;
 	}
+	internal static (string Kind, string Skin) ModeSpineIdentity(string key)
+		=> key.StartsWith("shadow_", StringComparison.Ordinal) ? ("sdshadowmodechange", key[7..]) : ("sdmodechange", key);
 	private static (string Kind, string Skin) UnitSpineIdentity(string key)
 		=> key.StartsWith("shadow_", StringComparison.Ordinal) ? ("sdshadow", key[7..]) : ("sdnormal", key);
 	private static Dictionary<long, Tree> GameObjects(UnityBundle b) => b.OfType(AssetClassID.GameObject).ToDictionary(o => o.Id, o => o.Tree);

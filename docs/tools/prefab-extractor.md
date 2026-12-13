@@ -51,7 +51,7 @@ extractor status --resources /data/openpcr-resources
 
 `extract` 同样接受 `--server`、`--cache`、`--bundles` 和 `--jobs`。只同步部分数据源或执行 `extract` 时，库中记录的资源版本仅在与所用 manifest 的版本相同时保留，否则清除。
 
-数据源共 11 类，`sources` 命令列出每类写入的表。`--keys` 的取值随数据源而定：`unit_prefab`、`firearm` 用 prefab ID，`equipment_skill` 用技能 ID，`unit_spine` 用皮肤 ID（暗影资源加前缀 `shadow_`），效果类用带 `a/` 前缀的资源包名。
+数据源共 11 类，`sources` 命令列出每类写入的表。`--keys` 的取值随数据源而定：`unit_prefab`、`firearm` 用 prefab ID，`equipment_skill` 用技能 ID，`unit_spine` 和 `mode_spine` 用皮肤 ID（暗影资源加前缀 `shadow_`），效果类用带 `a/` 前缀的资源包名。
 
 ```bash
 extractor extract --resources /data/openpcr-resources --version 202611101034 \

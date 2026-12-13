@@ -166,9 +166,10 @@ internal sealed class AnimKitInputs
 		return controller;
 	}
 
-	public BattleAnimKitController CreateMode(int skinId, RuntimeMasterData master)
+	public BattleAnimKitController CreateMode(int skinId, RuntimeMasterData master, eAnimKitType type)
 	{
-		string bundle = $"spine_sdmodechange_{skinId:D6}_1.unity3d";
+		string kind = type == eAnimKitType.SD_SHADOW_MODE_CHANGE ? "sdshadowmodechange" : "sdmodechange";
+		string bundle = $"spine_{kind}_{skinId:D6}_1.unity3d";
 		string key = "mode|" + bundle;
 		if (!cache.TryGetValue(key, out var input))
 		{
@@ -191,7 +192,7 @@ internal sealed class AnimKitInputs
 			cache.Add(key, (data, asset)); input = (data, asset);
 		}
 		int unitId = UnitUtility.SkinIdToUnitId(skinId);
-		return CreateController(input, skinId, unitId, master.Manager.masterUnitData.Get(unitId)?.MotionType ?? 0, eAnimKitType.SD_MODE_CHANGE);
+		return CreateController(input, skinId, unitId, master.Manager.masterUnitData.Get(unitId)?.MotionType ?? 0, type);
 	}
 	private (SkeletonData Data, JsonElement Asset) Unit(string skeletonKey, string assetBundle, IReadOnlyList<string> bundles)
 	{

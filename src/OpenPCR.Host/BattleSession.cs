@@ -600,8 +600,8 @@ public sealed partial class BattleSession : IDisposable
 		PreparedAnimKitLoads.Bind((type, skin, controllerSkin, enemyColor, parentTransform, prefabSkin) =>
 		{
 			BattleAnimKitController controller;
-			if (type == (int)eAnimKitType.SD_MODE_CHANGE && skin == controllerSkin && enemyColor == 0 && prefabSkin == 0)
-				controller = new AnimKitInputs(db).CreateMode(skin, md);
+			if ((type == (int)eAnimKitType.SD_MODE_CHANGE || type == (int)eAnimKitType.SD_SHADOW_MODE_CHANGE) && skin == controllerSkin && enemyColor == 0 && prefabSkin == 0)
+				controller = new AnimKitInputs(db).CreateMode(skin, md, (eAnimKitType)type);
 			else if (type == (int)eAnimKitType.SKILL_EFFECT && skin == controllerSkin && prefabSkin == 0)
 				controller = new AnimKitInputs(db).CreateEffect(skin, enemyColor);
 			else if ((type == (int)eAnimKitType.SD_NORMAL_BOUND || type == (int)eAnimKitType.SD_SHADOW_BOUND) && controllerSkin == (prefabSkin != 0 ? prefabSkin : skin) && enemyColor == 0)
