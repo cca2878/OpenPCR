@@ -51,7 +51,6 @@ namespace OpenPCR.Runtime.Impl
 			internal int OwnerThread = Environment.CurrentManagedThreadId;
 			internal readonly Dictionary<object, OwnerBinding> Owners = new(ReferenceEqualityComparer.Instance);
 			internal readonly Dictionary<object, bool> Registered = new(ReferenceEqualityComparer.Instance);
-			internal readonly Dictionary<object, IntPtr> Handles = new(ReferenceEqualityComparer.Instance);
 			internal readonly HashSet<IntPtr> HandleValues = new();
 			internal readonly List<Node> Nodes = new();
 			internal Func<object, Type, EngineComponentCreation>? ComponentProducer;
@@ -90,21 +89,19 @@ namespace OpenPCR.Runtime.Impl
 		}
 		private static Session? session;
 		public static bool IsInitialized { get { return session is not null; } }
-		private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type, string), bool> baseTypes = new();
-		private static bool HasBase(object wrapper, string name) => baseTypes.GetOrAdd((wrapper.GetType(), name), static key =>
+		private static bool HasBase(object wrapper, string name) => name switch
 		{
-			Type? expected = key.Item2 switch { "GameObject" => typeof(global::OpenPCR.Runtime.Api.GameObject), "Transform" => typeof(global::OpenPCR.Runtime.Api.Transform), "Component" => typeof(global::OpenPCR.Runtime.Api.Component), _ => null };
-			for (Type? type = key.Item1; type is not null; type = type.BaseType)
-				if (type == expected) return true;
-			return false;
-		});
-		private static void Add(Session state, EngineSceneObject binding, Node node, string type, HashSet<IntPtr> handles)
+			"GameObject" => wrapper is global::OpenPCR.Runtime.Api.GameObject,
+			"Transform" => wrapper is global::OpenPCR.Runtime.Api.Transform,
+			"Component" => wrapper is global::OpenPCR.Runtime.Api.Component,
+			_ => false,
+		};
+		private static void Add(Session state, EngineSceneObject binding, Node node, string type)
 		{
 			if (binding is null || binding.Wrapper is null || binding.Handle == IntPtr.Zero || !HasBase(binding.Wrapper, type))
 				throw new ArgumentException("Prepared scene requires a real " + type + " wrapper and nonzero live handle.");
-			if (!state.Owners.TryAdd(binding.Wrapper, new OwnerBinding(node, binding.Handle)) || !handles.Add(binding.Handle))
+			if (!state.Owners.TryAdd(binding.Wrapper, new OwnerBinding(node, binding.Handle)) || !state.HandleValues.Add(binding.Handle))
 				throw new ArgumentException("Prepared scene wrapper/handle ownership must be unique.");
-			state.Handles.Add(binding.Wrapper, binding.Handle); state.HandleValues.Add(binding.Handle);
 		}
 		public static void Initialize(IReadOnlyList<EngineSceneNode> input)
 		{
@@ -112,14 +109,14 @@ namespace OpenPCR.Runtime.Impl
 			using var mutation = MutateStructure();
 			if (session is not null) throw new InvalidOperationException("Scene bindings are already initialized.");
 			if (input.Count == 0) throw new ArgumentException("A prepared scene must contain real resource nodes.", nameof(input));
-			var state = new Session(); var handles = new HashSet<IntPtr>();
+			var state = new Session();
 			foreach (var item in input)
 			{
 				if (item is null || item.Components is null || item.Components.Count == 0 || item.Activity is null)
 					throw new ArgumentException("Every node requires its ordered component table and activity state.", nameof(input));
 				var node = new Node(item); state.Nodes.Add(node);
-				Add(state, item.GameObject, node, "GameObject", handles);
-				for (int i = 0; i < node.Components.Count; i++) Add(state, node.Components[i], node, i == 0 ? "Transform" : "Component", handles);
+				Add(state, item.GameObject, node, "GameObject");
+				for (int i = 0; i < node.Components.Count; i++) Add(state, node.Components[i], node, i == 0 ? "Transform" : "Component");
 				for (int i = 1; i < node.Components.Count; i++)
 					if (node.Components[i].Wrapper is global::OpenPCR.Runtime.Api.Transform) throw new ArgumentException("Transform must be the unique component at slot zero.");
 			}
@@ -145,10 +142,10 @@ namespace OpenPCR.Runtime.Impl
 			for (int i = 0; i < input.Count; i++) activities[i] = input[i].Activity;
 			Publish(state, activities);
 			// Validate all declarations before changing any wrapper; a rejected import binds nothing.
-			foreach (var wrapper in state.Handles.Keys)
-				if (EngineObjectIdentity.ReadPointer(wrapper) != IntPtr.Zero) throw new ArgumentException("Prepared wrapper is already owned by a live engine object.");
-			foreach (var handle in state.Handles.Values) state.NextHandle = Math.Max(state.NextHandle, checked(handle.ToInt64() + 1));
-			foreach (var pair in state.Handles) EngineObjectIdentity.Bind(pair.Key, pair.Value);
+			foreach (var pair in state.Owners)
+				if (EngineObjectIdentity.ReadPointer(pair.Key) != IntPtr.Zero) throw new ArgumentException("Prepared wrapper is already owned by a live engine object.");
+			foreach (var pair in state.Owners) state.NextHandle = Math.Max(state.NextHandle, checked(pair.Value.Handle.ToInt64() + 1));
+			foreach (var pair in state.Owners) EngineObjectIdentity.Bind(pair.Key, pair.Value.Handle);
 			session = state;
 		}
 		// Owner validity of every handle depends only on the scene structure and object identity, which change only in the
@@ -226,7 +223,7 @@ namespace OpenPCR.Runtime.Impl
 				EngineObjectIdentity.ReadPointer(input.Wrapper) != IntPtr.Zero || (input.Wrapper is global::OpenPCR.Runtime.Api.Behaviour) != input.Registered.HasValue)
 				throw new InvalidOperationException("Producer must supply a fresh exact Component type, explicit Behaviour registration and its initialization callback.");
 			var binding = new EngineSceneObject(input.Wrapper, AllocateHandle());
-			state.Owners.Add(input.Wrapper, new OwnerBinding(node, binding.Handle)); state.Handles.Add(input.Wrapper, binding.Handle); state.HandleValues.Add(binding.Handle); node.Components.Add(binding);
+			state.Owners.Add(input.Wrapper, new OwnerBinding(node, binding.Handle)); state.HandleValues.Add(binding.Handle); node.Components.Add(binding);
 			if (input.Registered is bool registered) state.Registered.Add(input.Wrapper, registered);
 			EngineObjectIdentity.Bind(input.Wrapper, binding.Handle);
 			input.Initialize(input.Wrapper);
@@ -252,7 +249,9 @@ namespace OpenPCR.Runtime.Impl
 			var state = Get(); var node = Owner(state, component);
 			if (ReferenceEquals(node.GameObject.Wrapper, component) || ReferenceEquals(node.Components[0].Wrapper, component)) throw new NotSupportedException("GameObject/Transform destruction requires the full scene lifecycle producer.");
 			node.Components.RemoveAll(binding => ReferenceEquals(binding.Wrapper, component));
-			state.Registered.Remove(component); state.HandleValues.Remove(state.Handles[component]); state.Handles.Remove(component); state.Owners.Remove(component); EngineObjectIdentity.Unbind(component);
+			state.Registered.Remove(component);
+			if (state.Owners.Remove(component, out var removedBinding)) state.HandleValues.Remove(removedBinding.Handle);
+			EngineObjectIdentity.Unbind(component);
 		}
 		public static object? Parent(object transform)
 		{
@@ -362,10 +361,10 @@ namespace OpenPCR.Runtime.Impl
 					var node = added[index]; var activity = input[index].Activity;
 					state.Nodes.Add(node);
 					if (node.Parent is not null) (node.Parent.Children ??= new List<Node>()).Add(node);
-					state.Owners.Add(node.GameObject.Wrapper, new OwnerBinding(node, node.GameObject.Handle)); state.Handles.Add(node.GameObject.Wrapper, node.GameObject.Handle); state.HandleValues.Add(node.GameObject.Handle);
+					state.Owners.Add(node.GameObject.Wrapper, new OwnerBinding(node, node.GameObject.Handle)); state.HandleValues.Add(node.GameObject.Handle);
 					foreach (var component in node.Components)
 					{
-						state.Owners.Add(component.Wrapper, new OwnerBinding(node, component.Handle)); state.Handles.Add(component.Wrapper, component.Handle); state.HandleValues.Add(component.Handle);
+						state.Owners.Add(component.Wrapper, new OwnerBinding(node, component.Handle)); state.HandleValues.Add(component.Handle);
 					}
 					node.ActiveSelf = activity.ActiveSelf; node.HierarchySuppressed = activity.HierarchySuppressed; node.HierarchyCache = activity.HierarchyCache;
 					state.RecordHierarchyState(node);
@@ -492,7 +491,7 @@ namespace OpenPCR.Runtime.Impl
 					if (component.Wrapper is global::OpenPCR.Runtime.Api.Behaviour) enabled(component.Wrapper);
 			if (validatedEpoch != structureEpoch)
 			{
-				foreach (var wrapper in state.Handles.Keys) Owner(state, wrapper);
+				foreach (var wrapper in state.Owners.Keys) Owner(state, wrapper);
 				validatedEpoch = structureEpoch;
 			}
 			// A wrapper outside the scene changes no node, as in the host's complete snapshot.
@@ -597,7 +596,7 @@ namespace OpenPCR.Runtime.Impl
 		public static void PublishActivity(IReadOnlyList<EngineSceneActivity> activity)
 		{
 			ArgumentNullException.ThrowIfNull(activity);
-			var state = Get(); state.ActivityEpoch = -1; foreach (var wrapper in state.Handles.Keys) Owner(state, wrapper);
+			var state = Get(); state.ActivityEpoch = -1; foreach (var wrapper in state.Owners.Keys) Owner(state, wrapper);
 			Publish(state, activity);
 		}
 		public static void EndSession()
@@ -605,12 +604,12 @@ namespace OpenPCR.Runtime.Impl
 			using var mutation = MutateStructure();
 			if (session is null) return;
 			Get();
-			foreach (var pair in session.Handles)
+			foreach (var pair in session.Owners)
 			{
 				var pointer = EngineObjectIdentity.ReadPointer(pair.Key);
-				if (pointer != IntPtr.Zero && pointer != pair.Value) throw new InvalidOperationException("A wrapper was rebound to a different engine owner.");
+				if (pointer != IntPtr.Zero && pointer != pair.Value.Handle) throw new InvalidOperationException("A wrapper was rebound to a different engine owner.");
 			}
-			foreach (var wrapper in session.Handles.Keys) EngineObjectIdentity.Unbind(wrapper);
+			foreach (var wrapper in session.Owners.Keys) EngineObjectIdentity.Unbind(wrapper);
 			session = null;
 		}
 	}

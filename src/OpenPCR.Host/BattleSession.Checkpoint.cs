@@ -77,7 +77,7 @@ public sealed partial class BattleSession
 /// <summary>Explicit static storage boundary. Closed singleton bases are included, not just open definitions.</summary>
 internal static class CheckpointStatics
 {
-	private const string ExpectedLayout = "7BEED54BDF5F53FD280D0016D70ED28AEF06F1DBD12D888C9788409635F29E60";
+	private const string ExpectedLayout = "64D8A09012F859481578DCB69486E247A9BB460BF8AB28441EBBE55C6CA6E24E";
 	internal static string LayoutFingerprint => Fingerprint(Candidates());
 	private static string Fingerprint(IEnumerable<FieldInfo> fields) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", fields.Select(f => $"{f.DeclaringType!.FullName}|{f.Name}|{f.FieldType}|{Policy(f)}")))));
 	internal static void ValidateInventory(IEnumerable<FieldInfo> fields)
@@ -129,7 +129,6 @@ internal static class CheckpointStatics
 	private static bool Shared(FieldInfo field)
 	{
 		if (field.DeclaringType == typeof(EngineObjectIdentity)) return true; // Compiled wrapper accessors, no scene state.
-		if (field.DeclaringType == typeof(SceneScripting) && field.Name == "baseTypes") return true;
 		if (field.DeclaringType == typeof(CurveScripting) && field.Name == "nextHandle") return true; // Never reuse finalized handles.
 		if (field.DeclaringType == typeof(ScriptingRandom) && field.Name == "Observer") return true;
 		if (typeof(MemberInfo).IsAssignableFrom(field.FieldType) || field.FieldType == typeof(Type)) return true;
