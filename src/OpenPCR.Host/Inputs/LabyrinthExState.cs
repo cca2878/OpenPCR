@@ -70,8 +70,8 @@ public sealed record LabyrinthExState(
 	internal LabyrinthExState Copy() => this with
 	{
 		Enemies = Rows(Enemies).Select(e => e with { SkillLimitCounter = Rows(e.SkillLimitCounter).ToArray() }).ToArray(),
-		AlreadyDeadEnemies = Rows(AlreadyDeadEnemies).Select(e => e with { parts_list = Rows(e.parts_list).ToArray(), skill_limit_counter = Rows(e.skill_limit_counter).ToArray() }).ToArray(),
-		Waves = Rows(Waves).Select(w => w with { unit_info_list = Rows(w.unit_info_list).ToArray() }).ToArray(),
+		AlreadyDeadEnemies = Rows(AlreadyDeadEnemies).Select(e => e with { PartsList = Rows(e.PartsList).ToArray(), SkillLimitCounter = Rows(e.SkillLimitCounter).ToArray() }).ToArray(),
+		Waves = Rows(Waves).Select(w => w with { UnitInfoList = Rows(w.UnitInfoList).ToArray() }).ToArray(),
 		UnitResults = Rows(UnitResults).Select(r => new Dictionary<int, LabyrinthExUnitResultInput>(r)).ToArray(),
 		ClearTypes = Rows(ClearTypes).ToArray(),
 		EnemyContinuation = EnemyContinuation is null ? null : Rows(EnemyContinuation).Select(w => Rows(w).Select(e => e with { SkillLimitCounter = Rows(e.SkillLimitCounter).ToArray() }).ToArray()).ToArray()
@@ -79,7 +79,7 @@ public sealed record LabyrinthExState(
 
 	internal PreparedLabyrinthExContext Prepare(IEnumerable<IEnumerable<int>> parties)
 	{
-		List<SkillLimitCounter> Counters(LabyrinthExCounterInput[] rows) => Rows(rows).Select(row => new SkillLimitCounter(row.skill_id, row.counter)).ToList();
+		List<SkillLimitCounter> Counters(LabyrinthExCounterInput[] rows) => Rows(rows).Select(row => new SkillLimitCounter(row.SkillId, row.Counter)).ToList();
 		TowerUnit Enemy(LabyrinthExEnemyInput row)
 		{
 			var unit = new TowerUnit();
@@ -94,19 +94,19 @@ public sealed record LabyrinthExState(
 			}
 			return unit;
 		}
-		DungeonQueryUnit Dead(LabyrinthExDeadInput row) => new(row.owner_viewer_id, row.unit_id, row.retired, row.hp, row.energy,
-			Counters(row.skill_limit_counter).ToArray(), row.damage, Rows(row.parts_list).Select(part =>
+		DungeonQueryUnit Dead(LabyrinthExDeadInput row) => new(row.OwnerViewerId, row.UnitId, row.Retired, row.Hp, row.Energy,
+			Counters(row.SkillLimitCounter).ToArray(), row.Damage, Rows(row.PartsList).Select(part =>
 			{
-				var data = new PartsInfo(); RuntimeBinding.Set(data, "parts_id", part.parts_id); RuntimeBinding.Set(data, "hp", part.hp); return data;
+				var data = new PartsInfo(); RuntimeBinding.Set(data, "parts_id", part.PartsId); RuntimeBinding.Set(data, "hp", part.Hp); return data;
 			}).ToArray());
 		return new(PartyIndex, parties, Rows(Enemies).Select(Enemy), Rows(AlreadyDeadEnemies).Select(Dead),
-			Rows(Waves).Select(row => new TowerWaveResultInfo(row.wave_num, Rows(row.unit_info_list).Select(unit => new TowerWaveResultUnitInfo(unit.unit_id, unit.owner_viewer_id, unit.damage, unit.is_alive)).ToArray(), row.remain_time)),
+			Rows(Waves).Select(row => new TowerWaveResultInfo(row.WaveNum, Rows(row.UnitInfoList).Select(unit => new TowerWaveResultUnitInfo(unit.UnitId, unit.OwnerViewerId, unit.Damage, unit.IsAlive)).ToArray(), row.RemainTime)),
 			Rows(UnitResults).Select(row => row.ToDictionary(pair => pair.Key, pair => pair.Value is { } value ? new LabyrinthUnitResultInfo(value.Hp, value.MaxHp, value.Energy) : throw new InvalidDataException("Null EX prior unit result."))),
 			Rows(ClearTypes), EnemyContinuation is null ? null : Rows(EnemyContinuation).Select(row => Rows(row).Select(unit => new ContinuousUnit(unit.UnitId, unit.IdentifyNum, unit.Hp, unit.Energy, Counters(unit.SkillLimitCounter)))));
 	}
 }
 
-public sealed record LabyrinthExCounterInput([property: JsonRequired] int skill_id, [property: JsonRequired] int counter);
+public sealed record LabyrinthExCounterInput([property: JsonRequired, JsonPropertyName("skill_id")] int SkillId, [property: JsonRequired, JsonPropertyName("counter")] int Counter);
 public sealed record LabyrinthExUnitResultInput([property: JsonRequired] long Hp, [property: JsonRequired] long MaxHp, [property: JsonRequired] double Energy);
 public sealed record LabyrinthExSkinInput([property: JsonRequired] int IconSkinId, [property: JsonRequired] int SdSkinId,
 	[property: JsonRequired] int StillSkinId, [property: JsonRequired] int MotionId);
@@ -115,14 +115,15 @@ public sealed record LabyrinthExEnemyInput([property: JsonRequired] int UnitId, 
 	[property: JsonRequired] long MaxHp, [property: JsonRequired] long SavedHp, [property: JsonRequired] int Level,
 	[property: JsonRequired] int Rarity, [property: JsonRequired] int PromotionLevel, [property: JsonRequired] int EnemyColor,
 	[property: JsonRequired, JsonIgnore(Condition = JsonIgnoreCondition.Never)] LabyrinthExSkinInput? SkinData);
-public sealed record LabyrinthExPartInput([property: JsonRequired] int parts_id, [property: JsonRequired] long hp);
-public sealed record LabyrinthExDeadInput([property: JsonRequired] long owner_viewer_id, [property: JsonRequired] int unit_id,
-	[property: JsonRequired] int retired, [property: JsonRequired] long hp, [property: JsonRequired] int energy,
-	[property: JsonRequired] LabyrinthExCounterInput[] skill_limit_counter, [property: JsonRequired] long damage,
-	[property: JsonRequired] LabyrinthExPartInput[] parts_list);
-public sealed record LabyrinthExWaveUnitInput([property: JsonRequired] int unit_id, [property: JsonRequired] long owner_viewer_id,
-	[property: JsonRequired] long damage, [property: JsonRequired] int is_alive);
-public sealed record LabyrinthExWaveInput([property: JsonRequired] int wave_num, [property: JsonRequired] LabyrinthExWaveUnitInput[] unit_info_list,
-	[property: JsonRequired] int remain_time);
+// JsonPropertyName keeps the v2 wire names of the records below; v3 documents use the member names.
+public sealed record LabyrinthExPartInput([property: JsonRequired, JsonPropertyName("parts_id")] int PartsId, [property: JsonRequired, JsonPropertyName("hp")] long Hp);
+public sealed record LabyrinthExDeadInput([property: JsonRequired, JsonPropertyName("owner_viewer_id")] long OwnerViewerId, [property: JsonRequired, JsonPropertyName("unit_id")] int UnitId,
+	[property: JsonRequired, JsonPropertyName("retired")] int Retired, [property: JsonRequired, JsonPropertyName("hp")] long Hp, [property: JsonRequired, JsonPropertyName("energy")] int Energy,
+	[property: JsonRequired, JsonPropertyName("skill_limit_counter")] LabyrinthExCounterInput[] SkillLimitCounter, [property: JsonRequired, JsonPropertyName("damage")] long Damage,
+	[property: JsonRequired, JsonPropertyName("parts_list")] LabyrinthExPartInput[] PartsList);
+public sealed record LabyrinthExWaveUnitInput([property: JsonRequired, JsonPropertyName("unit_id")] int UnitId, [property: JsonRequired, JsonPropertyName("owner_viewer_id")] long OwnerViewerId,
+	[property: JsonRequired, JsonPropertyName("damage")] long Damage, [property: JsonRequired, JsonPropertyName("is_alive")] int IsAlive);
+public sealed record LabyrinthExWaveInput([property: JsonRequired, JsonPropertyName("wave_num")] int WaveNum, [property: JsonRequired, JsonPropertyName("unit_info_list")] LabyrinthExWaveUnitInput[] UnitInfoList,
+	[property: JsonRequired, JsonPropertyName("remain_time")] int RemainTime);
 public sealed record LabyrinthExContinuousInput([property: JsonRequired] int UnitId, [property: JsonRequired] int IdentifyNum,
 	[property: JsonRequired] long Hp, [property: JsonRequired] int Energy, [property: JsonRequired] LabyrinthExCounterInput[] SkillLimitCounter);

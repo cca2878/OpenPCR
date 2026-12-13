@@ -77,7 +77,7 @@ internal static class LabyrinthRequestTests
 			new[] { new[] { new LabyrinthExContinuousInput(enemy, 1, hp, 0, counters) } });
 		ex["Labyrinth"]!["start_state"] = JsonSerializer.SerializeToNode(state);
 		var loadedState = BattleRequest.Parse(ex.ToJsonString()).Labyrinth!.StartState!;
-		check(loadedState.Enemies[0].Hp == hp && loadedState.EnemyContinuation![0][0].SkillLimitCounter[0].counter == 7 && loadedState.UnitResults[0][id].Energy == 3.25,
+		check(loadedState.Enemies[0].Hp == hp && loadedState.EnemyContinuation![0][0].SkillLimitCounter[0].Counter == 7 && loadedState.UnitResults[0][id].Energy == 3.25,
 			"EX start state lost int64 HP, skill counters or prior results.");
 		ex["Labyrinth"]!["start_state"]!["UnitResults"]![0]![id.ToString()]!.AsObject().Remove("Hp");
 		Reject(ex.ToJsonString(), "Missing EX prior HP silently became zero.");
