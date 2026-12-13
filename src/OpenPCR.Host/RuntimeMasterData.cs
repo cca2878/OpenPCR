@@ -30,15 +30,15 @@ internal sealed class RuntimeMasterData : IDisposable
 		if (ManagerSingleton<MasterDataManager>.Instance is not null) throw new InvalidOperationException("A masterdata runtime is already active.");
 		RuntimeBinding.Instance(typeof(ManagerSingleton<>), typeof(MasterDataManager), Manager);
 	}
-	public void LoadBattleTables() => LoadBattleTablesCore(null);
+	public void LoadBattleTables() => LoadBattleTablesCore(null, null);
 	internal void LoadBattleTables(PreparedBattleInputs input)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 		var scope = BuildScope(input);
 		activeScope = scope;
-		LoadBattleTablesCore(scope);
+		LoadBattleTablesCore(scope, input.ClanMap);
 	}
-	private void LoadBattleTablesCore(BattleMasterScope? scope)
+	private void LoadBattleTablesCore(BattleMasterScope? scope, ClanBattleMap? explicitClanMap)
 	{
 		Load("masterTalent", "talent");
 		Load("masterUnitPosAdjustment", "unit_pos_adjustment");
@@ -70,7 +70,8 @@ internal sealed class RuntimeMasterData : IDisposable
 		GroupContentTarget<MasterTalentFormationOverwrite.TalentFormationOverwrite>(formation, "_dictionaryOfListWithContentTypeAndTargetValue1", scope);
 		var extra = LoadScoped("masterExtraEffectData", "extra_effect_data", scope?.ExtraEffectIds);
 		GroupContentTarget<MasterExtraEffectData.ExtraEffectData>(extra, "_dictionaryOfListWithContentTypeAndTargetValue1", scope);
-		var clanMap = Load("masterClanBattle2MapData", "clan_battle_2_map_data", "id");
+		var clanMap = (MasterClanBattle2MapData)Load("masterClanBattle2MapData", "clan_battle_2_map_data", "id");
+		if (explicitClanMap is not null) ApplyClanMap(clanMap, explicitClanMap);
 		Group(clanMap, "_dictionaryOfListWithClanBattleId", static (MasterClanBattle2MapData.ClanBattle2MapData row) => row.clan_battle_id, "SELECT DISTINCT clan_battle_id FROM clan_battle_2_map_data");
 		Load("masterExEquipmentData", "ex_equipment_data");
 		Load("masterEReduction", "e_reduction");
@@ -189,6 +190,19 @@ internal sealed class RuntimeMasterData : IDisposable
 		var row = (MasterClanBattle2MapData.ClanBattle2MapData)RuntimeHelpers.GetUninitializedObject(typeof(MasterClanBattle2MapData.ClanBattle2MapData));
 		clanMapSetter(row, values, bossIds);
 		return row;
+	}
+	private static void ApplyClanMap(MasterClanBattle2MapData master, ClanBattleMap map)
+	{
+		// The training ground enumerates the primary index in map ID order before looking up the period group.
+		var index = master.dictionary;
+		var rows = index.Where(pair => pair.Value.clan_battle_id != map.ClanBattleId).ToDictionary();
+		foreach (var row in map.Rows)
+		{
+			var runtimeRow = PrepareClanMap([map.ClanBattleId, row.LapFrom, row.LapTo, row.AuraEffect, row.Phase], row.Bosses.Select(slot => slot.BossId).ToArray());
+			rows.Add(row.Id, runtimeRow);
+		}
+		index.Clear();
+		foreach (var pair in rows.OrderBy(pair => pair.Key)) index.Add(pair.Key, pair.Value);
 	}
 
 	internal static string Column(string name) => string.Concat(name.Select(character => char.IsUpper(character) ? "_" + char.ToLowerInvariant(character) : character.ToString())).TrimStart('_');

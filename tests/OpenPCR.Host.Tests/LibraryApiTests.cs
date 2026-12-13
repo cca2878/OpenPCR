@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Elements;
+using Elements.Data;
 using OpenPCR.Host;
 
 internal static class LibraryApiTests
@@ -113,8 +116,48 @@ internal static class LibraryApiTests
 			var again = session.ReadBattleResult();
 			Check(first.BattleFrame == again.BattleFrame && first.Csv == again.Csv && first.RandomState.Equals(again.RandomState), "Checkpoint replay changed.");
 		}
-		Check(simulator.Run(clan).Settlement is { TotalDamage: >= 0 }, "Typed trial settlement is missing.");
+		var trial = simulator.Run(clan);
+		Check(trial.Settlement is { TotalDamage: >= 0 }, "Typed trial settlement is missing.");
+		CheckClanMap(simulator, clan, trial);
 		Console.WriteLine("Library API: typed runs, ownership, failed transition, controls, EX resume and checkpoint replay passed.");
+	}
+
+	private static void CheckClanMap(BattleSimulator simulator, ClanBattleRequest trial, BattleReport<ClanBattleSettlement> expected)
+	{
+		int period = trial.ClanBattle.ClanBattleId;
+		var rows = new List<ClanBattleMapRow>();
+		using (var resources = simulator.OpenDatabases())
+		using (var command = resources.Master.CreateCommand())
+		{
+			command.CommandText = "SELECT * FROM clan_battle_2_map_data WHERE clan_battle_id = $period ORDER BY id DESC";
+			command.Parameters.AddWithValue("$period", period);
+			using var reader = command.ExecuteReader();
+			int Next(string column) => reader.GetInt32(reader.GetOrdinal(column));
+			while (reader.Read())
+			{
+				var bosses = Enumerable.Range(1, 5).Select(slot => new ClanBattleBossSlot(Next("boss_id_" + slot), Next("wave_group_id_" + slot)));
+				rows.Add(new(1_000_000 + Next("id"), Next("phase"), Next("lap_num_from"), Next("lap_num_to"), Next("aura_effect"), bosses));
+			}
+		}
+		var map = new ClanBattleMap(period, rows);
+		rows.Clear();
+		var preferredIds = map.Rows.Select(row => row.Id).Order().ToArray();
+		using (var sequence = simulator.Start(trial with { Map = map }))
+		{
+			var master = ManagerSingleton<MasterDataManager>.Instance.masterClanBattle2MapData;
+			var group = master.GetListWithClanBattleId(period);
+			Check(master.dictionary.Where(row => row.Value.clan_battle_id == period).Select(row => row.Key).SequenceEqual(preferredIds) &&
+				group.SequenceEqual(preferredIds.Select(id => master.Get(id))), "Explicit maps lost map ID order or the runtime period index.");
+			var actual = sequence.RunToEnd().Battles.Single();
+			Check(actual.Battle.Csv == expected.Battle.Csv && actual.Battle.RandomState.Equals(expected.Battle.RandomState) &&
+				((ClanBattleSettlement?)actual.Settlement)?.TotalDamage == expected.Settlement?.TotalDamage, "Explicit maps changed the equivalent trial.");
+		}
+		using (simulator.CreateSession(simulator.Prepare(trial)))
+		{
+			var master = ManagerSingleton<MasterDataManager>.Instance.masterClanBattle2MapData;
+			Check(!preferredIds.Any(master.dictionary.ContainsKey) && master.GetListWithClanBattleId(period).Count == preferredIds.Length,
+				"Explicit maps leaked into a later deployment-backed session.");
+		}
 	}
 
 	private static void CheckStandardSkills(BattleSimulator simulator, ArenaRequest arena, BattleCharacter hiyori)

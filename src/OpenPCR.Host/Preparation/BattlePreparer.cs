@@ -33,10 +33,10 @@ public static class BattlePreparer
 		{
 			using var database = simulator.OpenDatabases();
 			var plan = BattlePlanner.PlanClan(request, database.MasterVersion, new GrowthMasterData(database.Master));
-			return new(Prepare(plan, database), plan.Execution);
+			return new(Prepare(plan, database, request.Map), plan.Execution);
 		}
 	}
-	internal static PreparedBattleInputs Prepare(PlannedBattle plan, ResourceDatabases resources)
+	internal static PreparedBattleInputs Prepare(PlannedBattle plan, ResourceDatabases resources, ClanBattleMap? clanMap = null)
 	{
 		var definition = plan.Definition;
 		definition.Validate();
@@ -61,6 +61,6 @@ public static class BattlePreparer
 		var team = new OpenPCR.BattleInputs.PreparedTeamGrowth(calculator.CalculateTeam(), calculator.CalculateTeam(true));
 		var products = new PreparedBattleProducts(definition.MasterVersion, owned, support, enemies, limited, team, account, parameters);
 		resources.RequireUnitPrefabs(products);
-		return new(definition, products) { ResourceRoot = resources.Root };
+		return new(definition, products) { ResourceRoot = resources.Root, ClanMap = clanMap };
 	}
 }

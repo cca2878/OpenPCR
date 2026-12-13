@@ -83,11 +83,16 @@ public sealed record ClanBattleStage(int ClanBattleId, int Phase, int OrderNum, 
 
 public sealed record ClanBattleRequest(BattlePlayer Player, BattleDeviceSettings Settings, ClanBattleStage ClanBattle, BattleRound Battle) : BattleScenario(Player, Settings)
 {
+	/// <summary>Team maps supplied for this request's period. A null value uses the deployed masterdata.</summary>
+	public ClanBattleMap? Map { get; init; }
+
 	internal override int BattleCount => 1;
 	internal override void ValidateMode()
 	{
 		if (ClanBattle is null || Battle?.Party is null) throw new InvalidDataException("Clan battle context and party are required.");
 		ClanBattle.Validate();
+		if (Map is { } map && map.ClanBattleId != ClanBattle.ClanBattleId)
+			throw new InvalidDataException("Explicit clan map period differs from the requested period.");
 		foreach (var unit in Battle.Party.Characters) unit.Validate();
 		if (!ClanBattle.IsTrial && Battle.Party.Support is not null) throw new NotSupportedException("Clan battle support is unavailable.");
 		Battle.Formation().Validate("Party", allowSupport: ClanBattle.IsTrial);

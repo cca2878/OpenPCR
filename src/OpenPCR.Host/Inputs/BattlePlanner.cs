@@ -33,20 +33,28 @@ internal static class BattlePlanner
 	{
 		var clan = request.ClanBattle;
 		var battle = request.Battle.Formation();
-		var map = ClanMapRow(master, clan.ClanBattleId, clan.Phase, clan.LapNum);
-		int waveGroup = map.Int("wave_group_id_" + clan.OrderNum);
+		var (lapFrom, slot) = ResolveClanBoss(request, master);
+		int waveGroup = slot.WaveGroupId;
 		// wave_group_data is keyed by id; drop variants repeat other wave_group_id values, a clan wave group has one row.
 		var waves = master.Rows("wave_group_data").Where(row => row.Int("wave_group_id") == waveGroup).ToArray() is { Length: 1 } single ? single[0]
 			: throw new InvalidDataException("Clan battle wave group must have exactly one row: " + waveGroup);
 		int[] enemies = Enumerable.Range(1, 5).Select(i => waves.Int("enemy_id_" + i)).Where(id => id != 0).ToArray();
 		if (enemies.Length == 0) throw new InvalidDataException("Clan battle wave group has no enemies: " + waveGroup);
-		int standardLimit = master.Rows("clan_battle_period").Where(row => row.Int("clan_battle_id") == clan.ClanBattleId).OrderBy(row => row.Int("period")).Select(row => row.Int("limit_time")).DefaultIfEmpty(-1).First();
+		int? periodLimit = master.Rows("clan_battle_period").Where(row => row.Int("clan_battle_id") == clan.ClanBattleId)
+			.OrderBy(row => row.Int("period")).Select(row => (int?)row.Int("limit_time")).FirstOrDefault();
+		int? suppliedLimit = request.Map?.StandardLimitTime;
+		if (periodLimit is { } published && suppliedLimit is { } supplied && published != supplied)
+			throw new InvalidDataException($"Clan map standard time limit {supplied} differs from period {clan.ClanBattleId}'s {published} seconds.");
+		int standardLimit = periodLimit ?? suppliedLimit ?? -1;
 		if (standardLimit <= 0) throw new InvalidDataException("Clan battle has no period: " + clan.ClanBattleId);
 		if (clan.LimitTime is { } customLimit && (customLimit <= 0 || customLimit > standardLimit))
 			throw new InvalidDataException($"ClanBattle limit_time must be in 1..{standardLimit}, got {customLimit}.");
 		float timeLimit = clan.LimitTime ?? standardLimit;
-		int background = master.Require("clan_battle_2_boss_data", ("boss_id", map.Int("boss_id_" + clan.OrderNum))).Int("background");
-		int lap = clan.LapNum ?? map.Int("lap_num_from");
+		var boss = master.Require("clan_battle_2_boss_data", "boss_id", slot.BossId);
+		if (request.Map is not null && (boss.Int("clan_battle_id") != clan.ClanBattleId || boss.Int("order_num") != clan.OrderNum))
+			throw new InvalidDataException($"Boss {slot.BossId} does not belong to period {clan.ClanBattleId} slot {clan.OrderNum}.");
+		int background = boss.Int("background");
+		int lap = clan.LapNum ?? lapFrom;
 		BattleClan? clanScene = null; BattleTrial? trialScene = null;
 		if (clan.IsTrial) trialScene = new BattleTrial(clan.ClanBattleId, clan.OrderNum, clan.Phase, clan.InfinityHp ? 1 : 0, 0);
 		else
@@ -65,16 +73,36 @@ internal static class BattlePlanner
 	}
 
 	/// <summary>
-	/// The clan map row of a scene: the row whose lap range contains <paramref name="lap"/>, or without a lap the row
+	/// The clan map row of a scene: the row whose lap range contains the requested lap, or without a lap the row
 	/// with the largest lap_num_from in the phase (the row the training ground uses).
 	/// </summary>
-	internal static GrowthMasterData.Row ClanMapRow(GrowthMasterData master, int clanBattleId, int phase, int? lap)
+	private static T SelectClanMapRow<T>(IEnumerable<T> phaseRows, ClanBattleStage clan, Func<T, (int From, int To)> range) where T : class
 	{
-		var rows = master.Rows("clan_battle_2_map_data").Where(row => row.Int("clan_battle_id") == clanBattleId && row.Int("phase") == phase).OrderBy(row => row.Int("lap_num_from")).ToArray();
-		if (rows.Length == 0) throw new InvalidDataException("No clan battle map for " + clanBattleId + " phase " + phase + ".");
-		if (lap is not { } value) return rows[^1];
-		return rows.SingleOrDefault(row => row.Int("lap_num_from") <= value && (row.Int("lap_num_to") == -1 || row.Int("lap_num_to") >= value))
-			?? throw new InvalidDataException("Lap " + value + " is outside the map of " + clanBattleId + " phase " + phase + ".");
+		var rows = phaseRows.OrderBy(row => range(row).From).ToArray();
+		if (rows.Length == 0) throw new InvalidDataException($"No clan battle map for {clan.ClanBattleId} phase {clan.Phase}.");
+		if (clan.LapNum is not { } lap) return rows[^1];
+		return rows.SingleOrDefault(row =>
+		{
+			var (from, to) = range(row);
+			return from <= lap && (to == -1 || lap <= to);
+		}) ?? throw new InvalidDataException($"Lap {lap} is outside the map of {clan.ClanBattleId} phase {clan.Phase}.");
+	}
+
+	private static (int LapFrom, ClanBattleBossSlot Boss) ResolveClanBoss(ClanBattleRequest request, GrowthMasterData master)
+	{
+		const string table = "clan_battle_2_map_data";
+		var clan = request.ClanBattle;
+		if (request.Map is { } map)
+		{
+			foreach (var row in map.Rows)
+				if (master.Find(table, "id", row.Id) is { } deployed && deployed.Int("clan_battle_id") != map.ClanBattleId)
+					throw new InvalidDataException($"Clan map ID {row.Id} already belongs to another period.");
+			var explicitRow = SelectClanMapRow(map.Rows.Where(row => row.Phase == clan.Phase), clan, static row => (row.LapFrom, row.LapTo));
+			return (explicitRow.LapFrom, explicitRow.Bosses[clan.OrderNum - 1]);
+		}
+		var rowFromMaster = SelectClanMapRow(master.Rows(table).Where(row => row.Int("clan_battle_id") == clan.ClanBattleId && row.Int("phase") == clan.Phase),
+			clan, static row => (row.Int("lap_num_from"), row.Int("lap_num_to")));
+		return (rowFromMaster.Int("lap_num_from"), new(rowFromMaster.Int("boss_id_" + clan.OrderNum), rowFromMaster.Int("wave_group_id_" + clan.OrderNum)));
 	}
 
 	internal static BattleDefinition ArenaDefinition(ArenaChallenge request, string masterVersion, BattleFormation battle, PreparedArenaRoster arena, GrowthMasterData master)

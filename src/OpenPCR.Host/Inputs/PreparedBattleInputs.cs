@@ -14,6 +14,7 @@ public sealed class PreparedBattleInputs
 {
 	private readonly BattleDefinition definition;
 	internal string? ResourceRoot { get; init; }
+	internal ClanBattleMap? ClanMap { get; init; }
 	public BattleDefinition Definition => definition.Copy();
 	public PreparedBattleProducts Products { get; }
 	public PreparedLabyrinthContext? Labyrinth { get; }
