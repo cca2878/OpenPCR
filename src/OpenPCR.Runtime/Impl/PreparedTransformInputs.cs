@@ -2,6 +2,7 @@ using global::OpenPCR.Runtime.Impl;
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace OpenPCR.Runtime.Impl
 {
@@ -108,6 +109,7 @@ namespace OpenPCR.Runtime.Impl
 			BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y) &&
 			BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) &&
 			BitConverter.SingleToInt32Bits(a.W) == BitConverter.SingleToInt32Bits(b.W);
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		private static bool CachedWorld(object transform, out PoseEntry entry)
 		{
 			if (poses is not null && poses.TryGetValue(transform, out entry!) && entry.WorldEpoch == worldEpoch) return true;
@@ -136,6 +138,7 @@ namespace OpenPCR.Runtime.Impl
 			ArgumentNullException.ThrowIfNull(multiply); ArgumentNullException.ThrowIfNull(rotate);
 			InvalidateWorld(); multiplyRotation = multiply; rotateVector = rotate;
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		private static PoseEntry Require(object transform)
 		{
 			var node = SceneScripting.TryTransformNode(transform);
@@ -144,6 +147,7 @@ namespace OpenPCR.Runtime.Impl
 			return entry;
 		}
 		// Require followed by Parent on the same wrapper, read in one scene access with the same failure order.
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		private static PoseEntry Require(object transform, out object? parent)
 		{
 			var node = SceneScripting.TryTransformNode(transform, out parent);
@@ -151,6 +155,7 @@ namespace OpenPCR.Runtime.Impl
 				throw new InvalidOperationException("Transform has no explicit prepared pose.");
 			return entry;
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static EngineVector LocalPosition(object transform) => Require(transform).LocalPosition;
 		private static void RequirePlanar(EngineQuaternion rotation)
 		{
@@ -230,19 +235,23 @@ namespace OpenPCR.Runtime.Impl
 				LocalScale(transform, new(scale.X / parentScale.X, scale.Y / parentScale.Y, scale.Z / parentScale.Z));
 			}
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static EngineVector LocalScale(object transform) => Require(transform).LocalScale;
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static void LocalPosition(object transform, EngineVector value)
 		{
 			var pose = Require(transform);
 			if (BitEquals(pose.LocalPosition, value)) return;
 			pose.LocalPosition = value; InvalidateSubtree(pose.Node);
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static void LocalScale(object transform, EngineVector value)
 		{
 			var pose = Require(transform);
 			if (BitEquals(pose.LocalScale, value)) return;
 			pose.LocalScale = value; InvalidateSubtree(pose.Node);
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static EngineVector Scale(object transform)
 		{
 			if (CachedWorld(transform, out var cached)) return cached.WorldScale;
@@ -262,6 +271,7 @@ namespace OpenPCR.Runtime.Impl
 			}
 			return result;
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static EngineVector Position(object transform)
 		{
 			var pose = Require(transform, out var parent);
@@ -272,6 +282,7 @@ namespace OpenPCR.Runtime.Impl
 			var parent = SceneScripting.Parent(transform); LocalPosition(transform, parent is null ? value : InverseTransformPoint(parent, value));
 		}
 		private const int CachedDepth = 32;
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static EngineVector TransformPoint(object transform, EngineVector value)
 		{
 			if (CachedWorld(transform, out var cached))
@@ -305,6 +316,7 @@ namespace OpenPCR.Runtime.Impl
 		}
 		// TransformPoint at chain level: Position(level) + Multiply(Scale(level), value), where Position recurses into the
 		// parent and Scale folds the local scales upward from (1, 1, 1), exactly as the uncached members compute them.
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		private static EngineVector AxisAlignedPoint(ReadOnlySpan<EngineVector> positions, ReadOnlySpan<EngineVector> scales, int level, EngineVector value)
 		{
 			var position = level + 1 == positions.Length ? positions[level] : AxisAlignedPoint(positions, scales, level + 1, positions[level]);
@@ -341,6 +353,7 @@ namespace OpenPCR.Runtime.Impl
 			if (scale.X == 0 || scale.Y == 0 || scale.Z == 0) throw new NotSupportedException("Singular transform inversion requires the Native matrix mechanism.");
 			return new(local.X / scale.X, local.Y / scale.Y, local.Z / scale.Z);
 		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
 		private static EngineVector Multiply(EngineVector a, EngineVector b) => new(a.X * b.X, a.Y * b.Y, a.Z * b.Z);
 		public static void EndSession()
 		{

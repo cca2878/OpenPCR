@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 
 namespace OpenPCR;
 
@@ -11,6 +12,7 @@ public static class SharedBoxes
 {
 	private static readonly ConcurrentDictionary<(Type, long), object> boxes = new();
 	private static readonly object True = true, False = false;
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public static object? Share(object? value) => value switch
 	{
 		long v => boxes.GetOrAdd((typeof(long), v), static (_, box) => box, (object)v),

@@ -111,6 +111,7 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 		}
 		throw new NotSupportedException("Coroutine yield requires its Native scheduling producer: " + yielded.GetType().FullName);
 	}
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	private void CompactRemoved()
 	{
 		if (!anyRemoved) return;
@@ -128,6 +129,7 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 		if (nextFrame <= frame) throw new ArgumentOutOfRangeException(nameof(nextFrame));
 		frame = nextFrame;
 	}
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public void Update()
 	{
 		// Routines started during this pass are appended past the initial count and removals wait for CompactRemoved, so

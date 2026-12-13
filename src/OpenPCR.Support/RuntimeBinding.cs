@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 
 namespace OpenPCR;
@@ -17,6 +18,7 @@ public static class RuntimeBinding
 	private static readonly ConcurrentDictionary<CallKey, MethodInfo> methods = new();
 	private readonly record struct CallKey(Type Type, string Name, int Count, Type? A0, Type? A1, Type? A2, Type? A3);
 
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public static void Set(object target, string name, object? value)
 	{
 		var type = target is Type declaration ? declaration : target.GetType();
@@ -52,6 +54,7 @@ public static class RuntimeBinding
 			: System.Linq.Expressions.Expression.Convert(value, field.FieldType);
 		return System.Linq.Expressions.Expression.Lambda<Action<object?, object?>>(System.Linq.Expressions.Expression.Assign(target, converted), receiver, value).Compile();
 	}
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public static object? Get(object target, string name)
 	{
 		var type = target is Type declaration ? declaration : target.GetType();

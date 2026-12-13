@@ -3,6 +3,7 @@ using global::OpenPCR.Runtime.Impl;
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace OpenPCR.Runtime.Impl
 {
@@ -162,6 +163,7 @@ namespace OpenPCR.Runtime.Impl
 			if (state.OwnerThread != Environment.CurrentManagedThreadId) throw new InvalidOperationException("Prepared scene bindings belong to the thread that initialized them.");
 			return state;
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		private static Node Owner(Session state, object wrapper)
 		{
 			if (wrapper is null || !state.Owners.TryGetValue(wrapper, out var binding) || EngineObjectIdentity.ReadPointer(wrapper) != binding.Handle)
@@ -173,11 +175,13 @@ namespace OpenPCR.Runtime.Impl
 			var node = Owner(state, wrapper);
 			return ReferenceEquals(node.GameObject.Wrapper, wrapper) ? node : throw new ArgumentException("GameObject fields require the actual GameObject wrapper.");
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static object GameObject(object component)
 		{
 			if (component is not global::OpenPCR.Runtime.Api.Component) throw new ArgumentException("An actual Component wrapper is required.");
 			return Owner(Get(), component).GameObject.Wrapper;
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static object Transform(object wrapper) { return Owner(Get(), wrapper).Components[0].Wrapper; }
 		public static object? GetComponent(object gameObject, Type type)
 		{
@@ -253,6 +257,7 @@ namespace OpenPCR.Runtime.Impl
 			if (state.Owners.Remove(component, out var removedBinding)) state.HandleValues.Remove(removedBinding.Handle);
 			EngineObjectIdentity.Unbind(component);
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static object? Parent(object transform)
 		{
 			var node = Owner(Get(), transform);
@@ -261,17 +266,20 @@ namespace OpenPCR.Runtime.Impl
 		}
 		/// <summary>One readout of <see cref="Transform"/>'s identity check and <see cref="Parent"/>: returns whether
 		/// the wrapper is its node's actual Transform, and that node's parent Transform.</summary>
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static bool TransformParent(object transform, out object? parent)
 		{
 			var node = Owner(Get(), transform);
 			parent = node.Parent?.Components[0].Wrapper;
 			return ReferenceEquals(node.Components[0].Wrapper, transform);
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		internal static Node? TryTransformNode(object transform)
 		{
 			var node = Owner(Get(), transform);
 			return ReferenceEquals(node.Components[0].Wrapper, transform) ? node : null;
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		internal static Node? TryTransformNode(object transform, out object? parent)
 		{
 			var node = Owner(Get(), transform);
@@ -424,11 +432,13 @@ namespace OpenPCR.Runtime.Impl
 			finally { PreparedTransformInputs.InvalidateWorld(); }
 		}
 		public static bool ActiveSelf(object gameObject) { return GameObjectNode(Get(), gameObject).ActiveSelf; }
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static bool ActiveInHierarchy(object gameObject)
 		{
 			var state = Get();
 			return Hierarchy(state, GameObjectNode(state, gameObject));
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		private static bool Hierarchy(Session state, Node node)
 		{
 			if (node.HierarchyCache != byte.MaxValue) return node.HierarchyCache != 0;
@@ -480,6 +490,7 @@ namespace OpenPCR.Runtime.Impl
 		/// validation run in the complete publication's order before any field changes; the registered table is rebuilt
 		/// in node and component order and hierarchy caches are left invalidated, as a complete publication leaves them.
 		/// </summary>
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static void PublishActivity(object gameObject, bool activeSelf, Func<object, bool> enabled)
 		{
 			ArgumentNullException.ThrowIfNull(enabled);
@@ -516,6 +527,7 @@ namespace OpenPCR.Runtime.Impl
 		/// suppression and caches are reset for every node as in the complete publication. Otherwise the complete
 		/// publication runs.
 		/// </summary>
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static void PublishActivity(object gameObject, bool activeSelf, Func<object, bool> enabled, long enabledVersion)
 		{
 			ArgumentNullException.ThrowIfNull(enabled);
@@ -550,6 +562,7 @@ namespace OpenPCR.Runtime.Impl
 		/// single Behaviour enabled-state change that advances the enabled version from <paramref name="previousVersion"/>
 		/// to <paramref name="nextVersion"/> without changing any other Behaviour's enabled value.
 		/// </summary>
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public static void PublishBehaviourEnabled(object behaviour, bool behaviourEnabled, object gameObject, bool activeSelf, Func<object, bool> enabled, long previousVersion, long nextVersion)
 		{
 			ArgumentNullException.ThrowIfNull(enabled);
@@ -585,6 +598,7 @@ namespace OpenPCR.Runtime.Impl
 			}
 			state.ActivityEnabled = enabled; state.ActivityVersion = nextVersion; state.ActivityEpoch = structureEpoch;
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		private static void RefreshRegistered(Session state, Node node, bool ancestorsActive, Func<object, bool> enabled)
 		{
 			bool active = ancestorsActive && node.ActiveSelf;

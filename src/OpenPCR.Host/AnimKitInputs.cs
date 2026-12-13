@@ -737,6 +737,7 @@ internal sealed class AnimKitInputs
 		};
 		return (type << 24) + index;
 	}
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	private static ExposedList<Timeline> ReadPackedTimelines(ReadOnlySpan<byte> rawData, PackedSpineAnimation animation, List<(int Offset, int Length)> messages, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
 	{
 		var entries = animation.Entries; var frames = animation.PoseFrames; var curveTypes = animation.PoseCurveTypes; var parameters = animation.PoseCurveParams;
@@ -971,6 +972,7 @@ internal sealed class AnimKitInputs
 		}
 		return timeline;
 	}
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public static void RequireUnsubscribedEvents(BattleAnimKitController controller)
 	{
 		var state = controller.state;

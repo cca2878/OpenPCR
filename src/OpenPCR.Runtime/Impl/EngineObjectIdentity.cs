@@ -24,6 +24,7 @@ namespace OpenPCR.Runtime.Impl
 			CachedPtrField(target) = enginePointer;
 			SceneScripting.StructureChanged(); // Liveness that scene validation and cached world reads check.
 		}
+		[MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
 		internal static IntPtr ReadPointer(object wrapper)
 		{
 			if (wrapper is null) throw new ArgumentNullException(nameof(wrapper));

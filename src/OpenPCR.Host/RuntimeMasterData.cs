@@ -199,6 +199,7 @@ internal sealed class RuntimeMasterData : IDisposable
 		return parentIds.Distinct().Select(table.Get).OfType<MasterEnemyMParts.EnemyMParts>()
 			.SelectMany(parts => Enumerable.Range(1, 5).Select(parts.GetChildUnitId)).Where(id => id != 0).Distinct().ToArray();
 	}
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	public void PrepareEnemyLookupMisses(IEnumerable<int> ids, bool allowLabyrinth = false)
 	{
 		// Exact Native fallback order, including Sekai's different key. Dedicated Labyrinth rows
@@ -264,6 +265,7 @@ internal sealed class RuntimeMasterData : IDisposable
 				for (int i = 0; i < rows.Length; i++) byKey.Add(rows[i].Key, rows[i].Source);
 			}
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public void Populate(IDictionary destination)
 		{
 			var target = (Dictionary<TKey, TRow>)destination;
@@ -274,6 +276,7 @@ internal sealed class RuntimeMasterData : IDisposable
 				target.Add(entry.Key, create(entry.Source));
 			}
 		}
+		[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 		public void PopulateSelected(IDictionary destination, IReadOnlyCollection<int> keys)
 		{
 			if (typeof(TKey) != typeof(int) || byKey is null) throw new InvalidOperationException("Scoped population requires an int-indexed table.");
@@ -490,6 +493,7 @@ internal sealed class RuntimeMasterData : IDisposable
 		=> LoadCore(property, table, order, null);
 	private object LoadScoped(string property, string table, IReadOnlyCollection<int>? selectedKeys)
 		=> LoadCore(property, table, null, selectedKeys);
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	private object LoadCore(string property, string table, string? order, IReadOnlyCollection<int>? selectedKeys)
 	{
 		var binding = GetTableBinding(property);
@@ -512,6 +516,7 @@ internal sealed class RuntimeMasterData : IDisposable
 		return master;
 	}
 
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	private ITableRows ReadTableRows(string table, string? order, Type keyType, Type rowType, IDictionary? firstTable)
 	{
 		var constructor = rowType.GetConstructors().Where(item => item.GetParameters().All(parameter => parameter.ParameterType.IsPrimitive || parameter.ParameterType == typeof(string)))
@@ -779,6 +784,7 @@ internal sealed class RuntimeMasterData : IDisposable
 		while (reader.Read()) keys.Add(reader.GetInt32(0));
 		return keys.ToArray();
 	});
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	private void GroupContentTarget<TRow>(object master, string field, BattleMasterScope? scope) where TRow : class
 	{
 		var groups = (Dictionary<ulong, List<TRow>>)GetFieldValue(master, field)!;
@@ -1060,6 +1066,7 @@ internal sealed class RuntimeMasterData : IDisposable
 		return new(labEnemyUnitId, relicSkills.ToArray(), replaceRefs);
 	});
 
+	[MethodImpl(MethodImplOptions.AggressiveOptimization)]
 	private BattleMasterScope BuildScope(PreparedBattleInputs input)
 	{
 		var graph = ClosureGraph();
