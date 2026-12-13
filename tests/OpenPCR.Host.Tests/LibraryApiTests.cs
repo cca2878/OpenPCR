@@ -10,6 +10,7 @@ internal static class LibraryApiTests
 		var options = new BattleRunOptions(resources, 50000);
 		BattleRequest Read(string name) => BattleRequest.Read("examples/battles/" + name + ".json");
 		var example = Read("arena");
+		MasterSessionIsolationTests.Run(resources, example.MasterVersion);
 		var simulator = new BattleSimulator(resources, example.MasterVersion);
 		var duel = example.Battles[0];
 		var imported = (ArenaRequest)simulator.Import(example);
