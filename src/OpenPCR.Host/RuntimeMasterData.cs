@@ -16,11 +16,14 @@ namespace OpenPCR.Host;
 internal sealed class RuntimeMasterData : IDisposable
 {
 	private readonly SqliteConnection database;
+	private readonly (string Path, long Length, long Written) identity;
 	// Manager's product database initialization is an InputBoundary. The host supplies every used table below.
 	public MasterDataManager Manager { get; } = (MasterDataManager)RuntimeHelpers.GetUninitializedObject(typeof(MasterDataManager));
 	public RuntimeMasterData(ResourceDatabases resources)
 	{
 		database = resources.Master;
+		var file = new FileInfo(database.DataSource);
+		identity = (file.FullName, file.Length, file.LastWriteTimeUtc.Ticks);
 		if (ManagerSingleton<MasterDataManager>.Instance is not null) throw new InvalidOperationException("A masterdata runtime is already active.");
 		RuntimeBinding.Instance(typeof(ManagerSingleton<>), typeof(MasterDataManager), Manager);
 	}
@@ -57,7 +60,7 @@ internal sealed class RuntimeMasterData : IDisposable
 		var extra = Load("masterExtraEffectData", "extra_effect_data");
 		GroupContentTarget(extra, "_dictionaryOfListWithContentTypeAndTargetValue1");
 		var clanMap = Load("masterClanBattle2MapData", "clan_battle_2_map_data", "id");
-		Group(clanMap, "_dictionaryOfListWithClanBattleId", "_clan_battle_id", Keys("SELECT DISTINCT clan_battle_id FROM clan_battle_2_map_data"));
+		Group(clanMap, "_dictionaryOfListWithClanBattleId", "_clan_battle_id", "SELECT DISTINCT clan_battle_id FROM clan_battle_2_map_data");
 		Load("masterExEquipmentData", "ex_equipment_data");
 		Load("masterEReduction", "e_reduction");
 		var voice = Load("masterSpBattleVoice", "sp_battle_voice");
@@ -67,10 +70,10 @@ internal sealed class RuntimeMasterData : IDisposable
 		var conversion = Load("masterUnitConversion", "unit_conversion");
 		Index(conversion, "_dictionaryOfOrmWithUnitId", "_unit_id");
 		LoadUnitMetadata();
-		Group(voice, "_dictionaryOfListWithUnitId", "_unit_id", Keys("SELECT unit_id FROM unit_data UNION SELECT unit_id FROM unit_enemy_data UNION SELECT prefab_id FROM unit_enemy_data"));
-		Group(rf, "_dictionaryOfListWithSkillId", "_skill_id", Keys("SELECT skill_id FROM skill_data"));
-		Group(rf, "_dictionaryOfListWithRfSkillId", "_rf_skill_id", Keys("SELECT skill_id FROM skill_data"));
-		Group(talent, "_dictionaryOfListWithUnitId", "_unit_id", Keys("SELECT unit_id FROM unit_data UNION SELECT unit_id FROM unit_enemy_data UNION SELECT enemy_id FROM enemy_parameter"));
+		Group(voice, "_dictionaryOfListWithUnitId", "_unit_id", "SELECT unit_id FROM unit_data UNION SELECT unit_id FROM unit_enemy_data UNION SELECT prefab_id FROM unit_enemy_data");
+		Group(rf, "_dictionaryOfListWithSkillId", "_skill_id", "SELECT skill_id FROM skill_data");
+		Group(rf, "_dictionaryOfListWithRfSkillId", "_rf_skill_id", "SELECT skill_id FROM skill_data");
+		Group(talent, "_dictionaryOfListWithUnitId", "_unit_id", "SELECT unit_id FROM unit_data UNION SELECT unit_id FROM unit_enemy_data UNION SELECT enemy_id FROM enemy_parameter");
 	}
 	public void LoadLabyrinthRelicTables()
 	{
@@ -78,8 +81,8 @@ internal sealed class RuntimeMasterData : IDisposable
 		Load("masterLabyrinthRelicEffect", "labyrinth_relic_effect");
 		var skill = Load("masterRelicSkillExecTime", "relic_skill_exec_time", "id");
 		var action = Load("masterRelicActionExecTime", "relic_action_exec_time", "id");
-		Group(skill, "_dictionaryOfListWithSkillId", "_skill_id", Keys("SELECT skill_id FROM skill_data"));
-		Group(action, "_dictionaryOfListWithActionId", "_action_id", Keys("SELECT action_id FROM skill_action"));
+		Group(skill, "_dictionaryOfListWithSkillId", "_skill_id", "SELECT skill_id FROM skill_data");
+		Group(action, "_dictionaryOfListWithActionId", "_action_id", "SELECT action_id FROM skill_action");
 	}
 	public void PrepareLabyrinthQuestLookups(int category, int questId)
 	{
@@ -105,14 +108,13 @@ internal sealed class RuntimeMasterData : IDisposable
 	}
 	private static readonly string[] ClanMapColumns = { "clan_battle_id", "lap_num_from", "lap_num_to", "aura_effect", "phase" };
 	private static readonly string[] ClanMapFields = ClanMapColumns.Select(name => "_" + name).ToArray();
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, long, long, string?, ConstructorInfo), (object?[] Arguments, int[] Values, int[] BossIds)[]> clanMapRows = new();
 	private static MasterClanBattle2MapData.ClanBattle2MapData PrepareClanMap(int[] values, int[] bossIds)
 	{
 		// Named deployed input projection; full product row constructor remains an explicit boundary.
 		var row = (MasterClanBattle2MapData.ClanBattle2MapData)RuntimeHelpers.GetUninitializedObject(typeof(MasterClanBattle2MapData.ClanBattle2MapData));
 		for (int index = 0; index < ClanMapColumns.Length; index++)
 			RuntimeBinding.Set(row, ClanMapFields[index], (global::System.Int32)values[index]);
-		RuntimeBinding.Set(row, "BossIds", (int[])bossIds.Clone());
+		RuntimeBinding.Set(row, "BossIds", bossIds);
 		return row;
 	}
 
@@ -130,7 +132,6 @@ internal sealed class RuntimeMasterData : IDisposable
 		// are projected only when the caller explicitly enables that input scope.
 		var resolved = new Dictionary<int, Func<object?>>();
 		var requested = ids.Distinct().ToArray();
-		var identity = DatabaseIdentity();
 		foreach (int id in requested)
 		{
 			if (RuntimeBinding.Call(Manager.masterEnemyParameter, "Get", id) is not null) continue;
@@ -166,12 +167,94 @@ internal sealed class RuntimeMasterData : IDisposable
 				if (!groups.ContainsKey(id)) groups.Add(id, rows.Where(row => row.unit_id == id).OrderBy(row => row.talent_id).ToList());
 		}
 	}
+	/// <summary>
+	/// Installs a fresh table object with its own containers. Rows come from the deployment build, so
+	/// every battle starts from the same table contents and its own lookup additions stay local.
+	/// </summary>
 	internal object Load(string property, string table, string? order = null)
+	{
+		var built = Shared(tables => tables.Table(this, property, table, order));
+		var type = built.GetType();
+		var master = type.GetConstructors().Single().Invoke(new object?[] { null });
+		RuntimeBinding.Set(Manager, property, master);
+		var cacheField = type.GetField("_lazyPrimaryKeyDictionary", RuntimeBinding.Members)!;
+		var cache = CopyContainer(cacheField.GetValue(built)!);
+		cacheField.SetValue(master, cache);
+		type.GetField("_strictPrimaryKeyDictionary", RuntimeBinding.Members)?.SetValue(master, cache);
+		return master;
+	}
+
+	// Master rows complete SetUp in their constructors. The only later writes are SkillData's load-time
+	// DependActionId assignments, made in table order, and EReduction's deterministic DamageTpReduceRateArray memo.
+	// Rows are therefore shared by every battle of one deployed file; containers are copied per battle.
+	// Rows are built under a build-only manager, so SkillData.masterDataMng never retains a battle's manager.
+	private sealed class DeploymentTables
+	{
+		public readonly (string Path, long Length, long Written) Identity;
+		private readonly MasterDataManager manager = (MasterDataManager)RuntimeHelpers.GetUninitializedObject(typeof(MasterDataManager));
+		private readonly Dictionary<string, object> tables = new(StringComparer.Ordinal);
+		private readonly Dictionary<Type, object> tablesByType = new();
+		private readonly Dictionary<(Type, string), object> groups = new();
+		public DeploymentTables((string, long, long) identity) => Identity = identity;
+		public object Table(RuntimeMasterData reader, string property, string table, string? order)
+		{
+			string key = property + "|" + table + "|" + order;
+			if (tables.TryGetValue(key, out var built)) return built;
+			built = Build(() => reader.Fill(manager, property, table, order));
+			tables.Add(key, built); tablesByType.Add(built.GetType(), built);
+			return built;
+		}
+		public object UnitData(RuntimeMasterData reader)
+		{
+			if (tablesByType.TryGetValue(typeof(MasterUnitData), out var built)) return built;
+			built = Build(() => reader.FillUnitMetadata(manager));
+			tablesByType.Add(typeof(MasterUnitData), built);
+			return built;
+		}
+		/// <summary>The deployment's grouping of the table this battle copy was loaded from.</summary>
+		public object Group(object master, string field, Action<object> build)
+		{
+			if (groups.TryGetValue((master.GetType(), field), out var built)) return built;
+			var table = tablesByType[master.GetType()];
+			build(table);
+			built = RuntimeBinding.Get(table, field)!;
+			groups.Add((master.GetType(), field), built);
+			return built;
+		}
+		private object Build(Func<object> fill)
+		{
+			var previous = ManagerSingleton<MasterDataManager>.Instance;
+			RuntimeBinding.Instance(typeof(ManagerSingleton<>), typeof(MasterDataManager), manager);
+			try { return fill(); }
+			finally { RuntimeBinding.Instance(typeof(ManagerSingleton<>), typeof(MasterDataManager), previous); }
+		}
+	}
+	// Only the most recent deployed file is retained; one battle runs per process at a time.
+	private static DeploymentTables? deployment;
+	private static readonly object deploymentLock = new();
+	private T Shared<T>(Func<DeploymentTables, T> use)
+	{
+		lock (deploymentLock)
+		{
+			if (deployment is null || deployment.Identity != identity) deployment = new DeploymentTables(identity);
+			var tables = deployment;
+			try { return use(tables); }
+			// A failed build leaves the build manager partly loaded; the next load rebuilds from the file.
+			catch { deployment = null; throw; }
+		}
+	}
+	private static object CopyContainer(object source)
+	{
+		var type = source.GetType();
+		return type.GetConstructor(new[] { typeof(IDictionary<,>).MakeGenericType(type.GetGenericArguments()) })!.Invoke(new[] { source });
+	}
+
+	private object Fill(MasterDataManager target, string property, string table, string? order)
 	{
 		var type = typeof(MasterDataManager).GetProperty(property)!.PropertyType;
 		var constructor = type.GetConstructors().Single();
 		var master = constructor.Invoke(new object?[] { null });
-		RuntimeBinding.Set(Manager, property, master);
+		RuntimeBinding.Set(target, property, master);
 		var cacheField = type.GetField("_lazyPrimaryKeyDictionary", RuntimeBinding.Members) ?? throw new MissingFieldException(type.FullName, "_lazyPrimaryKeyDictionary");
 		var cache = (IDictionary)cacheField.GetValue(master)!;
 		var rowType = cacheField.FieldType.GetGenericArguments()[1];
@@ -179,44 +262,25 @@ internal sealed class RuntimeMasterData : IDisposable
 			.OrderByDescending(item => item.GetParameters().Length).FirstOrDefault();
 		if (rowConstructor is null) throw new InvalidDataException("No row input constructor: " + rowType.FullName);
 		bool compositeKey = cacheField.FieldType.GetGenericArguments()[0] == typeof(ulong);
+		using var command = Select(table, order);
+		using var reader = command.ExecuteReader();
+		var arguments = ReadArguments(table, rowConstructor, reader);
 		if (table == "clan_battle_2_map_data")
 		{
-			// The projected columns are read once per deployed file; every battle still gets fresh rows and BossIds arrays.
-			var (path, length, written) = DatabaseIdentity();
-			var inputs = clanMapRows.GetOrAdd((path, length, written, order, rowConstructor), _ =>
-			{
-				using var command = Select(table, order);
-				using var reader = command.ExecuteReader();
-				var arguments = ReadArguments(table, rowConstructor, reader);
-				var list = new List<(object?[], int[], int[])>();
-				while (reader.Read())
-					list.Add((arguments(), ClanMapColumns.Select(name => reader.GetInt32(reader.GetOrdinal(name))).ToArray(),
-						Enumerable.Range(1, 5).Select(index => reader.GetInt32(reader.GetOrdinal("boss_id_" + index))).ToArray()));
-				return list.ToArray();
-			});
-			foreach (var (arguments, values, bossIds) in inputs) AddRow(cache, compositeKey, arguments, PrepareClanMap(values, bossIds));
+			var ordinals = ClanMapColumns.Select(reader.GetOrdinal).ToArray();
+			var bossOrdinals = Enumerable.Range(1, 5).Select(index => reader.GetOrdinal("boss_id_" + index)).ToArray();
+			while (reader.Read())
+				AddRow(cache, compositeKey, arguments(), PrepareClanMap(ordinals.Select(reader.GetInt32).ToArray(), bossOrdinals.Select(reader.GetInt32).ToArray()));
 		}
 		else
 		{
-			// Constructor inputs are immutable strings/primitives, shared per process; every battle still gets fresh rows.
-			var (path, length, written) = DatabaseIdentity();
-			var rows = tableRows.GetOrAdd((path, length, written, table, order, rowConstructor), _ =>
-			{
-				using var command = Select(table, order);
-				using var reader = command.ExecuteReader();
-				var arguments = ReadArguments(table, rowConstructor, reader);
-				var list = new List<object?[]>();
-				while (reader.Read()) list.Add(arguments());
-				return list.ToArray();
-			});
 			var create = factories.GetOrAdd(rowConstructor, CompileFactory);
-			foreach (var arguments in rows) AddRow(cache, compositeKey, arguments, create(arguments));
+			while (reader.Read()) { var values = arguments(); AddRow(cache, compositeKey, values, create(values)); }
 		}
 		type.GetField("_strictPrimaryKeyDictionary", RuntimeBinding.Members)?.SetValue(master, cache);
 		return master;
 	}
 
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, long, long, string, string?, ConstructorInfo), object?[][]> tableRows = new();
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<ConstructorInfo, Func<object?[], object>> factories = new();
 
 	private SqliteCommand Select(string table, string? order)
@@ -240,9 +304,8 @@ internal sealed class RuntimeMasterData : IDisposable
 			for (int index = 0; index < parameters.Length; index++)
 			{
 				var parameter = parameters[index]; int ordinal = ordinals[index];
-				// Arguments are cached per process (tableRows); equal values share one box.
-				arguments[index] = SharedBoxes.Share(parameter.Name == "nameIsNull" ? reader.IsDBNull(ordinal) :
-					Convert.ChangeType(reader.IsDBNull(ordinal) ? parameter.ParameterType == typeof(string) ? "" : 0 : reader.GetValue(ordinal), parameter.ParameterType, CultureInfo.InvariantCulture));
+				arguments[index] = parameter.Name == "nameIsNull" ? reader.IsDBNull(ordinal) :
+					Convert.ChangeType(reader.IsDBNull(ordinal) ? parameter.ParameterType == typeof(string) ? "" : 0 : reader.GetValue(ordinal), parameter.ParameterType, CultureInfo.InvariantCulture);
 			}
 			return arguments;
 		};
@@ -290,8 +353,17 @@ internal sealed class RuntimeMasterData : IDisposable
 
 	private void LoadUnitMetadata()
 	{
+		var built = Shared(tables => tables.UnitData(this));
 		var master = new MasterUnitData(null);
 		RuntimeBinding.Set(Manager, "masterUnitData", master);
+		var cache = CopyContainer(RuntimeBinding.Get(built, "_lazyPrimaryKeyDictionary")!);
+		RuntimeBinding.Set(master, "_lazyPrimaryKeyDictionary", cache);
+		RuntimeBinding.Set(master, "_strictPrimaryKeyDictionary", cache);
+	}
+	private object FillUnitMetadata(MasterDataManager target)
+	{
+		var master = new MasterUnitData(null);
+		RuntimeBinding.Set(target, "masterUnitData", master);
 		var rows = (IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!;
 		var fields = typeof(MasterUnitData.UnitData).GetFields(RuntimeBinding.Members).Where(field => !field.IsStatic).ToArray();
 		using var command = database.CreateCommand(); command.CommandText = "SELECT * FROM unit_data";
@@ -317,12 +389,13 @@ internal sealed class RuntimeMasterData : IDisposable
 		}
 		// Native MasterUnitEnemyData.WholeWarmUp publishes the enemy-side
 		// UnitData projection into this same cache before resource consumers run.
-		foreach (var enemy in ((IDictionary)RuntimeBinding.Get(Manager.masterUnitEnemyData, "_strictPrimaryKeyDictionary")!).Values.Cast<MasterUnitEnemyData.UnitEnemyData>())
+		foreach (var enemy in ((IDictionary)RuntimeBinding.Get(target.masterUnitEnemyData, "_strictPrimaryKeyDictionary")!).Values.Cast<MasterUnitEnemyData.UnitEnemyData>())
 		{
 			var row = new MasterUnitData.UnitData(enemy);
 			rows.Add((int)row.UnitId, row);
 		}
 		RuntimeBinding.Set(master, "_strictPrimaryKeyDictionary", rows);
+		return master;
 	}
 	internal static object Wrap(object value, Type type)
 	{
@@ -331,32 +404,29 @@ internal sealed class RuntimeMasterData : IDisposable
 		var conversion = type.GetMethods(BindingFlags.Public | BindingFlags.Static).Single(method => method.Name == "op_Implicit" && method.ReturnType == type);
 		return conversion.Invoke(null, new[] { Convert.ChangeType(value, conversion.GetParameters()[0].ParameterType, CultureInfo.InvariantCulture) })!;
 	}
-	// Grouping keys and enemy-row presence come from the same read-only deployment as tableRows and are shared per process.
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<((string, long, long), string), int[]> keyRows = new();
+	// Enemy-row presence comes from the same read-only deployed file and is shared per process.
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<((string, long, long), string, int), bool> enemyRowPresence = new();
-	private (string Path, long Length, long Written) DatabaseIdentity()
-	{
-		var file = new FileInfo(database.DataSource);
-		return (file.FullName, file.Length, file.LastWriteTimeUtc.Ticks);
-	}
-	private int[] Keys(string sql) => keyRows.GetOrAdd((DatabaseIdentity(), sql), _ =>
+	private int[] Keys(string sql)
 	{
 		using var command = database.CreateCommand(); command.CommandText = sql;
 		using var reader = command.ExecuteReader(); var keys = new List<int>();
 		while (reader.Read()) keys.Add(reader.GetInt32(0));
 		return keys.ToArray();
-	});
+	}
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<object>> listFactories = new();
 	private static Func<object> ListFactory(Type listType) => listFactories.GetOrAdd(listType, type =>
 		System.Linq.Expressions.Expression.Lambda<Func<object>>(System.Linq.Expressions.Expression.New(type)).Compile());
-	private void GroupContentTarget(object master, string field)
+	/// <summary>Installs a battle copy of the deployment's grouping; the lists of rows are shared.</summary>
+	private void CopyGroup(object master, string field, Action<object> build)
+		=> RuntimeBinding.Set(master, field, CopyContainer(Shared(tables => tables.Group(master, field, build))));
+	private void GroupContentTarget(object master, string field) => CopyGroup(master, field, built =>
 	{
-		var groups = (IDictionary)RuntimeBinding.Get(master, field)!;
+		var groups = (IDictionary)RuntimeBinding.Get(built, field)!;
 		var newList = ListFactory(groups.GetType().GetGenericArguments()[1]);
 		foreach (int id in Keys("SELECT unit_id FROM unit_data UNION SELECT enemy_id FROM enemy_parameter"))
 			foreach (int category in new[] { 9, 32 })
 			{ ulong key = unchecked((uint)category | ((ulong)(uint)id << 32)); if (!groups.Contains(key)) groups.Add(key, newList()); }
-		foreach (object row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
+		foreach (object row in ((IDictionary)RuntimeBinding.Get(built, "_lazyPrimaryKeyDictionary")!).Values)
 		{
 			int category = (int)(global::System.Int32)RuntimeBinding.Get(row, "_content_type")!;
 			int target = (int)(global::System.Int32)RuntimeBinding.Get(row, "_target_value_1")!;
@@ -364,7 +434,7 @@ internal sealed class RuntimeMasterData : IDisposable
 			if (!groups.Contains(key)) groups.Add(key, newList());
 			((IList)groups[key]!).Add(row);
 		}
-	}
+	});
 	// Unique secondary-key cache (the Native _SelectWith* single-row query); absent keys stay misses.
 	private static void Index(object master, string field, string column)
 	{
@@ -372,19 +442,19 @@ internal sealed class RuntimeMasterData : IDisposable
 		foreach (object row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
 			index.Add((int)(global::System.Int32)RuntimeBinding.Get(row, column)!, row);
 	}
-	private static void Group(object master, string field, string column, IEnumerable<int> keys)
+	private void Group(object master, string field, string column, string keySql) => CopyGroup(master, field, built =>
 	{
-		var groups = (IDictionary)RuntimeBinding.Get(master, field)!;
+		var groups = (IDictionary)RuntimeBinding.Get(built, field)!;
 		var newList = ListFactory(groups.GetType().GetGenericArguments()[1]);
-		foreach (int key in keys.Append(0)) if (!groups.Contains(key)) groups.Add(key, newList());
-		foreach (object row in ((IDictionary)RuntimeBinding.Get(master, "_lazyPrimaryKeyDictionary")!).Values)
+		foreach (int key in Keys(keySql).Append(0)) if (!groups.Contains(key)) groups.Add(key, newList());
+		foreach (object row in ((IDictionary)RuntimeBinding.Get(built, "_lazyPrimaryKeyDictionary")!).Values)
 		{
 			var value = RuntimeBinding.Get(row, column)!;
 			int key = (int)value;
 			if (!groups.Contains(key)) groups.Add(key, newList());
 			((IList)groups[key]!).Add(row);
 		}
-	}
+	});
 	public void Dispose()
 	{
 		if (Manager.masterEnemyParameter is { } enemyTable) PreparedEnemyLookupInputs.Release(enemyTable);
