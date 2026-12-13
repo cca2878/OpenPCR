@@ -18,8 +18,8 @@ namespace OpenPCR.Host;
 internal sealed class UnitPrefabBindings
 {
 	private readonly Func<int, Pptr, GameObject> prefab;
-	private readonly PrefabInputs inputs;
-	public UnitPrefabBindings(Func<int, Pptr, GameObject> prefab, PrefabInputs inputs)
+	private readonly BattlePrefabs inputs;
+	public UnitPrefabBindings(Func<int, Pptr, GameObject> prefab, BattlePrefabs inputs)
 	{
 		this.prefab = prefab ?? throw new ArgumentNullException(nameof(prefab)); this.inputs = inputs ?? throw new ArgumentNullException(nameof(inputs));
 	}

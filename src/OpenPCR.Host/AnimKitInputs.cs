@@ -22,7 +22,8 @@ internal sealed class AnimKitInputs
 	private static readonly ConditionalWeakTable<BattleAnimKitController, HashSet<(int Type, int Index)>> unitAnimations = new();
 	private readonly Dictionary<string, (SkeletonData Data, SpineMix Mix)> cache = new();
 	private readonly IReadOnlySet<string> logicBones;
-	public AnimKitInputs(ResourceDatabases resources) { database = resources.Prefab; logicBones = resources.Prefabs.LogicBoneNames; }
+	/// <param name="prefabs">The battle whose logic bone names the skeletons keep bone timelines for.</param>
+	public AnimKitInputs(ResourceDatabases resources, BattlePrefabs prefabs) { database = resources.Prefab; logicBones = prefabs.LogicBoneNames; }
 
 	/// <summary><c>skeleton.setup</c>: an <c>lz4proto</c> <c>SkeletonSetup</c> (Schema/spine_setup.proto). Kind 1 is a unit skeleton by key, kind 2 a mode-change bundle.</summary>
 	private SkeletonSetup Setup(int kind, string key)

@@ -43,6 +43,21 @@ internal static class SkillEffectResourceIdentityTests
 				command.Parameters.AddWithValue("$on", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 1, Enabled = 1 }));
 				command.Parameters.AddWithValue("$off", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 1, Enabled = 0 }));
 				command.ExecuteNonQuery();
+				Pcr.Prefab.ClosureEffect Effect(long path, Pcr.Prefab.EffectResolution resolution, int bundle) => new() { PathId = path, Reference = Pcr.Prefab.EffectReference.Global, Resolution = resolution, BundleId = bundle };
+				var closures = new (int Prefab, Pcr.Prefab.PrefabClosure Closure)[]
+				{
+					(10, new() { FormatVersion = 1, Effects = { Effect(3, Pcr.Prefab.EffectResolution.Resolved, 1), Effect(1, Pcr.Prefab.EffectResolution.Ambiguous, 0), Effect(99, Pcr.Prefab.EffectResolution.Missing, 0) }, BoneNames = { "Head" } }),
+					(20, new() { FormatVersion = 1, BoneNames = { "Head" } }),
+					(30, new() { FormatVersion = 1, BoneNames = { "Tail" } })
+				};
+				using var closureCommand = prefab.CreateCommand();
+				closureCommand.CommandText = "CREATE TABLE unit_prefab_closure(prefab_id INTEGER PRIMARY KEY,closure BLOB)"; closureCommand.ExecuteNonQuery();
+				closureCommand.CommandText = "INSERT INTO unit_prefab_closure VALUES($id,$closure)";
+				foreach (var (id, closure) in closures)
+				{
+					closureCommand.Parameters.Clear(); closureCommand.Parameters.AddWithValue("$id", id); closureCommand.Parameters.AddWithValue("$closure", Google.Protobuf.MessageExtensions.ToByteArray(closure));
+					closureCommand.ExecuteNonQuery();
+				}
 			}
 			using var databases = new ResourceDatabases(root, version);
 			void Rejected(Action action, string expected, string message)
@@ -52,19 +67,19 @@ internal static class SkillEffectResourceIdentityTests
 				check(rejected, message);
 			}
 			void Ambiguous(Action action, string message) => Rejected(action, "Ambiguous authored effect identity: 1", message);
-			Ambiguous(() => new SkillEffectResources(databases).Read(1), "An uncached global path ID must reject conflicting bundles.");
-			var named = new SkillEffectResources(databases);
+			Ambiguous(() => new SkillEffectResources(databases, BattlePrefabs.ForPrefabs(databases.Prefab, Array.Empty<int>())).Read(1), "An uncached global path ID must reject conflicting bundles.");
+			var named = new SkillEffectResources(databases, BattlePrefabs.ForPrefabs(databases.Prefab, Array.Empty<int>()));
 			var alpha = named.Read("alpha"); var beta = named.Read("beta");
 			check(alpha.BundleId == 1 && alpha.Name == "alpha" && named.Enabled(alpha), "An explicit name must retain bundle A's resource and fields.");
 			check(beta.BundleId == 2 && beta.Name == "beta" && !named.Enabled(beta), "An explicit name must retain bundle B's resource and fields.");
 			Ambiguous(() => named.Read(1), "Name lookups must not suppress global path-ID ambiguity.");
-			var child = new SkillEffectResources(databases);
+			var child = new SkillEffectResources(databases, BattlePrefabs.ForPrefabs(databases.Prefab, Array.Empty<int>()));
 			var childA = child.ReadChild(alpha, 1); var childB = child.ReadChild(beta, 1);
 			check(childA.BundleId == 1 && childA.Name == "alpha" && child.Enabled(childA), "Child lookup must use the parent's bundle A.");
 			check(childB.BundleId == 2 && childB.Name == "beta" && !child.Enabled(childB), "Child lookup must use the parent's bundle B.");
 			check(ReferenceEquals(childA, child.ReadChild(alpha, 1)), "Bundle-scoped cache must preserve immutable resource identity.");
 			Ambiguous(() => child.Read(1), "Child lookups must not suppress global path-ID ambiguity.");
-			var reversed = new SkillEffectResources(databases);
+			var reversed = new SkillEffectResources(databases, BattlePrefabs.ForPrefabs(databases.Prefab, Array.Empty<int>()));
 			_ = reversed.ReadChild(beta, 1); _ = reversed.Read("alpha");
 			Ambiguous(() => reversed.Read(1), "The global ambiguity result must not depend on which conflicting bundle was read first.");
 			check(named.Read(2).Name == "shared", "Equivalent cross-bundle resources must retain the accepted global lookup behavior.");
@@ -76,6 +91,21 @@ internal static class SkillEffectResourceIdentityTests
 			Rejected(() => named.Read(6), "Missing particle duration: missing-particle", "An effect whose particle duration was not extracted must be rejected.");
 			Rejected(() => named.Read("twice"), "Ambiguous authored effect identity: twice", "Two prefabs of one name in a bundle make the name ambiguous.");
 			Rejected(() => named.Read(99), "Missing authored effect: 99", "An unextracted path ID must be rejected.");
+			// A battle's prefab closures: tree pointers resolve as the extractor resolved them, and bone names are checked per battle.
+			var battle = BattlePrefabs.ForPrefabs(databases.Prefab, new[] { 10 });
+			var closed = new SkillEffectResources(databases, battle);
+			check(battle.LogicBoneNames.SetEquals(new[] { "Head" }) && battle.RequireLogicBone("Head") == "Head" && battle.RequireLogicBone("") == "", "A battle keeps the bone names of its prefab closures.");
+			Rejected(() => battle.RequireLogicBone("Tail"), "Bone name outside the battle's logic bone set: Tail", "A bone name of another prefab must be rejected.");
+			check(ReferenceEquals(closed.Read(battle.TreeEffect(10, 3)), closed.Read(3)), "A resolved tree pointer reads the same effect as the global lookup.");
+			Ambiguous(() => closed.Read(battle.TreeEffect(10, 1)), "An ambiguous tree pointer keeps the global lookup's rejection.");
+			Rejected(() => closed.Read(battle.TreeEffect(10, 99)), "Missing authored effect: 99", "A missing tree pointer keeps the global lookup's rejection.");
+			Rejected(() => battle.TreeEffect(10, 5), "Effect 5 is outside the closure of prefab 10.", "A pointer outside the prefab closure must be rejected.");
+			bool notAdmitted = false; try { battle.TreeEffect(20, 3); } catch (InvalidOperationException) { notAdmitted = true; }
+			check(notAdmitted, "A prefab must be admitted before its pointers resolve.");
+			battle.Admit(20);
+			Rejected(() => battle.Admit(30), "Prefab 30 is outside the battle's prefab set and reads bones the battle's skeletons do not keep: Tail", "A prefab bringing new bone names must be rejected.");
+			Rejected(() => battle.Admit(40), "Missing prefab closure for prefab_id=40", "A prefab without a closure must be rejected.");
+			check(BattlePrefabs.All(databases).LogicBoneNames.SetEquals(new[] { "Head", "Tail" }), "Every deployed closure contributes to the deployment set.");
 		}
 		finally { Directory.Delete(root, true); }
 	}

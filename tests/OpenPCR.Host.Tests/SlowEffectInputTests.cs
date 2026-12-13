@@ -47,7 +47,7 @@ internal static class SlowEffectInputTests
 			SlowEffect = new Pcr.Prefab.SlowEffect(),
 			ZoomEffect = new Pcr.Prefab.ZoomEffect()
 		};
-		var binding = new UnitPrefabBindings((_, _) => throw new InvalidOperationException("Unexpected prefab request."), new PrefabInputs(database));
+		var binding = new UnitPrefabBindings((_, _) => throw new InvalidOperationException("Unexpected prefab request."), BattlePrefabs.ForPrefabs(database, Array.Empty<int>()));
 		Skill Read() => (Skill)typeof(UnitPrefabBindings).GetMethod("ReadSkill", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(binding, new object[] { 1, slot })!;
 		Reject(() => Read(), "SlowEffect.To", "A current-format skill cannot silently use the engine's constructor slow target.");
 		foreach (float target in new[] { 0f, -0.0f, 0.14f, 0.9f, 1f })

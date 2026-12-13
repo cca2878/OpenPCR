@@ -130,8 +130,11 @@ public sealed partial class BattleSession : IDisposable
 		// PartsData resolves the indexed enemy_m_parts child row, independently of the parent unit product.
 		var partIds = labyrinth is null ? Array.Empty<int>() : md.EnemyPartLookupIds(scene.Enemies.Select(unit => (int)unit.Unique.Id).Concat(parameterProducts.ResourceUnitIds));
 		var arenaBattleIds = arena is null ? Enumerable.Empty<int>() : arena.Attackers.Concat(arena.Defenders).Select(unit => unit.BattleUnitId);
-		md.PrepareEnemyLookupMisses(players.Concat(scene.Enemies).Select(u => (int)u.Unique.Id).Concat(scene.Limited.Keys.Select(key => key.Id)).Concat(parameterProducts.ResourceUnitIds)
-			.Concat(labyrinth is null ? Array.Empty<int>() : labyrinth.Units.Select(unit => (int)unit.Unique.Id)).Concat(partIds).Concat(arenaBattleIds), allowLabyrinth: labyrinth is not null);
+		var battleUnitIds = players.Concat(scene.Enemies).Select(u => (int)u.Unique.Id).Concat(scene.Limited.Keys.Select(key => key.Id)).Concat(parameterProducts.ResourceUnitIds)
+			.Concat(labyrinth is null ? Array.Empty<int>() : labyrinth.Units.Select(unit => (int)unit.Unique.Id)).Concat(partIds).Concat(arenaBattleIds).ToArray();
+		md.PrepareEnemyLookupMisses(battleUnitIds, allowLabyrinth: labyrinth is not null);
+		// Fixed before any skeleton is built: the prefabs these units can load, including every summon definition and prepared enemy.
+		var prefabs = BattlePrefabs.ForUnits(db, md, battleUnitIds);
 		var settings = Own(new BattleSettingsBinding(definition.Settings, definition.Scene.Trial?.InfinityHpModeKey ?? 0));
 		var env = new BattleEnvironmentInputs(definition.Account.TeamLevel, definition.Account.Values.ViewerId, definition.Account.Values.EnergyRecoveryRateMax, definition.Account.Values.CurrentClanBattleMode);
 		var account = env.BindAccount();
@@ -261,7 +264,7 @@ public sealed partial class BattleSession : IDisposable
 		bm = new BattleManager();
 		Set(bm, "MuteVoice", true);
 		env.BindManager(bm, db);
-		var effects = new SkillEffectResources(db);
+		var effects = new SkillEffectResources(db, prefabs);
 		var effectTemplates = new Dictionary<GameObject, SkillEffectResources.Resource>();
 		var unitTemplates = new Dictionary<GameObject, int>();
 		var unitResources = new Dictionary<int, GameObject>();
@@ -463,6 +466,7 @@ public sealed partial class BattleSession : IDisposable
 		{
 			if (unitResources.TryGetValue(id, out var existing)) return existing;
 			db.Prefabs.ReadTree(id); // Validate the deployed resource before publishing a reference.
+			prefabs.Admit(id);
 			int begin = sceneNodes.Count;
 			var pair = Node(Array.Empty<object>(), null, new(0, 0, 0), new(1, 1, 1));
 			unitResources.Add(id, pair.Item1); unitTemplates.Add(pair.Item1, id);
@@ -525,7 +529,7 @@ public sealed partial class BattleSession : IDisposable
 			if (unitTemplates.TryGetValue((GameObject)original, out int prefabId))
 			{
 				var unit = new UnitCtrl(); var actions = new UnitActionController();
-				new UnitPrefabBindings((id, pointer) => EffectTemplate(effects.Read(pointer.PathId)), db.Prefabs).Bind(db.Prefabs.ReadTree(prefabId), unit, actions);
+				new UnitPrefabBindings((id, pointer) => EffectTemplate(effects.Read(prefabs.TreeEffect(id, pointer.PathId))), prefabs).Bind(db.Prefabs.ReadTree(prefabId), unit, actions);
 				int unitBegin = sceneNodes.Count;
 				var unitPair = Node(new object[] { unit, actions }, null, new(0, 0, 0), new(1, 1, 1));
 				SceneScripting.RegisterNodes(sceneNodes.GetRange(unitBegin, sceneNodes.Count - unitBegin));
@@ -601,11 +605,11 @@ public sealed partial class BattleSession : IDisposable
 		{
 			BattleAnimKitController controller;
 			if ((type == (int)eAnimKitType.SD_MODE_CHANGE || type == (int)eAnimKitType.SD_SHADOW_MODE_CHANGE) && skin == controllerSkin && enemyColor == 0 && prefabSkin == 0)
-				controller = new AnimKitInputs(db).CreateMode(skin, md, (eAnimKitType)type);
+				controller = new AnimKitInputs(db, prefabs).CreateMode(skin, md, (eAnimKitType)type);
 			else if (type == (int)eAnimKitType.SKILL_EFFECT && skin == controllerSkin && prefabSkin == 0)
-				controller = new AnimKitInputs(db).CreateEffect(skin, enemyColor);
+				controller = new AnimKitInputs(db, prefabs).CreateEffect(skin, enemyColor);
 			else if ((type == (int)eAnimKitType.SD_NORMAL_BOUND || type == (int)eAnimKitType.SD_SHADOW_BOUND) && controllerSkin == (prefabSkin != 0 ? prefabSkin : skin) && enemyColor == 0)
-				controller = new AnimKitInputs(db).CreateUnitSkin(skin, md, (eAnimKitType)type, prefabSkin);
+				controller = new AnimKitInputs(db, prefabs).CreateUnitSkin(skin, md, (eAnimKitType)type, prefabSkin);
 			else throw new NotSupportedException("animation resource identity");
 			int begin = sceneNodes.Count; var pair = Node(new object[] { controller }, (Transform)parentTransform, new(0, 0, 0), new(1, 1, 1)); SceneScripting.RegisterNodes(sceneNodes.GetRange(begin, sceneNodes.Count - begin)); PreparedTransformInputs.Register(poses[^1]); bm.AddUnitSpineControllerList(controller); controller.IsStopState = false; return controller;
 		}

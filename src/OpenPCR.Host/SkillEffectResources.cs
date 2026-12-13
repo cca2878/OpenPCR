@@ -19,8 +19,9 @@ internal sealed class SkillEffectResources
 	public sealed record Resource(long BundleId, long PathId, string Name, string ComponentClass, bool Repeat,
 		float? ParticleDuration, AuthoredPosition Position, EffectComponent Data);
 	private readonly ResourceDatabases databases;
+	private readonly BattlePrefabs prefabs;
 	private readonly Dictionary<(long BundleId, long PathId), Resource> resources = new();
-	public SkillEffectResources(ResourceDatabases databases) => this.databases = databases;
+	public SkillEffectResources(ResourceDatabases databases, BattlePrefabs prefabs) { this.databases = databases; this.prefabs = prefabs; }
 	private const string Columns = "SELECT bundle_id,path_id,name,component_class,component_count,repeat,particle_state,particle_duration,root_x,root_y,root_z,data,bone_timeline FROM effect ";
 	/// <summary>
 	/// The prefab of that name in the lowest bundle. A second prefab of that name in the same bundle makes the name
@@ -54,6 +55,14 @@ internal sealed class SkillEffectResources
 		}
 		return ReadIn(bundleId, pathId);
 	}
+	/// <summary>An effect pointer of a unit prefab tree, as its closure resolved it; the same outcomes as <see cref="Read(long)"/>.</summary>
+	public Resource Read(ClosureEffect effect) => effect.Resolution switch
+	{
+		EffectResolution.Resolved => ReadIn(effect.BundleId, effect.PathId),
+		EffectResolution.Ambiguous => throw new InvalidDataException("Ambiguous authored effect identity: " + effect.PathId),
+		EffectResolution.Missing => throw new InvalidDataException("Missing authored effect: " + effect.PathId),
+		_ => throw new InvalidDataException("Unknown effect resolution: " + effect.Resolution)
+	};
 	public Resource ReadChild(Resource parent, long id) => ReadIn(parent.BundleId, id);
 	private Resource ReadIn(long bundleId, long pathId)
 	{
@@ -374,7 +383,7 @@ internal sealed class SkillEffectResources
 					PrefabLeft = Resolve(record.PrefabLeft),
 					Time = record.Time,
 					SummonSkillIndex = record.SummonSkillIndex,
-					TargetBoneName = databases.Prefabs.RequireLogicBone(record.TargetBoneName),
+					TargetBoneName = prefabs.RequireLogicBone(record.TargetBoneName),
 					IsTrackRotation = record.IsTrackRotation != 0,
 					EffectDifficlty = (PrefabWithTime.eEffectDifficulty)record.EffectDifficlty
 				});
