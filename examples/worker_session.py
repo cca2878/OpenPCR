@@ -1,4 +1,4 @@
-"""Run an openpcr-battle/v2 request over JSON Lines and verify a checkpoint replay."""
+"""Run a v3 or v2 battle request over JSON Lines and verify a checkpoint replay."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json

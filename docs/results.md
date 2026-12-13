@@ -49,7 +49,7 @@ Runner 的退出码：0 序列完成，3 某场用完帧预算，1 其它状态�
 | `Units` | 开战时已在场的单位的终态 `{UnitId, Enemy, Hp, MaxHp, Energy}`，不含之后召唤出的单位 |
 | `FrameRate` | 本场实际运行的帧率 |
 | `SystemId` | 本场玩法的处理器 ID：公会战 107、训练场 909、黎明界 136、竞技场 401、公主竞技场 402 |
-| `Csv` | 战斗日志，格式与客户端生成的日志相同，按 `Player.ini_setting.battle_log_type` 开启的类型记录 |
+| `Csv` | 战斗日志，格式与客户端生成的日志相同。v3 用 `Scenario.Player.LogSwitches` 选择日志类型，v2 用 `Player.ini_setting.battle_log_type` |
 | `RandomState` | 读取结果时的随机数状态 |
 | `ScriptExceptions` | 战斗脚本中发生的异常，按发生顺序记录；没有异常时省略此字段，见下文 |
 
@@ -74,7 +74,7 @@ Runner 的退出码：0 序列完成，3 某场用完帧预算，1 其它状态�
 
 每场最多推进 `MaxEngineFrames` 个宿主帧（Runner 的 `--max-engine-frames`）。它是安全上限，不是战斗时限；UB 演出等暂停期间宿主帧照常增加，预算要留足余量，示例使用 20000。
 
-某场用完预算仍未结束时，该场 `Completed` 为 false、`Settlement` 为 null，序列停在这一场，结果的 `Completed` 也为 false。Runner 以退出码 3 表示这种情况。
+某场用完预算仍未结束时，该场 `Battle.Completed` 为 false、`Settlement` 为 null，序列停在这一场。v3 结果的 `Status` 为 `FrameLimitReached`，v2 结果的 `Completed` 为 false。Runner 以退出码 3 表示这种情况。
 
 ## 脚本异常
 

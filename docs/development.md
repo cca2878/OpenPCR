@@ -14,6 +14,7 @@
 | `src/OpenPCR.BattleInputs` | 准备阶段生成、交给战斗使用的数据 |
 | `src/OpenPCR.Checkpoint` | 对象图的捕获与恢复 |
 | `src/OpenPCR.Host` | 请求解析、准备流程、资源装配和战斗会话；对外的 C# 接口 |
+| `src/OpenPCR.ServerImport` | 把游戏服务器响应转换为账号、角色、对手等请求输入 |
 | `tools/` | Runner、PrefabExtractor，以及源码检查分析器 OpenPCR.Transcription |
 | `tests/` | 各项目的测试，均为控制台程序 |
 

@@ -59,10 +59,10 @@ stderr 每 60 帧输出一行进度，stdout 是结果 JSON，`--csv-dir` 把每
 ```jsonc
 {
   "Schema": "openpcr-battle-result/v3",
-  "Mode": "ClanBattle",
+  "Mode": "ClanTrial",
   "Status": "Completed",
   "Battles": [{
-    "Battle": { "Result": "LOSE", "TimeRemaining": 71.2, "Units": [ /* 各单位终态 */ ] },
+    "Battle": { "Result": "LOSE", "TimeRemaining": 71.195984, "Units": [ /* 各单位终态 */ ] },
     "Settlement": { "Kind": "ClanBattle", "TotalDamage": 6319, "Damage": [ /* 各角色伤害 */ ] }
   }]
 }

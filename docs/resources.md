@@ -49,9 +49,8 @@ extractor status --resources /data/openpcr-resources --version 202611101034
 runner validate --resources /data/openpcr-resources --request examples/battles/trial.json
 ```
 
-- `status` 显示 prefab 库的 schema、记录的资源版本和各类资源的数量，当前版本的 OpenPCR 能使用时退出码为 0。
-- `catalog` 能列出角色，说明 masterdata 可读。
-- `validate` 完成整个准备阶段：解析请求、计算养成、检查场景所需的 masterdata 行和单位资源。通过后再用 Runner 运行完整战斗。
+- `status` 显示 prefab 库的 schema、记录的资源版本和各类资源的数量。schema、Unity 版本和资源版本匹配时退出码为 0。旧库还需核对[单位数据格式](tools/prefab-extractor.md#旧库)。
+- `validate` 解析请求、读取 masterdata、计算养成并准备示例战斗。通过后再用 Runner 运行完整战斗。
 
 `runner` 和 `extractor` 的定义见 [Runner](tools/runner.md) 和 [PrefabExtractor](tools/prefab-extractor.md)。
 
