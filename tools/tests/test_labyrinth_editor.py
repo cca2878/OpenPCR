@@ -114,7 +114,7 @@ class ResourceTests(Cli, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         if RESOURCES is None:
-            raise unittest.SkipTest('Provide --resources with master 202611101034 and format-1 prefabs.')
+            raise unittest.SkipTest('Provide --resources with master 202611101034 and format-2 prefabs.')
 
     def edit(self, command, *args, ok=True):
         return self.invoke(command, '--input', self.source, '--resources', RESOURCES,

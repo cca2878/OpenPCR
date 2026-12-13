@@ -14,11 +14,11 @@ internal static class Program
 		OpenPCR.PrefabExtractor - builds and updates the prefab database of a resource deployment.
 
 		  sync    --resources ROOT --version VERSION [--server HTTPS_URL] [--cache DIR] [--jobs N] [--rebuild]
-		          Bring ROOT/prefab/unit_prefab_native.sqlite3 to the resource version: create it when it
-		          is absent, otherwise re-extract what changed since it was written and remove what the
-		          version no longer has. --rebuild starts from an empty database.
-		  status  --resources ROOT
-		          Show what the database holds and whether this build can use it. Exit 0 = usable.
+		          Bring ROOT/prefab_VERSION.db to the resource version: create it when it is absent,
+		          otherwise re-extract what changed since it was written and remove what the version no
+		          longer has. --rebuild starts from an empty database.
+		  status  --resources ROOT --version VERSION
+		          Show what ROOT/prefab_VERSION.db holds and whether this build can use it. Exit 0 = usable.
 
 		--server is the address of the resource server. Nothing is downloaded without it and no server
 		is preset. The manifest of VERSION and the bundles a run reads are kept under --cache (default
@@ -51,8 +51,10 @@ internal static class Program
 			{
 				case "sync" or "extract": return await Deploy(Request.Parse(args));
 				case "status":
-					var status = new Arguments(args.Skip(1), ["--resources"], [], [], 0);
-					return Status(status.Required("--resources"));
+					var status = new Arguments(args.Skip(1), ["--resources", "--version"], [], [], 0);
+					string version = status.Required("--version");
+					if (version.Length == 0 || !version.All(char.IsAsciiDigit)) throw new UsageException("--version must contain digits only");
+					return Status(status.Required("--resources"), version);
 				case "compare":
 					var compare = new Arguments(args.Skip(1), [], [], [], 2);
 					return DatabaseComparison.Compare(compare.Positional[1], compare.Positional[0]);
@@ -67,12 +69,12 @@ internal static class Program
 		catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
 	}
 
-	/// <summary>The prefab database of a resource root, at the path the host opens.</summary>
-	internal static string DatabasePath(string root) => Path.Combine(Path.GetFullPath(root), "prefab", "unit_prefab_native.sqlite3");
+	/// <summary>The versioned prefab database of a resource root, at the path the host opens.</summary>
+	internal static string DatabasePath(string root, string version) => Path.Combine(Path.GetFullPath(root), "prefab_" + version + ".db");
 
 	private static async Task<int> Deploy(Request request)
 	{
-		string output = DatabasePath(request.Root), cache = Path.GetFullPath(request.Cache ?? Path.Combine(request.Root, "cache"));
+		string cache = Path.GetFullPath(request.Cache ?? Path.Combine(request.Root, "cache"));
 		string manifest = request.Manifest ?? Path.Combine(cache, "manifest_" + request.Version + ".db");
 		if (!File.Exists(manifest))
 		{
@@ -88,6 +90,9 @@ internal static class Program
 			catch (TaskCanceledException ex) { throw new IOException("Cannot download the manifest of resource version " + request.Version + ": the server did not answer in time.", ex); }
 		}
 		var resources = new Resources(manifest, request.Bundles ?? Path.Combine(cache, "bundles"), request.Server);
+		string targetVersion = request.Version ?? resources.Version ?? throw new InvalidDataException("The manifest does not record its resource version: " + manifest);
+		if (targetVersion.Length == 0 || !targetVersion.All(char.IsAsciiDigit)) throw new InvalidDataException("The manifest resource version must contain digits only: " + targetVersion);
+		string output = DatabasePath(request.Root, targetVersion);
 		bool sync = request.Command == "sync", complete = sync && request.Sources.Count == 0;
 		if (complete && resources.Version == null) throw new InvalidDataException("The manifest does not record its resource version: " + manifest);
 		bool existing = !request.Rebuild && File.Exists(output) && new FileInfo(output).Length != 0;
@@ -148,9 +153,9 @@ internal static class Program
 		finally { if (File.Exists(temporary)) File.Delete(temporary); }
 	}
 
-	private static int Status(string root)
+	private static int Status(string root, string version)
 	{
-		string path = DatabasePath(root);
+		string path = DatabasePath(root, version);
 		if (!File.Exists(path) || new FileInfo(path).Length == 0) { Console.Error.WriteLine("No prefab database at " + path + ". Create it with sync."); return 1; }
 		using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
 		connection.Open();
@@ -169,16 +174,22 @@ internal static class Program
 			while (reader.Read()) meta[reader.GetString(0)] = reader.GetString(1);
 		}
 		string schema = meta.GetValueOrDefault("schema_version", "missing"), unity = meta.GetValueOrDefault("unity_version", "missing");
+		string? recorded = meta.GetValueOrDefault(Database.ResourceVersion);
 		Console.WriteLine("Database:         " + path + " (" + (new FileInfo(path).Length / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " MB)");
 		Console.WriteLine("Schema:           " + schema);
 		Console.WriteLine("Unity version:    " + unity);
-		Console.WriteLine("Resource version: " + meta.GetValueOrDefault(Database.ResourceVersion, "not recorded"));
+		Console.WriteLine("Resource version: " + (recorded ?? "not recorded"));
 		if (Has("source_bundle"))
 		{
 			var counts = Query("SELECT source,COUNT(DISTINCT scope_key) FROM source_bundle GROUP BY source").ToDictionary(row => row.Item1, row => row.Item2, StringComparer.Ordinal);
 			foreach (string source in Sources.Names) Console.WriteLine(("  " + source).PadRight(18) + counts.GetValueOrDefault(source) + " keys");
 		}
-		if (schema == Database.SchemaVersion && unity == UnitPrefabBuilder.UnityVersion) { Console.WriteLine("Usable by this build."); return 0; }
+		if (schema == Database.SchemaVersion && unity == UnitPrefabBuilder.UnityVersion && recorded == version) { Console.WriteLine("Usable by this build."); return 0; }
+		if (schema == Database.SchemaVersion && unity == UnitPrefabBuilder.UnityVersion && recorded != version)
+		{
+			Console.Error.WriteLine("Not usable for resource version " + version + "; recorded resource_version is " + (recorded ?? "missing") + ". Run sync for version " + version + ".");
+			return 1;
+		}
 		Console.Error.WriteLine("Not usable by this build, which reads schema " + Database.SchemaVersion + " for Unity " + UnitPrefabBuilder.UnityVersion + ". " +
 			(Database.Upgradable(schema) && unity == UnitPrefabBuilder.UnityVersion ? "Run sync to upgrade it." : "Run sync with --rebuild."));
 		return 1;

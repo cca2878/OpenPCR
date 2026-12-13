@@ -1,8 +1,8 @@
 // Spine 动画时间轴 —— `animation.timelines` 列（单位、形态切换与技能特效的动画）。
 //
-// ⭐ **本文件是 schema 的唯一来源**：该列的 blob 是这里定义的 `SpineAnimation`
-//    序列化结果再经 K4os.Compression.LZ4 的 LZ4Pickler（L12_MAX）压缩，
-//    头部带未压缩长度。提取器直接链接本文件，不另复制。
+// **本文件是 schema 的唯一来源**：该列的 blob 是这里定义的 `SpineAnimation`
+// 序列化结果再经 K4os.Compression.LZ4 的 LZ4Pickler（L12_MAX）压缩，
+// 头部带未压缩长度。提取器直接链接本文件，不另复制。
 //
 // 一条消息对应一段动画，时间轴顺序即原资源的读取顺序。库内保留原资源的全部帧数据；
 // 读取方自行决定为哪些时间轴建出帧，其余只取种类、索引和帧数。

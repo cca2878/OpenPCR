@@ -116,7 +116,9 @@ internal sealed class UnitPrefabBindings
 		skill.ParameterTarget = source.ParameterTarget;
 		skill.SkillMotionType = (SkillMotionType)source.SkillMotionType;
 		skill.BlackOutTime = source.BlackOutTime;
+		skill.BlackoutEndWithMotion = source.BlackoutEndWithMotion;
 		skill.CutInSkipTime = source.CutinSkipTime;
+		skill.ForceCutinOff = source.ForceCutinOff;
 		skill.ForcePlayNoTarget = source.ForcePlayNoTarget;
 		skill.ForceComboDamage = source.ForceComboDamage;
 		skill.TrackDamageNum = source.TrackDamageNum;

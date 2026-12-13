@@ -48,7 +48,7 @@ Reject(() => Request.Parse([.. syncArgs, "stray"]), "stray argument");
 Reject(() => Request.Parse(["extract", "--resources", "r", "--manifest", "m"]), "extract without a source");
 Reject(() => Request.Parse(["extract", "--resources", "r", "--manifest", "m", "--source", "spine", "cysp", "--keys", "k"]), "keys for two sources");
 Reject(() => new Resources("absent.db", "b", "http://fixture.invalid"), "resources reject a non-HTTPS server");
-foreach (string[] usage in new string[][] { [], ["unknown"], ["sync"], ["status"], ["compare", "one"], ["sources", "extra"], ["sync", "--resources", "r", "--version", "1", "--output", "o"] })
+foreach (string[] usage in new string[][] { [], ["unknown"], ["sync"], ["status"], ["status", "--resources", "r"], ["status", "--resources", "r", "--version", "latest"], ["compare", "one"], ["sources", "extra"], ["sync", "--resources", "r", "--version", "1", "--output", "o"] })
 	Check(await OpenPCR.PrefabExtractor.Program.Main(usage) == 2, "usage error exits 2: " + string.Join(' ', usage));
 Check(await OpenPCR.PrefabExtractor.Program.Main(["--help"]) == 0 && await OpenPCR.PrefabExtractor.Program.Main(["sync", "--help"]) == 0 && await OpenPCR.PrefabExtractor.Program.Main(["sources"]) == 0, "help and source listing succeed");
 Check(Sources.BundleNames("unit_spine", "106361", null).Single() == "spine_sdnormal_106361.unity3d", "existing normal unit-spine keys");
@@ -65,7 +65,7 @@ Tree SkillTree(Tree? zoom)
 {
 	var plual = Tree.Of(("StartDuration", 2.9), ("Duration", 0.3), ("To", 1.0), ("OffsetX", 0.0), ("OffsetY", 0.0), ("ZoomTarget", 0), ("StartEasingType", 1), ("UseYBottom", 0), ("BoneName", ""));
 	zoom ??= Tree.Of(("Enable", 1), ("ConsiderScreenSize", 1), ("StartDelay", -0.0), ("StartDuration", 0.15), ("Duration", 1.55), ("EndDuration", 0.1), ("To", 0.8), ("ZoomTarget", 3), ("OffsetY", -1.5), ("OffsetX", 0.25), ("UseYBottom", 1), ("ZoomEffectList", new System.Collections.Generic.List<object?> { plual }), ("StartEasingType", 2), ("EndEasingType", 26), ("BoneName", "Head"));
-	var tree = Tree.Of(("IsPrincessForm", 0), ("ParameterTarget", 0), ("SkillMotionType", 0), ("BlackOutTime", 4.6), ("CutInSkipTime", 0.0), ("ForcePlayNoTarget", 0), ("ForceComboDamage", 0), ("TrackDamageNum", 0), ("PauseStopState", 0),
+	var tree = Tree.Of(("IsPrincessForm", 0), ("ParameterTarget", 0), ("SkillMotionType", 0), ("BlackOutTime", 4.6), ("BlackoutEndWithMotion", 1), ("CutInSkipTime", 0.0), ("ForceCutinOff", 1), ("ForcePlayNoTarget", 0), ("ForceComboDamage", 0), ("TrackDamageNum", 0), ("PauseStopState", 0),
 		("ChangeSortDatas", new System.Collections.Generic.List<object?>()), ("BlurEffects", new System.Collections.Generic.List<object?>()),
 		("SlowEffect", Tree.Of(("Enable", 0), ("StartDelay", 0.0), ("StartDuration", 0.0), ("Duration", 1.55), ("EndDuration", 0.1), ("To", 0.14))),
 		("ScaleChangers", new System.Collections.Generic.List<object?> { Tree.Of(("Time", 0.0), ("Scale", 0.3), ("Duration", 0.0), ("Easing", 2)), Tree.Of(("Time", 1.1), ("Scale", 1.0), ("Duration", 0.5), ("Easing", 17)) }));
@@ -74,11 +74,17 @@ Tree SkillTree(Tree? zoom)
 }
 var authoredSkill = UnitPrefabBuilder.Skill(SkillTree(null), SlotName.UnionBurstList, 0);
 var authoredZoom = authoredSkill.ZoomEffect;
+Check(authoredSkill.BlackoutEndWithMotion && authoredSkill.ForceCutinOff, "authored BlackoutEndWithMotion and ForceCutinOff flags");
 Check(authoredZoom.Enable && authoredZoom.ConsiderScreenSize && authoredZoom.UseYBottom && authoredZoom.ZoomTarget == 3 && authoredZoom.StartEasingType == 2 && authoredZoom.EndEasingType == 26 && authoredZoom.BoneName == "Head"
 	&& BitConverter.SingleToInt32Bits(authoredZoom.StartDelay) == int.MinValue && authoredZoom.OffsetY == -1.5f && authoredZoom.ZoomEffectList.Single().StartEasingType == 1 && authoredZoom.ZoomEffectList.Single().StartDuration == 2.9f,
 	"zoom effect fields, enum values, nested list and negative zero");
 Check(authoredSkill.ScaleChangersExtracted && authoredSkill.ScaleChangers.Select(s => (s.Time, s.Scale, s.Duration, s.Easing)).SequenceEqual([(0f, 0.3f, 0f, 2), (1.1f, 1f, 0.5f, 17)]), "ordered scale changers");
 var reencoded = UnitPrefab.Parser.ParseFrom(PrefabSerialization.Encode(new UnitPrefab { Slots = { authoredSkill } })).Slots.Single();
+Check(reencoded.BlackoutEndWithMotion && reencoded.ForceCutinOff, "BlackoutEndWithMotion and ForceCutinOff protobuf transport");
+var missingBlackout = SkillTree(null); missingBlackout.Remove("BlackoutEndWithMotion");
+Reject(() => UnitPrefabBuilder.Skill(missingBlackout, SlotName.UnionBurstList, 0), "missing BlackoutEndWithMotion");
+var missingCutinOff = SkillTree(null); missingCutinOff.Remove("ForceCutinOff");
+Reject(() => UnitPrefabBuilder.Skill(missingCutinOff, SlotName.UnionBurstList, 0), "missing ForceCutinOff");
 Check(reencoded.SlowEffect.HasTo && reencoded.SlowEffect.To == 0.14f, "authored slow scale protobuf transport");
 foreach (float target in new[] { 0f, -0.0f, 0.14f, 1f })
 {
@@ -211,9 +217,9 @@ try
 	catch (InvalidDataException) { assertions++; }
 	Check(SHA256.HashData(File.ReadAllBytes(generatedManifest)).SequenceEqual(manifestDigest), "failed manifest refresh preserves existing file");
 	Reject(() => { using var unknown = new Database(generatedManifest); }, "existing database without prefab deployment metadata");
-	string root = Path.Combine(scratch, "deployment"), databasePath = OpenPCR.PrefabExtractor.Program.DatabasePath(root);
-	Check(databasePath == Path.Combine(root, "prefab", "unit_prefab_native.sqlite3"), "the database sits where the host opens it");
-	Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", root]) == 1, "status reports an absent database");
+	string root = Path.Combine(scratch, "deployment"), databasePath = OpenPCR.PrefabExtractor.Program.DatabasePath(root, "1");
+	Check(databasePath == Path.Combine(root, "prefab_1.db"), "the database sits where the host opens it");
+	Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", root, "--version", "1"]) == 1, "status reports an absent database");
 	Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
 	using (var database = new Database(databasePath))
 	{
@@ -237,6 +243,7 @@ try
 			command.CommandText = "SELECT path_id,hex(local_scale_x),father_path_id IS NULL FROM battle_manager_transform";
 			using var values = command.ExecuteReader(); values.Read(); Check(values.GetInt64(0) == -9007199254740993L && values.GetString(1) == "0000000000000080" && values.GetInt64(2) == 1, "full PPtr identity, f64 bits and a null parent");
 		}
+		database.SetMeta(Database.ResourceVersion, "1");
 		database.Commit();
 	}
 	string manifest = Path.Combine(scratch, "manifest_1.db"), bundles = Path.Combine(scratch, "bundles"); Directory.CreateDirectory(bundles);
@@ -256,12 +263,12 @@ try
 	var modeKeys = Sources.Keys("mode_spine", new Resources(manifest, bundles, null), null!).ToArray();
 	Check(modeKeys.SequenceEqual(["118631", "shadow_118631"]) && modeKeys.SelectMany(key => Sources.BundleNames("mode_spine", key, null))
 		.SequenceEqual(["spine_sdmodechange_118631_1.unity3d", "spine_sdshadowmodechange_118631_1.unity3d"]), "mode change discovery and resolution preserve shadow identity");
-	string[] shadowCli = ["extract", "--resources", root, "--manifest", manifest, "--bundles", bundles, "--source", "unit_spine", "--keys", "shadow_106361"];
+	string[] shadowCli = ["extract", "--resources", root, "--version", "1", "--cache", scratch, "--bundles", bundles, "--source", "unit_spine", "--keys", "shadow_106361"];
 	Check(await OpenPCR.PrefabExtractor.Program.Main(shadowCli) == 1, "missing offline shadow bundle fails");
 	File.WriteAllBytes(Path.Combine(bundles, "spine_sdshadow_106361.unity3d"), corrupt);
 	Check(await OpenPCR.PrefabExtractor.Program.Main(shadowCli) == 1, "malformed shadow bundle fails");
 	Check(SHA256.HashData(File.ReadAllBytes(databasePath)).SequenceEqual(original), "failed shadow extraction preserves the published output");
-	string[] cli = ["extract", "--resources", root, "--manifest", manifest, "--bundles", bundles, "--source", "unit_prefab", "--keys", "100101"];
+	string[] cli = ["extract", "--resources", root, "--version", "1", "--cache", scratch, "--bundles", bundles, "--source", "unit_prefab", "--keys", "100101"];
 	Check(await OpenPCR.PrefabExtractor.Program.Main(cli) == 1, "missing offline bundle fails");
 	Check(SHA256.HashData(File.ReadAllBytes(databasePath)).SequenceEqual(original), "failed extraction preserves published output");
 	File.WriteAllBytes(Path.Combine(bundles, "all_battleunitprefab_100101.unity3d"), [1, 2, 3, 4]);
@@ -270,11 +277,11 @@ try
 	Check(await OpenPCR.PrefabExtractor.Program.Main(cli) == 1, "malformed Unity bundle fails");
 	Check(SHA256.HashData(File.ReadAllBytes(databasePath)).SequenceEqual(original), "parse failure preserves published output");
 	Check(!Directory.EnumerateFiles(scratch, "*.part", SearchOption.AllDirectories).Any(), "temporary outputs removed on failure");
-	Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", root]) == 0, "status accepts a database of this build's schema");
+	Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", root, "--version", "1"]) == 0, "status accepts a database of this build's schema and matching version");
 	// sync: recorded scope sources against a manifest.
 	string md5 = Convert.ToHexStringLower(MD5.HashData(corrupt));
 	BundleEntry Recorded(string name) => new(name, "AssetBundles/Android", "abcd", md5, 4);
-	string updateRoot = Path.Combine(scratch, "update"), updatePath = OpenPCR.PrefabExtractor.Program.DatabasePath(updateRoot);
+	string updateRoot = Path.Combine(scratch, "update"), updatePath = OpenPCR.PrefabExtractor.Program.DatabasePath(updateRoot, "1");
 	Directory.CreateDirectory(Path.GetDirectoryName(updatePath)!);
 	using (var database = new Database(updatePath))
 	{
@@ -302,6 +309,7 @@ try
 		Check(check.Keys("spine_asset", "skin_key").SequenceEqual(["106361", "shadow_106361"]) && !check.SourceBundles("unit_spine").ContainsKey("999999"), "sync removes the scope of a vanished key");
 		Check(check.Meta(Database.ResourceVersion) == null, "a partial sync from another manifest drops the recorded resource version");
 	}
+	Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", updateRoot, "--version", "1"]) == 1, "status rejects a database whose recorded resource_version is missing or mismatched");
 	byte[] settled = SHA256.HashData(File.ReadAllBytes(updatePath));
 	Check(await OpenPCR.PrefabExtractor.Program.Main(updateCli) == 0 && SHA256.HashData(File.ReadAllBytes(updatePath)).SequenceEqual(settled), "a sync with nothing to do leaves the database file as it is");
 	Check(await OpenPCR.PrefabExtractor.Program.Main(["sync", "--resources", updateRoot, "--version", "7", "--cache", scratch, "--source", "unit_spine"]) == 1, "a version without a cached manifest needs a server");
@@ -312,25 +320,27 @@ try
 		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "CREATE TABLE manifest_meta(ver TEXT); INSERT INTO manifest_meta VALUES('5')"; command.ExecuteNonQuery();
 	}
 	Check(new Resources(versioned, bundles, null).Version == "5" && new Resources(manifest, bundles, null).Version == null, "the manifest's recorded version");
-	using (var database = new Database(updatePath)) { database.SetMeta(Database.ResourceVersion, "5"); database.Commit(); }
+	string updatePath5 = OpenPCR.PrefabExtractor.Program.DatabasePath(updateRoot, "5");
+	File.Copy(updatePath, updatePath5);
+	using (var database = new Database(updatePath5)) { database.SetMeta(Database.ResourceVersion, "5"); database.Commit(); }
 	Check(await OpenPCR.PrefabExtractor.Program.Main(["sync", "--resources", updateRoot, "--version", "5", "--cache", scratch, "--source", "unit_spine"]) == 0, "partial sync from the recorded version");
-	using (var check = new Database(updatePath)) Check(check.Meta(Database.ResourceVersion) == "5", "a partial sync from the recorded version keeps the record");
+	using (var check = new Database(updatePath5)) Check(check.Meta(Database.ResourceVersion) == "5", "a partial sync from the recorded version keeps the record");
 	string absentRoot = Path.Combine(scratch, "absent");
-	Check(await OpenPCR.PrefabExtractor.Program.Main(["sync", "--resources", absentRoot, "--manifest", manifest, "--bundles", bundles, "--source", "unit_spine"]) == 1 && !File.Exists(OpenPCR.PrefabExtractor.Program.DatabasePath(absentRoot)), "a failed first sync publishes no database");
-	string changedManifest = Path.Combine(scratch, "manifest_2.db"); File.Copy(manifest, changedManifest);
+	Check(await OpenPCR.PrefabExtractor.Program.Main(["sync", "--resources", absentRoot, "--manifest", versioned, "--bundles", bundles, "--source", "unit_spine"]) == 1 && !File.Exists(OpenPCR.PrefabExtractor.Program.DatabasePath(absentRoot, "5")), "a failed first sync publishes no database");
+	string changedManifest = Path.Combine(scratch, "manifest_2.db"); File.Copy(versioned, changedManifest);
 	using (var connection = new SqliteConnection("Data Source=" + changedManifest + ";Pooling=False"))
 	{
-		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "UPDATE manifest_entries SET md5='" + new string('0', 32) + "' WHERE url='a/spine_sdnormal_106361.unity3d'"; command.ExecuteNonQuery();
+		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "UPDATE manifest_meta SET ver='5'; UPDATE manifest_entries SET md5='" + new string('0', 32) + "' WHERE url='a/spine_sdnormal_106361.unity3d'"; command.ExecuteNonQuery();
 	}
-	byte[] updated = SHA256.HashData(File.ReadAllBytes(updatePath));
+	byte[] updated = SHA256.HashData(File.ReadAllBytes(updatePath5));
 	Check(await OpenPCR.PrefabExtractor.Program.Main(["sync", "--resources", updateRoot, "--manifest", changedManifest, "--bundles", bundles, "--source", "unit_spine"]) == 1, "sync re-extracts a scope whose bundle changed");
-	Check(SHA256.HashData(File.ReadAllBytes(updatePath)).SequenceEqual(updated), "failed sync preserves the published output");
+	Check(SHA256.HashData(File.ReadAllBytes(updatePath5)).SequenceEqual(updated), "failed sync preserves the published output");
 	using (var connection = new SqliteConnection("Data Source=" + databasePath + ";Pooling=False"))
 	{
 		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "UPDATE prefab_meta SET value='6' WHERE key='schema_version'"; command.ExecuteNonQuery();
 	}
 	Reject(() => { using var incompatible = new Database(databasePath); }, "incompatible existing deployment schema");
-	Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", root]) == 1, "status rejects a schema this build cannot read");
+	Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", root, "--version", "1"]) == 1, "status rejects a schema this build cannot read");
 }
 finally { Directory.Delete(scratch, true); }
 Console.WriteLine("Prefab extractor tests: " + assertions + " assertions passed");

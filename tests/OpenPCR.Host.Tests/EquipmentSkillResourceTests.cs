@@ -15,15 +15,14 @@ internal static class EquipmentSkillResourceTests
 		const string version = "200001010000";
 		if (!OperatingSystem.IsWindows())
 			check(ResourceDatabases.ImmutableUri("/r o#o%t/é.db") == "file:///r%20o%23o%25t/%C3%A9.db?immutable=1", "Resource paths become percent-encoded SQLite URIs with an empty authority.");
-		Directory.CreateDirectory(Path.Combine(root, "masterdata"));
-		Directory.CreateDirectory(Path.Combine(root, "prefab"));
+		Directory.CreateDirectory(root);
 		try
 		{
-			using (var master = Open(Path.Combine(root, "masterdata", version + "_unhashed.db")))
+			using (var master = Open(Path.Combine(root, "masterdata_" + version + ".db")))
 			using (var command = master.CreateCommand()) { command.CommandText = "CREATE TABLE unit_data(unit_id INTEGER); CREATE TABLE skill_data(skill_id INTEGER); CREATE TABLE enemy_parameter(enemy_id INTEGER)"; command.ExecuteNonQuery(); }
-			using var prefab = Open(Path.Combine(root, "prefab", "unit_prefab_native.sqlite3"));
+			using var prefab = Open(Path.Combine(root, "prefab_" + version + ".db"));
 			void Execute(string sql) { using var command = prefab.CreateCommand(); command.CommandText = sql; command.ExecuteNonQuery(); }
-			Execute("CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT); INSERT INTO prefab_meta VALUES('schema_version','12'),('unity_version','6000.0.58f2'); " +
+			Execute("CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT); INSERT INTO prefab_meta VALUES('schema_version','12'),('unity_version','6000.0.58f2'),('resource_version','" + version + "'); " +
 				"CREATE TABLE bundle(bundle_id INTEGER PRIMARY KEY,name TEXT); INSERT INTO bundle VALUES(1,'a/all_equipment_skill_123.unity3d'),(2,'wrong'); " +
 				"CREATE TABLE equipment_skill(skill_id INTEGER PRIMARY KEY,bundle_id INTEGER,asset_path TEXT,data BLOB)");
 			Curve Curve() => new() { PreInfinity = 2, PostInfinity = 2, RotationOrder = 4, Keys = { new CurveKey { Time = 0f, Value = 1.25f, InSlope = -0.0f } } };
@@ -68,7 +67,9 @@ internal static class EquipmentSkillResourceTests
 			}
 			Execute("UPDATE prefab_meta SET value='11' WHERE key='schema_version'");
 			Reject(() => { using var old = new ResourceDatabases(root, version); }, "Host requires an upgraded prefab schema.");
-			Execute("UPDATE prefab_meta SET value='12' WHERE key='schema_version'; PRAGMA journal_mode=WAL");
+			Execute("UPDATE prefab_meta SET value='12' WHERE key='schema_version'; UPDATE prefab_meta SET value='200001010001' WHERE key='resource_version'");
+			Reject(() => { using var mismatch = new ResourceDatabases(root, version); }, "Host requires prefab resource_version to match masterdata version.");
+			Execute("UPDATE prefab_meta SET value='" + version + "' WHERE key='resource_version'; PRAGMA journal_mode=WAL");
 			bool wal = false;
 			try { using var logged = new ResourceDatabases(root, version); }
 			catch (InvalidDataException error) when (error.Message.StartsWith("Resource database uses WAL journaling", StringComparison.Ordinal)) { wal = true; }

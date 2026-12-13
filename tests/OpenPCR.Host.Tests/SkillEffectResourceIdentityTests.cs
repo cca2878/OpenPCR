@@ -9,18 +9,17 @@ internal static class SkillEffectResourceIdentityTests
 	{
 		string root = Path.Combine(Path.GetTempPath(), "openpcr-effect-identities-" + Guid.NewGuid());
 		const string version = "200001010000";
-		Directory.CreateDirectory(Path.Combine(root, "masterdata"));
-		Directory.CreateDirectory(Path.Combine(root, "prefab"));
+		Directory.CreateDirectory(root);
 		try
 		{
-			using (var master = Open(Path.Combine(root, "masterdata", version + "_unhashed.db")))
+			using (var master = Open(Path.Combine(root, "masterdata_" + version + ".db")))
 			using (var command = master.CreateCommand()) { command.CommandText = "CREATE TABLE unit_data(unit_id INTEGER); CREATE TABLE skill_data(skill_id INTEGER); CREATE TABLE enemy_parameter(enemy_id INTEGER)"; command.ExecuteNonQuery(); }
-			using (var prefab = Open(Path.Combine(root, "prefab", "unit_prefab_native.sqlite3")))
+			using (var prefab = Open(Path.Combine(root, "prefab_" + version + ".db")))
 			{
 				using var command = prefab.CreateCommand();
 				command.CommandText = """
 					CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT);
-					INSERT INTO prefab_meta VALUES('schema_version','12'),('unity_version','6000.0.58f2');
+					INSERT INTO prefab_meta VALUES('schema_version','12'),('unity_version','6000.0.58f2'),('resource_version','200001010000');
 					CREATE TABLE bundle(bundle_id INTEGER PRIMARY KEY,name TEXT);
 					INSERT INTO bundle VALUES(1,'bundle-a'),(2,'bundle-b');
 					CREATE TABLE effect(bundle_id INTEGER,path_id INTEGER,name TEXT,component_class TEXT,component_count INTEGER,repeat INTEGER,particle_path_id INTEGER,

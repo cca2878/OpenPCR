@@ -1,7 +1,7 @@
 // Spine 骨架 setup 与资产混合表 —— `skeleton.setup` 与 `spine_asset.mix` 两列。
 //
-// ⭐ **本文件是 schema 的唯一来源**：`skeleton.setup` 是 `SkeletonSetup` 序列化结果再经
-//    K4os.Compression.LZ4 的 LZ4Pickler（L12_MAX）压缩，`spine_asset.mix` 是未压缩的 `SpineMix`。提取器直接链接本文件。
+// **本文件是 schema 的唯一来源**：`skeleton.setup` 是 `SkeletonSetup` 序列化结果再经
+// K4os.Compression.LZ4 的 LZ4Pickler（L12_MAX）压缩，`spine_asset.mix` 是未压缩的 `SpineMix`。提取器直接链接本文件。
 //
 // 只保存读取方用到的字段，顺序与原资源相同。float 为原资源读数，未做缩放；
 // 读取方按 Spine 的读法对位置、长度、偏移和顶点乘以缩放系数。

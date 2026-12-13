@@ -12,7 +12,7 @@ internal static class SchemaUpgradeTests
 {
 	internal static void Run(string scratch, Action<bool, string> check, Action<Action, string> reject)
 	{
-		string root = Path.Combine(scratch, "schema-upgrade"), path = OpenPCR.PrefabExtractor.Program.DatabasePath(root);
+		string root = Path.Combine(scratch, "schema-upgrade"), path = OpenPCR.PrefabExtractor.Program.DatabasePath(root, "202601010000");
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		using (var stream = typeof(SchemaUpgradeTests).Assembly.GetManifestResourceStream("schema11.sql")!)
 		using (var connection = Open(path))

@@ -14,7 +14,7 @@ internal sealed class Catalog : IDisposable
 	internal Catalog(string resources, string version)
 	{
 		if (version.Length != 12 || version.Any(c => c is < '0' or > '9')) throw new ArgumentException("Master version must have twelve digits.");
-		database = OpenPCR.Host.ResourceDatabases.OpenMaster(Path.GetFullPath(Path.Combine(resources, "masterdata", version + "_unhashed.db")));
+		database = OpenPCR.Host.ResourceDatabases.OpenMaster(resources, version);
 	}
 	internal List<Dictionary<string, object>> Query(string sql, params (string Name, object Value)[] parameters)
 	{

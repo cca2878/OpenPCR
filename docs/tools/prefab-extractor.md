@@ -1,6 +1,6 @@
 # Prefab 数据库提取器
 
-PrefabExtractor 从客户端资源包生成并更新 OpenPCR 读取的 `<resources>/prefab/unit_prefab_native.sqlite3`。它用 [AssetsTools.NET](https://github.com/nesrak1/AssetsTools.NET) 读取 Unity 资源包，不需要 Unity 或其它运行环境。
+PrefabExtractor 从客户端资源包生成并更新 OpenPCR 读取的 `<resources>/prefab_<版本>.db`。它用 [AssetsTools.NET](https://github.com/nesrak1/AssetsTools.NET) 读取 Unity 资源包，不需要 Unity 或其它运行环境。
 
 下文的 `extractor` 指 `dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor.dll`，定义方法见 [入门](../getting-started.md#1-构建)。
 
@@ -9,7 +9,7 @@ PrefabExtractor 从客户端资源包生成并更新 OpenPCR 读取的 `<resourc
 ```bash
 extractor sync --resources /data/openpcr-resources --version 202611101034 \
   --server https://resources.example.invalid
-extractor status --resources /data/openpcr-resources
+extractor status --resources /data/openpcr-resources --version 202611101034
 ```
 
 `sync` 把资源根下的 prefab 库带到指定的资源版本：

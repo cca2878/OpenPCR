@@ -78,7 +78,7 @@ internal static class UnitPrefabBuilder
 	}
 	internal static SkillSlot Skill(Tree source, SlotName slot, int ordinal)
 	{
-		var result = Copy<SkillSlot>(source, "is_princess_form:IsPrincessForm parameter_target:ParameterTarget skill_motion_type:SkillMotionType black_out_time:BlackOutTime cutin_skip_time:CutInSkipTime force_play_no_target:ForcePlayNoTarget force_combo_damage:ForceComboDamage track_damage_num:TrackDamageNum pause_stop_state:PauseStopState");
+		var result = Copy<SkillSlot>(source, "is_princess_form:IsPrincessForm parameter_target:ParameterTarget skill_motion_type:SkillMotionType black_out_time:BlackOutTime blackout_end_with_motion:BlackoutEndWithMotion cutin_skip_time:CutInSkipTime force_cutin_off:ForceCutinOff force_play_no_target:ForcePlayNoTarget force_combo_damage:ForceComboDamage track_damage_num:TrackDamageNum pause_stop_state:PauseStopState");
 		result.SlotName = slot; result.Ordinal = ordinal; result.BlurEffectsExtracted = true; result.ChangeSortDatasExtracted = true;
 		foreach (var item in Nodes(source, "ActionParametersOnPrefab"))
 		{
@@ -110,7 +110,7 @@ internal static class UnitPrefabBuilder
 			return matches[0];
 		}
 		Tree ctrl = Component("UnitCtrl"), controller = Component("UnitActionController");
-		var result = new UnitPrefab { PrefabId = prefabId, SourceSha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), UnityVersion = UnityVersion, FormatVersion = 1 };
+		var result = new UnitPrefab { PrefabId = prefabId, SourceSha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), UnityVersion = UnityVersion, FormatVersion = 2 };
 		result.Geometry = Copy<Geometry>(ctrl, "unit_appear_delay:UnitAppearDelay boss_appear_delay:BossAppearDelay boss_delta_x:BossDeltaX boss_delta_y:BossDeltaY boss_body_width_offset:BossBodyWidthOffset scale:Scale battle_camera_size:BattleCameraSize all_unit_center:AllUnitCenter use_target_cursor_over:UseTargetCursorOver over_cursor_size:OverCursorSize disable_flash:DisableFlash is_force_left_dir:IsForceLeftDir boss_sort_is_back:BossSortIsBack is_game_start_depth_back:IsGameStartDepthBack one_remaining_disable_effect:OneRemainingDisableEffect");
 		string[] presets = ["gameStartEffects", "dieEffects", "damageEffects", "summonEffects", "idleEffects", "auraEffects"];
 		for (int i = 0; i < presets.Length; i++)

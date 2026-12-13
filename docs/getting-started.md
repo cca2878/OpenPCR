@@ -33,16 +33,16 @@ extractor sync --resources /data/openpcr-resources --version 202611101034 \
 
 首次运行下载约 1.6 GB 资源包，生成约 230 MB 的数据库。
 
-**masterdata**：放入同一版本、表名已还原的 SQLite 数据库。
+**masterdata**：放入同一版本、表名已还原的 SQLite 数据库（与 `prefab_202611101034.db` 同目录）。
 
 ```text
-/data/openpcr-resources/masterdata/202611101034_unhashed.db
+/data/openpcr-resources/masterdata_202611101034.db
 ```
 
 检查部署：
 
 ```bash
-extractor status --resources /data/openpcr-resources
+extractor status --resources /data/openpcr-resources --version 202611101034
 editor catalog --resources /data/openpcr-resources --master-version 202611101034 --kind units --limit 3
 ```
 

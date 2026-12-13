@@ -22,21 +22,27 @@ internal sealed class ResourceDatabases : IDisposable
 
 	internal static bool IsMasterVersion(string? version) => version is { Length: 12 } && version.All(char.IsAsciiDigit);
 
+	internal static string MasterPath(string resourceRoot, string version)
+		=> Path.Combine(Path.TrimEndingDirectorySeparator(Path.GetFullPath(resourceRoot)), "masterdata_" + version + ".db");
+
+	internal static string PrefabPath(string resourceRoot, string version)
+		=> Path.Combine(Path.TrimEndingDirectorySeparator(Path.GetFullPath(resourceRoot)), "prefab_" + version + ".db");
+
 	public ResourceDatabases(string resourceRoot, string masterVersion)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(resourceRoot);
 		if (!IsMasterVersion(masterVersion))
-			throw new ArgumentException("Specify the twelve-digit masterdata deployment version.", nameof(masterVersion));
+			throw new ArgumentException("Specify the twelve-digit resource deployment version.", nameof(masterVersion));
 		Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(resourceRoot)); MasterVersion = masterVersion;
 		Master = OpenMaster(Root, masterVersion);
 		MasterIdentity = FileIdentity(Master.DataSource);
 		try
 		{
-			Prefab = Open(Path.Combine(Root, "prefab", "unit_prefab_native.sqlite3"));
+			Prefab = Open(PrefabPath(Root, masterVersion));
 			PrefabIdentity = FileIdentity(Prefab.DataSource);
 			try
 			{
-				RequireMeta("schema_version", "12"); RequireMeta("unity_version", "6000.0.58f2");
+				RequireMeta("schema_version", "12"); RequireMeta("unity_version", "6000.0.58f2"); RequireMeta("resource_version", masterVersion);
 				Prefabs = new PrefabInputs(Prefab); MasterData = new MasterInputs(Master);
 			}
 			catch { Prefab.Dispose(); throw; }
@@ -91,7 +97,12 @@ internal sealed class ResourceDatabases : IDisposable
 		return uri.Append("?immutable=1").ToString();
 	}
 	internal static SqliteConnection OpenMaster(string resourceRoot, string masterVersion)
-		=> OpenMaster(Path.Combine(resourceRoot, "masterdata", masterVersion + "_unhashed.db"));
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(resourceRoot);
+		if (!IsMasterVersion(masterVersion))
+			throw new ArgumentException("Specify the twelve-digit resource deployment version.", nameof(masterVersion));
+		return OpenMaster(MasterPath(resourceRoot, masterVersion));
+	}
 
 	private static readonly HashSet<(string Path, long Length, long Written)> checkedMasters = new();
 	/// <summary>

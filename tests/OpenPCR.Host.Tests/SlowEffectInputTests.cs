@@ -18,7 +18,7 @@ internal static class SlowEffectInputTests
 			command.CommandText = "CREATE TABLE unit_prefab(prefab_id INTEGER PRIMARY KEY,tree BLOB);";
 			command.ExecuteNonQuery();
 		}
-		var tree = new UnitPrefab { PrefabId = 1, SourceSha256 = new string('a', 64), UnityVersion = "6000.0.58f2", FormatVersion = 1 };
+		var tree = new UnitPrefab { PrefabId = 1, SourceSha256 = new string('a', 64), UnityVersion = "6000.0.58f2", FormatVersion = 2 };
 		void Write()
 		{
 			using var command = database.CreateCommand();
@@ -32,13 +32,13 @@ internal static class SlowEffectInputTests
 			try { action(); } catch (Exception caught) { error = caught is TargetInvocationException ? caught.InnerException : caught; }
 			check(error is InvalidDataException && error.Message.Contains(expected, StringComparison.Ordinal), message);
 		}
-		foreach (int version in new[] { 0, -1, 2 })
+		foreach (int version in new[] { 0, -1, 1, 3 })
 		{
 			tree.FormatVersion = version; Write();
 			Reject(() => new PrefabInputs(database).ReadTree(1), "format_version", "Unmarked and unsupported payload versions must require re-extraction.");
 		}
-		tree.FormatVersion = 1; Write();
-		check(new PrefabInputs(database).ReadTree(1).FormatVersion == 1, "The current payload version must load without altering authored values.");
+		tree.FormatVersion = 2; Write();
+		check(new PrefabInputs(database).ReadTree(1).FormatVersion == 2, "The current payload version must load without altering authored values.");
 		var slot = new SkillSlot
 		{
 			BlurEffectsExtracted = true,
@@ -55,6 +55,14 @@ internal static class SlowEffectInputTests
 			slot.SlowEffect.To = target;
 			check(BitConverter.SingleToInt32Bits(Read().SlowEffect.To) == BitConverter.SingleToInt32Bits(target), "An authored slow target must bind its exact Single bits, including explicit zero.");
 		}
+		slot.BlackoutEndWithMotion = true;
+		slot.ForceCutinOff = true;
+		var bound = Read();
+		check(bound.BlackoutEndWithMotion && bound.ForceCutinOff, "Authored blackout-end and cutin-off flags must bind onto Skill.");
+		slot.BlackoutEndWithMotion = false;
+		slot.ForceCutinOff = false;
+		bound = Read();
+		check(!bound.BlackoutEndWithMotion && !bound.ForceCutinOff, "Unset blackout-end and cutin-off flags must remain false on Skill.");
 		slot.SlowEffect.ClearTo();
 		Reject(() => Read(), "SlowEffect.To", "Clearing presence must reject even after another skill supplied its slow target.");
 	}

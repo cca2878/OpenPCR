@@ -7,7 +7,7 @@
 ```jsonc
 {
   "Schema": "openpcr-battle/v2",
-  "MasterVersion": "202611101034",   // 资源版本号，对应 <resources>/masterdata/<版本>_unhashed.db
+  "MasterVersion": "202611101034",   // 资源版本号，对应 <resources>/masterdata_<版本>.db 与 prefab_<版本>.db
   "Player":   { },                   // 己方账号：养成与功能开关
   "Settings": { },                   // 设备本地设置，整份请求共用
   "Battles":  [ { "Party": [100101, 0, 0, 0, 0], "Opening": { "Auto": false, "Speed": 1, "SetUnits": [] }, "Seed": 12345 } ],

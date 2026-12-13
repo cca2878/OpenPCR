@@ -40,7 +40,7 @@ internal sealed class PrefabInputs
 			command.Parameters["$id"].Value = prefabId;
 			bytes = command.ExecuteScalar() as byte[] ?? throw new InvalidDataException("Missing unit_prefab for prefab_id=" + prefabId);
 			var parsed = UnitPrefab.Parser.ParseFrom(bytes);
-			if (parsed.FormatVersion != 1) throw new InvalidDataException("Unsupported UnitPrefab payload format_version for " + prefabId + "; re-extract unit_prefab with the matching manifest (expected 1).");
+			if (parsed.FormatVersion != 2) throw new InvalidDataException("Unsupported UnitPrefab payload format_version for " + prefabId + "; re-extract unit_prefab with the matching manifest (expected 2).");
 			if (parsed.PrefabId != prefabId || parsed.UnityVersion != "6000.0.58f2")
 				throw new InvalidDataException("Prefab identity or source disagrees: " + prefabId);
 			trees.Add(prefabId, bytes);

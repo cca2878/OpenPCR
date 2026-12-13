@@ -73,7 +73,7 @@ class ResourceFreeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='openpcr-editor-public-') as directory:
             result = self.invoke('catalog', '--resources', directory, '--master-version', '202601010000', '--kind', 'units')
             self.assertEqual(result.returncode, 1)
-            self.assertIn(str(Path(directory) / 'masterdata' / '202601010000_unhashed.db'), json.loads(result.stderr)['Message'])
+            self.assertIn(str(Path(directory) / 'masterdata_202601010000.db'), json.loads(result.stderr)['Message'])
 
     def test_inspect_rejects_invalid_input(self):
         with tempfile.TemporaryDirectory(prefix='openpcr-editor-public-') as directory:
@@ -205,7 +205,7 @@ class BattleEditorTests(unittest.TestCase):
         self.assertNotIn(100201, [item['id'] for item in self.read()['Player']['unit_list']])
 
     def test_rank39_equipment_preserves_unreleased_slot_positions(self):
-        with sqlite3.connect(f'file:{RESOURCES}/masterdata/{VERSION}_unhashed.db?mode=ro', uri=True) as master:
+        with sqlite3.connect(f'file:{RESOURCES}/masterdata_{VERSION}.db?mode=ro', uri=True) as master:
             expected = master.execute('SELECT equip_slot_1,equip_slot_2,equip_slot_3,equip_slot_4,equip_slot_5,equip_slot_6 '
                                       'FROM unit_promotion WHERE unit_id=100101 AND promotion_level=39').fetchone()
         self.assertEqual(expected[0], 999999)
@@ -304,6 +304,6 @@ if __name__ == '__main__':
     if (options.resources is None) != (options.master_version is None):
         parser.error('--resources and --master-version must be supplied together')
     RESOURCES = options.resources.resolve() if options.resources else None
-    if RESOURCES is not None and not (RESOURCES / 'masterdata' / f'{options.master_version}_unhashed.db').is_file():
+    if RESOURCES is not None and not (RESOURCES / f'masterdata_{options.master_version}.db').is_file():
         parser.error('The explicitly requested integration master database does not exist')
     unittest.main(argv=[__file__, *remaining])

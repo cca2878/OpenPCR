@@ -61,7 +61,7 @@ OpenPCR 以真机客户端的实际战斗为基准进行验证，逐行比对战
      sync --resources /data/openpcr-resources --version 202611101034 --server https://<资源服务器>
    ```
 
-3. 将同一版本的 masterdata 置于 `/data/openpcr-resources/masterdata/202611101034_unhashed.db`。
+3. 将同一版本的 masterdata 置于 `/data/openpcr-resources/masterdata_202611101034.db`（与步骤 2 生成的 `prefab_202611101034.db` 同目录）。
 
 4. 运行示例：
 
