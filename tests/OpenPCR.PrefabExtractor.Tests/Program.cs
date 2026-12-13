@@ -159,6 +159,7 @@ string scratch = Path.Combine(Path.GetTempPath(), "openpcr-prefab-tests-" + Guid
 try
 {
 	SchemaUpgradeTests.Run(scratch, Check, Reject);
+	await MasterDataTests.Run(scratch, Check, Reject);
 	string packedPath = Path.Combine(scratch, "packed.db"), rawPath = Path.Combine(scratch, "raw.db"), otherPath = Path.Combine(scratch, "other.db");
 	var animationMessage = new SpineAnimation { FormatVersion = 2, Duration = 1 };
 	using (var packed = new Database(packedPath))

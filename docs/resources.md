@@ -1,15 +1,15 @@
 # 资源准备
 
-OpenPCR 不附带游戏资源。运行前需要一个资源根目录，放入 masterdata 和 prefab 两个数据库：
+推演前需要在同一资源根目录部署两份数据库。可以直接使用已有文件，也可以用 PrefabExtractor 生成。
 
 ```text
 <resources>/
-  masterdata_<版本>.db    客户端主数据（表名已还原）
+  masterdata_<版本>.db    客户端主数据（已还原推演所需表名和列名）
   prefab_<版本>.db        同版本战斗资源，由 PrefabExtractor 生成
   cache/                  PrefabExtractor 的下载缓存，可以删除
 ```
 
-程序只读打开这两个数据库，不会修改、下载或替换它们；资源根的位置由调用方传入，不做搜索。给定十二位数字版本号后，程序自动按 `masterdata_<版本>.db` 和 `prefab_<版本>.db` 查找并校验 `prefab_meta.resource_version` 与版本号一致。
+推演引擎只读打开这两个数据库，不会修改、下载或替换它们；资源根的位置由调用方传入，不做搜索。给定十二位数字版本号后，程序自动按 `masterdata_<版本>.db` 和 `prefab_<版本>.db` 查找并校验 `prefab_meta.resource_version` 与版本号一致。
 
 数据库按不可变文件打开，SQLite 不再为每次查询检查文件是否被改动。更新资源（包括用 PrefabExtractor 增量同步）时，要在没有会话打开该文件时进行，或者写到新文件再替换。使用 WAL 日志模式的数据库会被拒绝，需先执行 checkpoint，再设为 `PRAGMA journal_mode=DELETE`。
 
@@ -19,24 +19,29 @@ OpenPCR 不附带游戏资源。运行前需要一个资源根目录，放入 ma
 
 本仓库的示例和文档统一使用 `202611101034`。
 
+## 从资源包生成
+
+将示例地址换成实际的 HTTPS 资源服务器根地址。工具使用同一份 manifest，缓存齐全时可省略 `--server` 离线运行。
+
+```bash
+extractor sync --with-masterdata --resources /data/openpcr-resources --version 202611101034 \
+  --server https://resources.example.invalid
+```
+
 ## masterdata
 
-要求是标准 SQLite 数据库，表名和列名已还原为明文（例如 `unit_data`、`skill_data`）。客户端下载的 masterdata 是加密的，表名也经过哈希；本项目不提供获取、解密或还原工具。
+国服资源包 `a/masterdata_master.unity3d` 的 TextAsset 包含 SQLite 数据库。表名和列名经过哈希混淆。提取器用内置的 [Rainbow 映射](tools/prefab-extractor.md#rainbow-映射) 还原名称，保留未识别的字段及其数据。只准备主数据库时运行：
 
-[cc004/autopcr](https://github.com/cc004/autopcr) 的数据库准备流程（见其 [dbmgr.py](https://github.com/cc004/autopcr/blob/main/autopcr/db/dbmgr.py)）产出的同版本数据库格式兼容，复制为 `masterdata_<版本>.db` 即可；文件名是 OpenPCR 的部署约定，重命名不能完成格式转换。
+```bash
+extractor masterdata --resources /data/openpcr-resources --version 202611101034 \
+  --server https://resources.example.invalid
+```
 
-数据库要保留完整的表、列和数值，不要手工补行或改值。表名未还原或文件不是 SQLite 时，OpenPCR 打开时就会报错并说明原因。
+也可以放入同版本的可读 SQLite，例如 [cc004/autopcr 的数据库准备流程](https://github.com/cc004/autopcr/blob/main/autopcr/db/dbmgr.py) 生成的文件。使用 `masterdata_<版本>.db` 文件名，保留完整的表、列和数值。仅改文件名无法还原标识符。已有库通过校验后默认保留，确需替换时使用 `masterdata --rebuild`。
 
 ## prefab 库
 
-用 [PrefabExtractor](tools/prefab-extractor.md) 从客户端资源包生成：
-
-```bash
-extractor sync --resources /data/openpcr-resources --version 202611101034 \
-  --server https://<资源服务器>
-```
-
-工具下载该版本的资源清单和所需的资源包（约 9500 个、1.6 GB，缓存在 `<resources>/cache`），在资源根目录生成约 230 MB 的 `prefab_<版本>.db`。资源服务器地址由使用者提供，没有预设值。
+已准备好 masterdata 时，可单独运行 `extractor sync` 生成或增量更新 prefab 库，详见 [PrefabExtractor](tools/prefab-extractor.md)。示例版本的 prefab 库约 230 MB。
 
 ## 版本配对
 
@@ -45,11 +50,11 @@ OpenPCR 要求 `masterdata_<版本>.db` 与 `prefab_<版本>.db` 使用同一资
 ## 检查部署
 
 ```bash
-extractor status --resources /data/openpcr-resources --version 202611101034
+extractor status --with-masterdata --resources /data/openpcr-resources --version 202611101034
 runner validate --resources /data/openpcr-resources --request examples/battles/trial.json
 ```
 
-- `status` 显示 prefab 库的 schema、记录的资源版本和各类资源的数量。schema、Unity 版本和资源版本匹配时退出码为 0。旧库还需核对[单位数据格式](tools/prefab-extractor.md#旧库)。
+- `status --with-masterdata` 检查主库完整性和所需表列，核对 prefab 库的 schema、Unity 版本及资源版本。主库文件名中的版本由部署者保证。旧库还需核对[单位数据格式](tools/prefab-extractor.md#旧库)。
 - `validate` 解析请求、读取 masterdata、计算养成并准备示例战斗。通过后再用 Runner 运行完整战斗。
 
 `runner` 和 `extractor` 的定义见 [Runner](tools/runner.md) 和 [PrefabExtractor](tools/prefab-extractor.md)。

@@ -11,14 +11,20 @@ namespace OpenPCR.PrefabExtractor;
 internal static class Program
 {
 	public const string Usage = """
-		OpenPCR.PrefabExtractor - builds and updates the prefab database of a resource deployment.
+		OpenPCR.PrefabExtractor - builds and updates the databases of a resource deployment.
 
 		  sync    --resources ROOT --version VERSION [--server HTTPS_URL] [--cache DIR] [--jobs N] [--rebuild]
+		          [--with-masterdata [--rainbow FILE]]
 		          Bring ROOT/prefab_VERSION.db to the resource version: create it when it is absent,
 		          otherwise re-extract what changed since it was written and remove what the version no
 		          longer has. --rebuild starts from an empty database.
-		  status  --resources ROOT --version VERSION
-		          Show what ROOT/prefab_VERSION.db holds and whether this build can use it. Exit 0 = usable.
+		          --with-masterdata also prepares the master database from the same manifest.
+		  masterdata --resources ROOT --version VERSION [--server HTTPS_URL] [--cache DIR]
+		             [--rainbow FILE] [--rebuild]
+		          Prepare only ROOT/masterdata_VERSION.db. Use the embedded CN Rainbow unless FILE is
+		          specified. Keep an existing, usable master database unless --rebuild is given.
+		  status  --resources ROOT --version VERSION [--with-masterdata]
+		          Check the prefab database and optionally the master database. Exit 0 = usable.
 
 		--server is the address of the resource server. Nothing is downloaded without it and no server
 		is preset. The manifest of VERSION and the bundles a run reads are kept under --cache (default
@@ -28,9 +34,11 @@ internal static class Program
 		Exit codes: 0 = done, 1 = failed, 2 = the command line is not valid.
 
 		Maintenance:
-		  sync    ... [--manifest FILE] [--bundles DIR] [--source SOURCE ...]
-		          --manifest names an existing manifest database instead of --version, --bundles a bundle
-		          directory instead of CACHE/bundles; --source limits the sync to the named sources.
+		  sync or masterdata ... [--manifest FILE] [--bundles DIR]
+		          --manifest names an existing manifest database instead of --version. --bundles selects
+		          a bundle directory instead of CACHE/bundles.
+		  sync    ... --source SOURCE ...
+		          Limit the sync to the named prefab sources. Cannot be combined with --with-masterdata.
 		  extract --resources ROOT (--version VERSION | --manifest FILE) --source SOURCE ... [--keys KEY ...]
 		          [--server HTTPS_URL] [--cache DIR] [--bundles DIR] [--jobs N]
 		          Extract the named sources again, or the given keys of one source, whether or not
@@ -49,12 +57,20 @@ internal static class Program
 			if (args.Any(a => a is "--help" or "-h") || args[0] == "help") { Console.WriteLine(Usage); return 0; }
 			switch (args[0])
 			{
-				case "sync" or "extract": return await Deploy(Request.Parse(args));
+				case "sync" or "extract" or "masterdata": return await Deploy(Request.Parse(args));
 				case "status":
-					var status = new Arguments(args.Skip(1), ["--resources", "--version"], [], [], 0);
+					var status = new Arguments(args.Skip(1), ["--resources", "--version"], [], ["--with-masterdata"], 0);
 					string version = status.Required("--version");
 					if (version.Length == 0 || !version.All(char.IsAsciiDigit)) throw new UsageException("--version must contain digits only");
-					return Status(status.Required("--resources"), version);
+					string root = status.Required("--resources");
+					if (status.Flag("--with-masterdata"))
+					{
+						RequireMasterVersion(version);
+						string master = MasterData.DatabasePath(root, version);
+						MasterData.Validate(master);
+						Console.WriteLine("Masterdata:       " + master);
+					}
+					return Status(root, version);
 				case "compare":
 					var compare = new Arguments(args.Skip(1), [], [], [], 2);
 					return DatabaseComparison.Compare(compare.Positional[1], compare.Positional[0]);
@@ -72,8 +88,25 @@ internal static class Program
 	/// <summary>The versioned prefab database of a resource root, at the path the host opens.</summary>
 	internal static string DatabasePath(string root, string version) => Path.Combine(Path.GetFullPath(root), "prefab_" + version + ".db");
 
+	internal static void RequireMasterVersion(string version)
+	{
+		if (!MasterData.IsVersion(version))
+			throw new UsageException("Masterdata requires a twelve-digit resource version");
+	}
+
+	private static bool ReuseMaster(string output, Request request)
+	{
+		if (request.Rebuild || !File.Exists(output)) return false;
+		MasterData.Validate(output);
+		Console.WriteLine("Keeping existing masterdata: " + output + ". Use --rebuild to replace it.");
+		return true;
+	}
+
 	private static async Task<int> Deploy(Request request)
 	{
+		var rainbow = request.WithMasterData ? Rainbow.Load(request.RainbowPath) : null;
+		if (request.Command == "masterdata" && request.Version != null &&
+			ReuseMaster(MasterData.DatabasePath(request.Root, request.Version), request)) return 0;
 		string cache = Path.GetFullPath(request.Cache ?? Path.Combine(request.Root, "cache"));
 		string manifest = request.Manifest ?? Path.Combine(cache, "manifest_" + request.Version + ".db");
 		if (!File.Exists(manifest))
@@ -92,65 +125,110 @@ internal static class Program
 		var resources = new Resources(manifest, request.Bundles ?? Path.Combine(cache, "bundles"), request.Server);
 		string targetVersion = request.Version ?? resources.Version ?? throw new InvalidDataException("The manifest does not record its resource version: " + manifest);
 		if (targetVersion.Length == 0 || !targetVersion.All(char.IsAsciiDigit)) throw new InvalidDataException("The manifest resource version must contain digits only: " + targetVersion);
-		string output = DatabasePath(request.Root, targetVersion);
-		bool sync = request.Command == "sync", complete = sync && request.Sources.Count == 0;
-		if (complete && resources.Version == null) throw new InvalidDataException("The manifest does not record its resource version: " + manifest);
-		bool existing = !request.Rebuild && File.Exists(output) && new FileInfo(output).Length != 0;
-		Console.WriteLine((existing ? "Updating " : "Creating ") + output + (resources.Version == null ? "" : " from resource version " + resources.Version));
-		Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-		string temporary = output + "." + Guid.NewGuid().ToString("N") + ".part";
+		if (request.WithMasterData && (resources.Version != targetVersion || !MasterData.IsVersion(targetVersion)))
+			throw new InvalidDataException("Masterdata requires a manifest recording the requested version: " + manifest);
+		string prefab = DatabasePath(request.Root, targetVersion);
+		string master = MasterData.DatabasePath(request.Root, targetVersion);
+		Directory.CreateDirectory(Path.GetDirectoryName(prefab)!);
+		string suffix = "." + Guid.NewGuid().ToString("N") + ".part";
+		string prefabPart = prefab + suffix;
+		string? masterPart = null;
 		try
 		{
-			if (existing)
+			if (rainbow != null && !ReuseMaster(master, request))
 			{
-				using var original = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = output, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
-				using var staging = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
-				original.Open(); staging.Open(); original.BackupDatabase(staging);
+				masterPart = master + suffix;
+				MasterData.Extract(resources, masterPart, rainbow);
 			}
-			int extracted = 0, removed = 0; bool changed, upgraded;
-			using (var database = new Database(temporary))
+			string? summary = request.Command == "masterdata" ? null : await StagePrefab(request, resources, prefab, prefabPart);
+			void PublishPrefab()
 			{
-				foreach (string source in Sources.Names.Where(name => complete || request.Sources.Contains(name)))
-				{
-					var keys = request.Keys.Count != 0 ? request.Keys : Sources.Keys(source, resources, database).ToList();
-					if (keys.Distinct(StringComparer.Ordinal).Count() != keys.Count) throw new ArgumentException(source + ": duplicate keys");
-					if (!sync)
-					{
-						if (keys.Count == 0) throw new InvalidDataException(source + ": the manifest has no keys for this source");
-						Console.WriteLine(source + ": " + keys.Count + " keys");
-					}
-					else
-					{
-						var plan = Update.For(source, keys, database.SourceBundles(source), resources);
-						foreach (string key in plan.Removed) database.Write(source, key, new Rows(source));
-						Console.WriteLine(source + ": " + plan.Changed.Count + " to extract, " + plan.Removed.Count + " removed, " + (keys.Count - plan.Changed.Count) + " unchanged");
-						removed += plan.Removed.Count; keys = plan.Changed;
-					}
-					if (keys.Count == 0) continue;
-					await Extract(source, keys, resources, database, request.Jobs); extracted += keys.Count;
-				}
-				if (!existing || database.Upgraded || extracted != 0 || removed != 0) database.Derive();
-				if (complete) database.RequireComplete();
-				// A complete sync records its version; any other run keeps the record only while it still describes the content.
-				string? recorded = database.Meta(Database.ResourceVersion), version = complete || recorded == resources.Version ? resources.Version : null;
-				if (recorded != version) database.SetMeta(Database.ResourceVersion, version);
-				changed = !existing || database.Upgraded || extracted != 0 || removed != 0 || recorded != version;
-				if (changed) database.Commit();
-				upgraded = database.Upgraded;
+				if (summary != null) File.Move(prefabPart, prefab, true);
 			}
-			// The retired schema 11 tables leave free pages behind.
-			if (upgraded)
+			if (masterPart == null) PublishPrefab();
+			else
 			{
-				using var compact = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
-				compact.Open(); using var vacuum = compact.CreateCommand(); vacuum.CommandText = "VACUUM"; vacuum.ExecuteNonQuery();
+				PublishMaster(masterPart, master, request.Rebuild, PublishPrefab);
+				Console.WriteLine("Saved " + master);
 			}
-			string summary = extracted + " scopes extracted, " + removed + " removed, " + resources.Downloads + " bundles downloaded";
-			if (!changed) { Console.WriteLine("Already up to date: " + output); return 0; }
-			File.Move(temporary, output, true);
-			Console.WriteLine("Saved " + output + ": " + summary);
+			if (summary != null) Console.WriteLine("Saved " + prefab + ": " + summary);
 			return 0;
 		}
-		finally { if (File.Exists(temporary)) File.Delete(temporary); }
+		finally
+		{
+			if (masterPart != null) File.Delete(masterPart);
+			File.Delete(prefabPart);
+		}
+	}
+
+	// Both candidates have passed validation. Restore the previous master if publishing the prefab fails.
+	internal static void PublishMaster(string part, string output, bool rebuild, Action publishPrefab)
+	{
+		MasterData.CheckSidecars(output);
+		string? backup = rebuild && File.Exists(output) ? part + ".backup" : null;
+		if (backup != null) File.Replace(part, output, backup);
+		else File.Move(part, output);
+		try { publishPrefab(); }
+		catch
+		{
+			if (backup != null) File.Move(backup, output, true);
+			else File.Delete(output);
+			throw;
+		}
+		if (backup != null) File.Delete(backup);
+	}
+
+	private static async Task<string?> StagePrefab(Request request, Resources resources, string output, string temporary)
+	{
+		bool sync = request.Command == "sync", complete = sync && request.Sources.Count == 0;
+		if (complete && resources.Version == null) throw new InvalidDataException("The manifest does not record its resource version");
+		bool existing = !request.Rebuild && File.Exists(output) && new FileInfo(output).Length != 0;
+		Console.WriteLine((existing ? "Updating " : "Creating ") + output + (resources.Version == null ? "" : " from resource version " + resources.Version));
+		if (existing)
+		{
+			using var original = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = output, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+			using var staging = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
+			original.Open(); staging.Open(); original.BackupDatabase(staging);
+		}
+		int extracted = 0, removed = 0; bool changed, upgraded;
+		using (var database = new Database(temporary))
+		{
+			foreach (string source in Sources.Names.Where(name => complete || request.Sources.Contains(name)))
+			{
+				var keys = request.Keys.Count != 0 ? request.Keys : Sources.Keys(source, resources, database).ToList();
+				if (keys.Distinct(StringComparer.Ordinal).Count() != keys.Count) throw new ArgumentException(source + ": duplicate keys");
+				if (!sync)
+				{
+					if (keys.Count == 0) throw new InvalidDataException(source + ": the manifest has no keys for this source");
+					Console.WriteLine(source + ": " + keys.Count + " keys");
+				}
+				else
+				{
+					var plan = Update.For(source, keys, database.SourceBundles(source), resources);
+					foreach (string key in plan.Removed) database.Write(source, key, new Rows(source));
+					Console.WriteLine(source + ": " + plan.Changed.Count + " to extract, " + plan.Removed.Count + " removed, " + (keys.Count - plan.Changed.Count) + " unchanged");
+					removed += plan.Removed.Count; keys = plan.Changed;
+				}
+				if (keys.Count == 0) continue;
+				await Extract(source, keys, resources, database, request.Jobs); extracted += keys.Count;
+			}
+			if (!existing || database.Upgraded || extracted != 0 || removed != 0) database.Derive();
+			if (complete) database.RequireComplete();
+			// A complete sync records its version; any other run keeps the record only while it still describes the content.
+			string? recorded = database.Meta(Database.ResourceVersion), version = complete || recorded == resources.Version ? resources.Version : null;
+			if (recorded != version) database.SetMeta(Database.ResourceVersion, version);
+			changed = !existing || database.Upgraded || extracted != 0 || removed != 0 || recorded != version;
+			if (changed) database.Commit();
+			upgraded = database.Upgraded;
+		}
+		// The retired schema 11 tables leave free pages behind.
+		if (upgraded)
+		{
+			using var compact = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
+			compact.Open(); using var vacuum = compact.CreateCommand(); vacuum.CommandText = "VACUUM"; vacuum.ExecuteNonQuery();
+		}
+		if (!changed) { Console.WriteLine("Already up to date: " + output); return null; }
+		return extracted + " scopes extracted, " + removed + " removed, " + resources.Downloads + " bundles downloaded";
 	}
 
 	private static int Status(string root, string version)
@@ -268,25 +346,33 @@ internal sealed class Arguments
 	public List<string> List(string name) => values.TryGetValue(name, out var list) ? list : new();
 }
 
-/// <summary>A validated sync or extract command.</summary>
-internal sealed record Request(string Command, string Root, string? Version, string? Manifest, string? Server, string? Cache, string? Bundles, int Jobs, bool Rebuild, List<string> Sources, List<string> Keys)
+/// <summary>A validated resource preparation command.</summary>
+internal sealed record Request(string Command, string Root, string? Version, string? Manifest, string? Server, string? Cache, string? Bundles, int Jobs, bool Rebuild, List<string> Sources, List<string> Keys, bool WithMasterData, string? RainbowPath)
 {
 	public static Request Parse(string[] args)
 	{
-		bool sync = args[0] == "sync";
-		var a = new Arguments(args.Skip(1), ["--resources", "--version", "--manifest", "--server", "--cache", "--bundles", "--jobs"], sync ? ["--source"] : ["--source", "--keys"], sync ? ["--rebuild"] : [], 0);
+		bool sync = args[0] == "sync", masterOnly = args[0] == "masterdata";
+		var a = new Arguments(args.Skip(1),
+			["--resources", "--version", "--manifest", "--server", "--cache", "--bundles", "--jobs", "--rainbow"],
+			masterOnly ? [] : sync ? ["--source"] : ["--source", "--keys"],
+			sync ? ["--rebuild", "--with-masterdata"] : masterOnly ? ["--rebuild"] : [], 0);
+		bool withMaster = masterOnly || a.Flag("--with-masterdata");
+		if (masterOnly && a.Value("--jobs") != null) throw new UsageException("--jobs applies only to prefab extraction");
+		if (!withMaster && a.Value("--rainbow") != null) throw new UsageException("--rainbow requires masterdata or sync --with-masterdata");
+		if (withMaster && a.List("--source").Count != 0) throw new UsageException("--with-masterdata requires a full sync");
 		string? version = a.Value("--version"), manifest = a.Value("--manifest"), server = a.Value("--server");
 		if ((version == null) == (manifest == null)) throw new UsageException("Give the resource version with --version, or an existing manifest database with --manifest");
 		if (version != null && (version.Length == 0 || !version.All(char.IsAsciiDigit))) throw new UsageException("--version must contain digits only");
+		if (withMaster && version != null) Program.RequireMasterVersion(version);
 		if (server != null && (!Uri.TryCreate(server, UriKind.Absolute, out var uri) || uri.Scheme != "https")) throw new UsageException("--server must be an HTTPS address");
 		int jobs = Math.Min(Environment.ProcessorCount, 8);
 		if (a.Value("--jobs") is { } text && (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out jobs) || jobs is < 1 or > 64)) throw new UsageException("--jobs must be in 1..64");
 		var sources = a.List("--source"); var keys = a.List("--keys");
 		if (sources.FirstOrDefault(s => !Table.Sources.ContainsKey(s)) is { } unknown) throw new UsageException("Unknown source: " + unknown + ". The sources command lists them.");
 		if (sources.Distinct(StringComparer.Ordinal).Count() != sources.Count) throw new UsageException("Repeated source");
-		if (!sync && sources.Count == 0) throw new UsageException("extract needs at least one --source");
+		if (args[0] == "extract" && sources.Count == 0) throw new UsageException("extract needs at least one --source");
 		if (keys.Count != 0 && sources.Count != 1) throw new UsageException("--keys needs exactly one --source");
 		if (a.Flag("--rebuild") && sources.Count != 0) throw new UsageException("--rebuild rebuilds every source and cannot be combined with --source");
-		return new(args[0], a.Required("--resources"), version, manifest, server?.TrimEnd('/'), a.Value("--cache"), a.Value("--bundles"), jobs, a.Flag("--rebuild"), sources, keys);
+		return new(args[0], a.Required("--resources"), version, manifest, server?.TrimEnd('/'), a.Value("--cache"), a.Value("--bundles"), jobs, a.Flag("--rebuild"), sources, keys, withMaster, a.Value("--rainbow"));
 	}
 }

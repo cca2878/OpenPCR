@@ -14,7 +14,7 @@
 | 在自己的程序里调用：逐帧推进、操作、检查点、UB 探索 | [嵌入使用](embedding.md) |
 | 从其它语言通过子进程调用 | [Worker 协议](worker-protocol.md) |
 | 用命令行运行、检查和转换请求 | [Runner](tools/runner.md) |
-| 生成或更新 prefab 库 | [PrefabExtractor](tools/prefab-extractor.md) |
+| 生成或更新 masterdata 和 prefab 库 | [PrefabExtractor](tools/prefab-extractor.md) |
 | 修改源码、运行测试、提交 | [开发指南](development.md) |
 | 了解许可和项目关系 | [许可说明](licensing.md) |
 

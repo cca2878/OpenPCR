@@ -21,27 +21,19 @@ extractor() { dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.P
 
 ## 2. 准备资源
 
-资源根需要两个数据库，详细要求见 [资源准备](resources.md)。
-
-**prefab 库**：从客户端资源包提取。资源服务器地址由使用者提供。
+用 PrefabExtractor 一次准备[两份数据库](resources.md)。将示例中的地址换成实际的 HTTPS 资源服务器根地址。
 
 ```bash
-extractor sync --resources /data/openpcr-resources --version 202611101034 \
-  --server https://<资源服务器>
+extractor sync --with-masterdata --resources /data/openpcr-resources --version 202611101034 \
+  --server https://resources.example.invalid
 ```
 
-首次运行下载约 1.6 GB 资源包，生成约 230 MB 的数据库。
-
-**masterdata**：放入同一版本、表名已还原的 SQLite 数据库（与 `prefab_202611101034.db` 同目录）。
-
-```text
-/data/openpcr-resources/masterdata_202611101034.db
-```
+首次运行下载约 1.6 GB 资源包，生成 `masterdata_202611101034.db` 和 `prefab_202611101034.db`。已有该版本的可用 masterdata 时默认保留。无需单独下载映射表。
 
 检查部署：
 
 ```bash
-extractor status --resources /data/openpcr-resources --version 202611101034
+extractor status --with-masterdata --resources /data/openpcr-resources --version 202611101034
 runner validate --resources /data/openpcr-resources --request examples/battles/trial.json
 ```
 

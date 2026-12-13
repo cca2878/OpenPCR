@@ -21,5 +21,6 @@
     <Protobuf Include="../../src/OpenPCR.Host/Schema/effect_component.proto" ProtoRoot="../../src/OpenPCR.Host/Schema" GrpcServices="None" Link="Schema/effect_component.proto" />
     <Protobuf Include="Schema/spine_animation_v1.proto" ProtoRoot="Schema" AdditionalImportDirs="../../src/OpenPCR.Host/Schema" GrpcServices="None" />
     <EmbeddedResource Include="Tables.json" />
+    <EmbeddedResource Include="rainbow.json" />
   </ItemGroup>
 </Project>

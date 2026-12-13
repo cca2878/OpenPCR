@@ -41,10 +41,9 @@ OpenPCR 以真机客户端的实际战斗为基准进行验证，逐行比对战
 ### 环境要求
 
 - [global.json](global.json) 指定的 .NET SDK
-- 与客户端版本一致的 masterdata 数据库（表名与列名已还原的 SQLite 文件）
-- 可访问的资源服务器，用于生成 prefab 数据库
+- 对应版本的资源服务器地址、已缓存的资源包，或已准备好的 [masterdata 和 prefab 数据库](docs/resources.md)
 
-本项目不附带游戏资源、账号数据或资源服务器地址。
+提取器内置当前国服的表名和列名映射。项目不附带游戏数据库、资源包、账号数据或资源服务器地址。
 
 ### 步骤
 
@@ -54,16 +53,15 @@ OpenPCR 以真机客户端的实际战斗为基准进行验证，逐行比对战
    dotnet build OpenPCR.slnx -c Release
    ```
 
-2. 生成 prefab 数据库：
+2. 将下方地址换成资源服务器的 HTTPS 根地址，从同一份资源清单生成 masterdata 和 prefab 两个数据库。
 
    ```bash
    dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor.dll \
-     sync --resources /data/openpcr-resources --version 202611101034 --server https://<资源服务器>
+     sync --with-masterdata --resources /data/openpcr-resources --version 202611101034 \
+     --server https://resources.example.invalid
    ```
 
-3. 将同一版本的 masterdata 置于 `/data/openpcr-resources/masterdata_202611101034.db`（与步骤 2 生成的 `prefab_202611101034.db` 同目录）。
-
-4. 运行示例：
+3. 运行示例：
 
    ```bash
    dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll run \
