@@ -25,10 +25,11 @@ internal sealed class SkillEffectResources
 	public Resource ReadChild(Resource parent, long id) => ReadKey("prefab_path_id", id, parent.Bundle);
 	private Resource ReadKey(string column, object key, string? bundle = null)
 	{
-		using var command = databases.Prefab.CreateCommand();
-		command.CommandText = "SELECT c.bundle,c.prefab_path_id,c.prefab_name,c.component_class,c.is_repeat,c.particle_path_id,c.root_position_x,c.root_position_y,c.root_position_z,d.data FROM skill_effect_component c JOIN skill_effect_component_data d USING(bundle,prefab_path_id,component_index) WHERE c." + column + "=$key" + (bundle is null ? "" : " AND c.bundle=$bundle") + " ORDER BY c.component_index";
-		command.Parameters.AddWithValue("$key", key);
-		if (bundle is not null) command.Parameters.AddWithValue("$bundle", bundle);
+		var keyType = key is string ? Microsoft.Data.Sqlite.SqliteType.Text : Microsoft.Data.Sqlite.SqliteType.Integer;
+		var command = PreparedStatements.Get(databases.Prefab, "SELECT c.bundle,c.prefab_path_id,c.prefab_name,c.component_class,c.is_repeat,c.particle_path_id,c.root_position_x,c.root_position_y,c.root_position_z,d.data FROM skill_effect_component c JOIN skill_effect_component_data d USING(bundle,prefab_path_id,component_index) WHERE c." + column + "=$key" + (bundle is null ? "" : " AND c.bundle=$bundle") + " ORDER BY c.component_index",
+			bundle is null ? new[] { ("$key", keyType) } : new[] { ("$key", keyType), ("$bundle", Microsoft.Data.Sqlite.SqliteType.Text) });
+		command.Parameters["$key"].Value = key;
+		if (bundle is not null) command.Parameters["$bundle"].Value = bundle;
 		using var reader = command.ExecuteReader();
 		Resource? result = null;
 		while (reader.Read())
@@ -50,8 +51,8 @@ internal sealed class SkillEffectResources
 	private float? Duration(long particleId)
 	{
 		if (particleId == 0) return null;
-		using var command = databases.Prefab.CreateCommand(); command.CommandText = "SELECT duration FROM skill_effect_particle WHERE particle_path_id=$id";
-		command.Parameters.AddWithValue("$id", particleId); using var reader = command.ExecuteReader();
+		var command = PreparedStatements.Get(databases.Prefab, "SELECT duration FROM skill_effect_particle WHERE particle_path_id=$id", ("$id", Microsoft.Data.Sqlite.SqliteType.Integer));
+		command.Parameters["$id"].Value = particleId; using var reader = command.ExecuteReader();
 		byte[]? bytes = null;
 		while (reader.Read())
 		{
