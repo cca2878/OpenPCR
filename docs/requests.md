@@ -48,7 +48,7 @@ v3 文档只能连同资源读取：`BattleDocument.Read(path, resources)`、`Ba
 
 `Party` 是 `BattleParty`：`Slots` 按编队顺序最多 5 格，`null` 是空位。训练场支援写在空格上：`SupportSlot`（从 0 起）与 `Support`（支援角色的轻量数据）一起给出。
 
-角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`Skills` 是具体技能，每项为技能 ID、等级和槽号：
+角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`ExEquipment` 和 `ClanExEquipment` 是 3 个槽或空表。`Skills` 是具体技能，每项为技能 ID、等级和槽号：
 
 ```jsonc
 "Skills": {

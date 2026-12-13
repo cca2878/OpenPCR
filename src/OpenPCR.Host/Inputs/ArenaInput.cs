@@ -52,8 +52,8 @@ internal static class ArenaRequestValidation
 			foreach (var c in battle.Defenders.Characters)
 			{
 				c.Validate();
-				if (c.ExEquipment.Length is not (0 or 3) || c.ExEquipment.Any(slot => slot.SerialId != 0))
-					throw new InvalidDataException($"Arena defender {c.Id} requires empty or three direct EX slots.");
+				if (c.ExEquipment.Any(slot => slot.SerialId != 0))
+					throw new InvalidDataException($"Arena defender {c.Id} requires direct EX slots, not attacker inventory serials.");
 			}
 			if (battle.Attackers.Characters.Any(c => !attackers.Add(c.Id)) || battle.Defenders.Characters.Any(c => !defenders.Add(c.Id)))
 				throw new InvalidDataException("GrandArena repeats a unit on the same side across parties.");

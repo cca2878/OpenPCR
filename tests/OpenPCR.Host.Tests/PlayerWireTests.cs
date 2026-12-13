@@ -26,13 +26,15 @@ internal static class PlayerWireTests
 		foreach (string name in new[] { "unique_equip_slot", "ex_equip_slot", "cb_ex_equip_slot", "skin_data", "unlock_rarity_6_item" }) unit[name] = null;
 		unit["main_skill"] = new JsonArray(new JsonObject { ["skill_id"] = 0, ["skill_level"] = 0 });
 		unit["equip_slot"] = new JsonArray(new JsonObject { ["is_slot"] = false }, new JsonObject { ["is_slot"] = 0, ["id"] = 999999 });
-		unit["ex_equip_slot"] = new JsonArray(new JsonObject { ["serial_id"] = 0, ["sub_status"] = null });
+		// EX lists hold three slots or none.
+		JsonObject EmptyEx() => new() { ["serial_id"] = 0, ["ex_equipment_id"] = 0, ["enhancement_pt"] = 0, ["sub_status"] = new JsonArray() };
+		unit["ex_equip_slot"] = new JsonArray(new JsonObject { ["serial_id"] = 0, ["sub_status"] = null }, EmptyEx(), EmptyEx());
 		var parsed = BattlePlanner.Unit(BattleRequest.Parse(minimal.ToJsonString()).Player.UnitList[0]);
 		check(parsed.Skin is null && parsed.UnlockRarity6 is null && parsed.UniqueEquipSlots!.Count == 0 && parsed.CbExEquipSlots!.Count == 0,
 			"Null optional unit objects and lists must stay valid: skin and unlock null, lists empty.");
 		check(parsed.MainSkill.Single().SkillLevel == 0 && parsed.MainSkill.Single().SlotNumber == 0, "An explicit zero skill level and an omitted slot number must stay valid.");
 		check(parsed.EquipSlots!.Select(slot => slot.IsSlot).SequenceEqual(new[] { false, false }) && parsed.EquipSlots![1].Id == 999999, "is_slot accepts false and 0.");
-		check(parsed.ExEquipSlots!.Single().SubStatus!.Count == 0, "A null EX sub-status list must stay valid.");
+		check(parsed.ExEquipSlots!.Count == 3 && parsed.ExEquipSlots![0].SubStatus!.Count == 0, "A null EX sub-status list must stay valid.");
 
 		// Required fields of every nested record.
 		foreach (string name in new[] { "id", "unit_rarity", "unit_level", "promotion_level", "union_burst", "main_skill", "ex_skill", "free_skill", "equip_slot" })
@@ -47,7 +49,7 @@ internal static class PlayerWireTests
 		foreach (string name in new[] { "status", "step" })
 		{
 			var value = Source(); var sub = new JsonObject { ["status"] = 1, ["step"] = 1 }; sub.Remove(name);
-			Unit(value)["ex_equip_slot"] = new JsonArray(new JsonObject { ["serial_id"] = 1, ["sub_status"] = new JsonArray(sub) });
+			Unit(value)["ex_equip_slot"] = new JsonArray(new JsonObject { ["serial_id"] = 1, ["sub_status"] = new JsonArray(sub) }, EmptyEx(), EmptyEx());
 			Reject(value, "EX sub-status without " + name + " was accepted.");
 		}
 		foreach (string name in new[] { "user_info", "unit_list", "read_story_ids", "unit_role_list", "ini_setting", "errm", "Releases" })

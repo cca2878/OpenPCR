@@ -28,6 +28,9 @@ public sealed record BattleCharacter(int Id, int Level, int Rarity, int Rank, Ch
 		if (Equipment is null || UniqueEquipment is null || ExEquipment is null || ClanExEquipment is null ||
 			Equipment.Any(s => s is null) || UniqueEquipment.Any(s => s is null) || ExEquipment.Any(s => s is null) || ClanExEquipment.Any(s => s is null))
 			throw new InvalidDataException($"Invalid equipment slots for character {Id}.");
+		// Growth reads EX slots 0 to 2 whenever any is given; the server sends three or none.
+		if (ExEquipment.Length is not (0 or 3) || ClanExEquipment.Length is not (0 or 3))
+			throw new InvalidDataException($"Character {Id} EX equipment lists need three slots or none.");
 	}
 
 	/// <summary>The growth inputs of this character.</summary>

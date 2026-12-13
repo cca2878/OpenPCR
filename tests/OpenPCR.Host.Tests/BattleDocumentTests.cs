@@ -80,6 +80,8 @@ internal static class BattleDocumentTests
 		Reject(Edit(doc => First(doc)["Level"] = "Max"), "The explicit reader accepted a declaration.");
 		Reject(Edit(doc => Scene(doc)["Battle"]!["Party"]!["SupportSlot"] = 1), "Support slot without support accepted.");
 		Reject(Edit(doc => Scene(doc)["Battle"]!["Party"]!["Slots"]!.AsArray().Add(null)), "Six party slots accepted.");
+		Reject(Edit(doc => First(doc)["ExEquipment"] = new JsonArray(new JsonObject { ["SerialId"] = 0, ["ExEquipmentId"] = 0, ["EnhancementPt"] = 0, ["SubStatus"] = new JsonArray() })),
+			"A single EX slot accepted.");
 		Reject(Edit(doc => Scene(doc)["BossHp"] = new JsonObject { ["MaxHp"] = 10, ["CurrentHp"] = 5 }), "Training-ground boss HP accepted.");
 		Reject(Edit(doc => Scene(doc)["Settings"]!["FrameRate"] = 45), "Unsupported frame rate accepted.");
 		Reject(trial.ToJsonString().Replace("\"Seed\":12345", "\"Seed\":12345,\"Seed\":1"), "Duplicate key accepted.");
