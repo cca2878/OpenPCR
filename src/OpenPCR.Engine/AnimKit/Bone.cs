@@ -32,6 +32,10 @@ namespace OpenPCR.AnimKit
 		internal float d;
 		internal float worldY;
 		internal bool sorted;
+#if OPENPCR_OPTIMIZED
+		[global::OpenPCR.Optimization("8ff1bd5f-1d3b-480c-8b1a-87da2777bdcd")]
+		private (bool Valid, int Rot, int ScaleX, int ScaleY, int ShearX, int ShearY, float A, float B, float C, float D) trigCache;
+#endif
 		[global::OpenPCR.ImplicitMigration("2b9b0ac3-2799-4042-bfc8-29e265116187")]
 		public float WorldRotationX => MathUtils.Atan2(c, a) * (180f / (float)Math.PI);
 
@@ -69,8 +73,179 @@ namespace OpenPCR.AnimKit
 		}
 
 		[global::OpenPCR.Migration("f984dc4e-2029-4488-a42c-df4124e13821")]
+		[global::OpenPCR.Optimization("d719cdcc-fd64-4397-82f1-4f61d881b1a8")]
 		public void UpdateWorldTransform(float x, float y, float rotation, float scaleX, float scaleY, float shearX, float shearY)
 		{
+#if OPENPCR_OPTIMIZED
+			ax = x;
+			ay = y;
+			arotation = rotation;
+			ascaleX = scaleX;
+			ascaleY = scaleY;
+			ashearX = shearX;
+			ashearY = shearY;
+			appliedValid = true;
+			Skeleton skeleton = this.skeleton;
+			Bone bone = parent;
+			if (bone == null)
+			{
+				float degrees = rotation + 90f + shearY;
+				float num = MathUtils.CosDeg(rotation + shearX) * scaleX;
+				float num2 = MathUtils.CosDeg(degrees) * scaleY;
+				float num3 = MathUtils.SinDeg(rotation + shearX) * scaleX;
+				float num4 = MathUtils.SinDeg(degrees) * scaleY;
+				if (skeleton.flipX)
+				{
+					x = -x;
+					num = -num;
+					num2 = -num2;
+				}
+
+				if (skeleton.flipY != yDown)
+				{
+					y = -y;
+					num3 = -num3;
+					num4 = -num4;
+				}
+
+				a = num;
+				b = num2;
+				c = num3;
+				d = num4;
+				worldX = x + skeleton.x;
+				worldY = y + skeleton.y;
+				return;
+			}
+
+			float num5 = bone.a;
+			float num6 = bone.b;
+			float num7 = bone.c;
+			float num8 = bone.d;
+			worldX = num5 * x + num6 * y + bone.worldX;
+			worldY = num7 * x + num8 * y + bone.worldY;
+			switch (data.transformMode)
+			{
+				case TransformMode.Normal:
+					{
+						int rotBits = BitConverter.SingleToInt32Bits(rotation);
+						int sxBits = BitConverter.SingleToInt32Bits(scaleX);
+						int syBits = BitConverter.SingleToInt32Bits(scaleY);
+						int shxBits = BitConverter.SingleToInt32Bits(shearX);
+						int shyBits = BitConverter.SingleToInt32Bits(shearY);
+						float num20, num21, num22, num23;
+						if (trigCache.Valid && trigCache.Rot == rotBits && trigCache.ScaleX == sxBits && trigCache.ScaleY == syBits && trigCache.ShearX == shxBits && trigCache.ShearY == shyBits)
+						{
+							num20 = trigCache.A;
+							num21 = trigCache.B;
+							num22 = trigCache.C;
+							num23 = trigCache.D;
+						}
+						else
+						{
+							float degrees2 = rotation + 90f + shearY;
+							num20 = MathUtils.CosDeg(rotation + shearX) * scaleX;
+							num21 = MathUtils.CosDeg(degrees2) * scaleY;
+							num22 = MathUtils.SinDeg(rotation + shearX) * scaleX;
+							num23 = MathUtils.SinDeg(degrees2) * scaleY;
+							trigCache = (true, rotBits, sxBits, syBits, shxBits, shyBits, num20, num21, num22, num23);
+						}
+						a = num5 * num20 + num6 * num22;
+						b = num5 * num21 + num6 * num23;
+						c = num7 * num20 + num8 * num22;
+						d = num7 * num21 + num8 * num23;
+						return;
+					}
+
+				case TransformMode.OnlyTranslation:
+					{
+						float degrees5 = rotation + 90f + shearY;
+						a = MathUtils.CosDeg(rotation + shearX) * scaleX;
+						b = MathUtils.CosDeg(degrees5) * scaleY;
+						c = MathUtils.SinDeg(rotation + shearX) * scaleX;
+						d = MathUtils.SinDeg(degrees5) * scaleY;
+						break;
+					}
+
+				case TransformMode.NoRotationOrReflection:
+					{
+						float num24 = num5 * num5 + num7 * num7;
+						float num25;
+						if (num24 > 0.0001f)
+						{
+							num24 = Math.Abs(num5 * num8 - num6 * num7) / num24;
+							num6 = num7 * num24;
+							num8 = num5 * num24;
+							num25 = MathUtils.Atan2(num7, num5) * (180f / (float)Math.PI);
+						}
+						else
+						{
+							num5 = 0f;
+							num7 = 0f;
+							num25 = 90f - MathUtils.Atan2(num8, num6) * (180f / (float)Math.PI);
+						}
+
+						float degrees3 = rotation + shearX - num25;
+						float degrees4 = rotation + shearY - num25 + 90f;
+						float num26 = MathUtils.CosDeg(degrees3) * scaleX;
+						float num27 = MathUtils.CosDeg(degrees4) * scaleY;
+						float num28 = MathUtils.SinDeg(degrees3) * scaleX;
+						float num29 = MathUtils.SinDeg(degrees4) * scaleY;
+						a = num5 * num26 - num6 * num28;
+						b = num5 * num27 - num6 * num29;
+						c = num7 * num26 + num8 * num28;
+						d = num7 * num27 + num8 * num29;
+						break;
+					}
+
+				case TransformMode.NoScale:
+				case TransformMode.NoScaleOrReflection:
+					{
+						float num9 = MathUtils.CosDeg(rotation);
+						float num10 = MathUtils.SinDeg(rotation);
+						float num11 = num5 * num9 + num6 * num10;
+						float num12 = num7 * num9 + num8 * num10;
+						float num13 = Mathf.Sqrt(num11 * num11 + num12 * num12);
+						if (num13 > 1E-05f)
+						{
+							num13 = 1f / num13;
+						}
+
+						num11 *= num13;
+						num12 *= num13;
+						num13 = Mathf.Sqrt(num11 * num11 + num12 * num12);
+						float radians = (float)Math.PI / 2f + MathUtils.Atan2(num12, num11);
+						float num14 = MathUtils.Cos(radians) * num13;
+						float num15 = MathUtils.Sin(radians) * num13;
+						float num16 = MathUtils.CosDeg(shearX) * scaleX;
+						float num17 = MathUtils.CosDeg(90f + shearY) * scaleY;
+						float num18 = MathUtils.SinDeg(shearX) * scaleX;
+						float num19 = MathUtils.SinDeg(90f + shearY) * scaleY;
+						if ((data.transformMode != TransformMode.NoScaleOrReflection) ? (num5 * num8 - num6 * num7 < 0f) : (skeleton.flipX != skeleton.flipY))
+						{
+							num14 = -num14;
+							num15 = -num15;
+						}
+
+						a = num11 * num16 + num14 * num18;
+						b = num11 * num17 + num14 * num19;
+						c = num12 * num16 + num15 * num18;
+						d = num12 * num17 + num15 * num19;
+						return;
+					}
+			}
+
+			if (skeleton.flipX)
+			{
+				a = -a;
+				b = -b;
+			}
+
+			if (skeleton.flipY != yDown)
+			{
+				c = -c;
+				d = -d;
+			}
+#else
 			ax = x;
 			ay = y;
 			arotation = rotation;
@@ -222,6 +397,7 @@ namespace OpenPCR.AnimKit
 				c = -c;
 				d = -d;
 			}
+#endif
 		}
 
 		[global::OpenPCR.Migration("59df30be-f065-4bd8-b26f-b24228058922")]

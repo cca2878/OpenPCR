@@ -8,6 +8,37 @@ namespace OpenPCR.AnimKit
 #if OPENPCR_OPTIMIZED
 		[global::OpenPCR.Optimization("56144106-c329-44bc-a878-e12c44c5e574")]
 		internal System.Collections.Generic.HashSet<int> timelineIds;
+		[global::OpenPCR.Optimization("da6c08f7-40dd-4261-b05f-d8bceb779f00")]
+		internal Timeline[] activeTimelines;
+		[global::OpenPCR.Optimization("de238eb3-004a-4360-9f1b-81b90aaf3d49")]
+		internal int[] activeIndices;
+		[global::OpenPCR.Optimization("078ba2cc-e90f-4eff-9034-180f2ab8c51c")]
+		internal void EnsureActiveTimelines()
+		{
+			if (activeTimelines != null) return;
+			Timeline[] items = timelines.Items;
+			int count = timelines.Count;
+			int activeCount = 0;
+			for (int i = 0; i < count; i++)
+			{
+				if (!(items[i] is global::OpenPCR.INoOpTimeline)) activeCount++;
+			}
+			Timeline[] filtered = activeCount == 0 ? Array.Empty<Timeline>() : new Timeline[activeCount];
+			int[] indices = activeCount == 0 ? Array.Empty<int>() : new int[activeCount];
+			int write = 0;
+			for (int i = 0; i < count; i++)
+			{
+				Timeline timeline = items[i];
+				if (!(timeline is global::OpenPCR.INoOpTimeline))
+				{
+					filtered[write] = timeline;
+					indices[write] = i;
+					write++;
+				}
+			}
+			activeIndices = indices;
+			activeTimelines = filtered;
+		}
 #endif
 		internal float duration;
 		internal string name;

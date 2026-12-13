@@ -59,37 +59,75 @@ namespace OpenPCR.Runtime.Impl
 
 	public static class PreparedTransformInputs
 	{
-		private static Dictionary<object, EngineTransformPose>? poses;
+		internal sealed class PoseEntry
+		{
+			internal readonly SceneScripting.Node Node;
+			internal EngineVector LocalPosition, LocalScale;
+			internal EngineQuaternion LocalRotation;
+			internal long WorldEpoch = -1;
+			internal EngineVector WorldPosition, WorldScale;
+			internal PoseEntry(SceneScripting.Node node, EngineVector localPosition, EngineVector localScale, EngineQuaternion localRotation)
+			{
+				Node = node; LocalPosition = localPosition; LocalScale = localScale; LocalRotation = localRotation;
+			}
+		}
+		private static Dictionary<object, PoseEntry>? poses;
 		private static Func<EngineQuaternion, EngineQuaternion, EngineQuaternion>? multiplyRotation;
 		private static Func<EngineQuaternion, EngineVector, EngineVector>? rotateVector;
 		private static readonly EngineQuaternion identity = new(0, 0, 0, 1);
-		// Axis-aligned world reads (TransformPoint and Scale) are pure functions of the scene, object identity and poses.
-		// Their per-transform position/scale terms and checks hold until any of those changes, which advances the epoch.
+		// Axis-aligned world reads (TransformPoint and Scale) are pure functions of the scene, object identity and
+		// ancestor poses. A pose write invalidates only that transform's subtree (or advances worldEpoch on wide subtrees);
+		// scene structure, reparenting and identity changes always advance worldEpoch.
 		private static long worldEpoch;
-		private static Dictionary<object, AxisAlignedWorld>? world;
-		private readonly struct AxisAlignedWorld
-		{
-			public readonly long Epoch; public readonly EngineVector Position, Scale;
-			public AxisAlignedWorld(long epoch, EngineVector position, EngineVector scale) { Epoch = epoch; Position = position; Scale = scale; }
-		}
 		internal static void InvalidateWorld() => worldEpoch++;
-		private static bool CachedWorld(object transform, out AxisAlignedWorld cached)
+		private static void InvalidateSubtree(SceneScripting.Node root)
 		{
-			if (world is not null && world.TryGetValue(transform, out cached) && cached.Epoch == worldEpoch) return true;
-			cached = default; return false;
+			if (root.Pose is { } rootPose) rootPose.WorldEpoch = -1;
+			var children = root.Children;
+			if (children is null || children.Count == 0) return;
+			int budget = 16;
+			if (!InvalidateChildren(children, ref budget)) InvalidateWorld();
+		}
+		private static bool InvalidateChildren(List<SceneScripting.Node> children, ref int budget)
+		{
+			for (int i = 0; i < children.Count; i++)
+			{
+				if (--budget < 0) return false;
+				var child = children[i];
+				if (child.Pose is { } pose) pose.WorldEpoch = -1;
+				if (child.Children is { Count: > 0 } grand && !InvalidateChildren(grand, ref budget)) return false;
+			}
+			return true;
+		}
+		private static bool BitEquals(EngineVector a, EngineVector b) =>
+			BitConverter.SingleToInt32Bits(a.X) == BitConverter.SingleToInt32Bits(b.X) &&
+			BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y) &&
+			BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z);
+		private static bool BitEquals(EngineQuaternion a, EngineQuaternion b) =>
+			BitConverter.SingleToInt32Bits(a.X) == BitConverter.SingleToInt32Bits(b.X) &&
+			BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y) &&
+			BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) &&
+			BitConverter.SingleToInt32Bits(a.W) == BitConverter.SingleToInt32Bits(b.W);
+		private static bool CachedWorld(object transform, out PoseEntry entry)
+		{
+			if (poses is not null && poses.TryGetValue(transform, out entry!) && entry.WorldEpoch == worldEpoch) return true;
+			entry = null!; return false;
 		}
 		public static bool IsInitialized => poses is not null;
 		public static void Initialize(IReadOnlyList<EngineTransformPose> inputs)
 		{
 			if (poses is not null) throw new InvalidOperationException("Transform inputs are already initialized.");
-			var next = new Dictionary<object, EngineTransformPose>(ReferenceEqualityComparer.Instance);
+			var next = new Dictionary<object, PoseEntry>(inputs.Count, ReferenceEqualityComparer.Instance);
 			foreach (var input in inputs)
 			{
-				if (!ReferenceEquals(SceneScripting.Transform(input.Transform), input.Transform)) throw new ArgumentException("Pose requires an actual Transform.");
-				if (input.LocalRotation != new EngineQuaternion(0f, 0f, 0f, 1f)) throw new NotSupportedException("Prepared axis-aligned transforms require an authored identity quaternion.");
-				if (!next.TryAdd(input.Transform, input)) throw new ArgumentException("Duplicate transform input.");
+				var node = SceneScripting.TryTransformNode(input.Transform);
+				if (node is null) throw new ArgumentException("Pose requires an actual Transform.");
+				if (input.LocalRotation != identity) throw new NotSupportedException("Prepared axis-aligned transforms require an authored identity quaternion.");
+				var entry = new PoseEntry(node, input.LocalPosition, input.LocalScale, input.LocalRotation);
+				if (!next.TryAdd(input.Transform, entry)) throw new ArgumentException("Duplicate transform input.");
 			}
-			InvalidateWorld(); world = new Dictionary<object, AxisAlignedWorld>(ReferenceEqualityComparer.Instance);
+			foreach (var entry in next.Values) entry.Node.Pose = entry;
+			InvalidateWorld();
 			poses = next;
 		}
 		public static void BindPlanarRotationMath(Func<EngineQuaternion, EngineQuaternion, EngineQuaternion> multiply, Func<EngineQuaternion, EngineVector, EngineVector> rotate)
@@ -98,18 +136,20 @@ namespace OpenPCR.Runtime.Impl
 			ArgumentNullException.ThrowIfNull(multiply); ArgumentNullException.ThrowIfNull(rotate);
 			InvalidateWorld(); multiplyRotation = multiply; rotateVector = rotate;
 		}
-		private static EngineTransformPose Require(object transform)
+		private static PoseEntry Require(object transform)
 		{
-			if (!ReferenceEquals(SceneScripting.Transform(transform), transform) || poses is null || !poses.TryGetValue(transform, out var pose))
+			var node = SceneScripting.TryTransformNode(transform);
+			if (node is null || poses is null || node.Pose is not { } entry)
 				throw new InvalidOperationException("Transform has no explicit prepared pose.");
-			return pose;
+			return entry;
 		}
 		// Require followed by Parent on the same wrapper, read in one scene access with the same failure order.
-		private static EngineTransformPose Require(object transform, out object? parent)
+		private static PoseEntry Require(object transform, out object? parent)
 		{
-			if (!SceneScripting.TransformParent(transform, out parent) || poses is null || !poses.TryGetValue(transform, out var pose))
+			var node = SceneScripting.TryTransformNode(transform, out parent);
+			if (node is null || poses is null || node.Pose is not { } entry)
 				throw new InvalidOperationException("Transform has no explicit prepared pose.");
-			return pose;
+			return entry;
 		}
 		public static EngineVector LocalPosition(object transform) => Require(transform).LocalPosition;
 		private static void RequirePlanar(EngineQuaternion rotation)
@@ -131,7 +171,9 @@ namespace OpenPCR.Runtime.Impl
 			var pose = Require(transform); RequirePlanar(value);
 			if (multiplyRotation is null) throw new InvalidOperationException("Planar rotation writes require the explicit math producer.");
 			var parent = SceneScripting.Parent(transform);
-			poses![transform] = pose with { LocalRotation = parent is null ? value : Compose(Inverse(Rotation(parent)), value) }; InvalidateWorld();
+			var local = parent is null ? value : Compose(Inverse(Rotation(parent)), value);
+			if (BitEquals(pose.LocalRotation, local)) return;
+			pose.LocalRotation = local; InvalidateSubtree(pose.Node);
 		}
 		// Local rotation normalization:
 		// pairwise sum of squares, float sqrt and per-component divide when 1e-30 < sum, otherwise identity.
@@ -142,7 +184,8 @@ namespace OpenPCR.Runtime.Impl
 			float norm = MathF.Sqrt(sum);
 			var normalized = 1e-30f < sum ? new EngineQuaternion(value.X / norm, value.Y / norm, value.Z / norm, value.W / norm) : identity;
 			RequirePlanar(normalized);
-			poses![transform] = pose with { LocalRotation = normalized }; InvalidateWorld();
+			if (BitEquals(pose.LocalRotation, normalized)) return;
+			pose.LocalRotation = normalized; InvalidateSubtree(pose.Node);
 		}
 		private static bool Unrotated(object transform)
 		{
@@ -159,8 +202,11 @@ namespace OpenPCR.Runtime.Impl
 		public static void Register(EngineTransformPose input)
 		{
 			if (poses is null) throw new InvalidOperationException("Transform inputs are not initialized.");
-			if (!ReferenceEquals(SceneScripting.Transform(input.Transform), input.Transform) || input.LocalRotation != new EngineQuaternion(0, 0, 0, 1)) throw new NotSupportedException("A live axis-aligned Transform is required.");
-			if (!poses.TryAdd(input.Transform, input)) throw new ArgumentException("Transform pose is already bound.");
+			var node = SceneScripting.TryTransformNode(input.Transform);
+			if (node is null || input.LocalRotation != identity) throw new NotSupportedException("A live axis-aligned Transform is required.");
+			var entry = new PoseEntry(node, input.LocalPosition, input.LocalScale, input.LocalRotation);
+			if (!poses.TryAdd(input.Transform, entry)) throw new ArgumentException("Transform pose is already bound.");
+			node.Pose = entry;
 			InvalidateWorld();
 		}
 		public static void SetParent(object transform, object? parent, bool worldPositionStays)
@@ -178,18 +224,28 @@ namespace OpenPCR.Runtime.Impl
 			if (worldPositionStays)
 			{
 				var localRotation = parent is null ? rotation : Compose(Inverse(Rotation(parent)), rotation);
-				poses![transform] = Require(transform) with { LocalRotation = localRotation }; InvalidateWorld();
+				Require(transform).LocalRotation = localRotation; InvalidateWorld();
 				Position(transform, position);
 				var parentScale = parent is null ? new EngineVector(1, 1, 1) : Scale(parent);
 				LocalScale(transform, new(scale.X / parentScale.X, scale.Y / parentScale.Y, scale.Z / parentScale.Z));
 			}
 		}
 		public static EngineVector LocalScale(object transform) => Require(transform).LocalScale;
-		public static void LocalPosition(object transform, EngineVector value) { var pose = Require(transform); poses![transform] = pose with { LocalPosition = value }; InvalidateWorld(); }
-		public static void LocalScale(object transform, EngineVector value) { var pose = Require(transform); poses![transform] = pose with { LocalScale = value }; InvalidateWorld(); }
+		public static void LocalPosition(object transform, EngineVector value)
+		{
+			var pose = Require(transform);
+			if (BitEquals(pose.LocalPosition, value)) return;
+			pose.LocalPosition = value; InvalidateSubtree(pose.Node);
+		}
+		public static void LocalScale(object transform, EngineVector value)
+		{
+			var pose = Require(transform);
+			if (BitEquals(pose.LocalScale, value)) return;
+			pose.LocalScale = value; InvalidateSubtree(pose.Node);
+		}
 		public static EngineVector Scale(object transform)
 		{
-			if (CachedWorld(transform, out var cached)) return cached.Scale;
+			if (CachedWorld(transform, out var cached)) return cached.WorldScale;
 			var result = new EngineVector(1f, 1f, 1f);
 			for (object? current = transform; current is not null;)
 			{
@@ -220,17 +276,20 @@ namespace OpenPCR.Runtime.Impl
 		{
 			if (CachedWorld(transform, out var cached))
 			{
-				var cachedScaled = Multiply(cached.Scale, value);
-				return new(cached.Position.X + cachedScaled.X, cached.Position.Y + cachedScaled.Y, cached.Position.Z + cachedScaled.Z);
+				var cachedScaled = Multiply(cached.WorldScale, value);
+				return new(cached.WorldPosition.X + cachedScaled.X, cached.WorldPosition.Y + cachedScaled.Y, cached.WorldPosition.Z + cachedScaled.Z);
 			}
 			// Unrotated(transform)'s readouts and checks in its order. Each level's local position and scale are kept so
 			// the axis-aligned recursion below repeats the original arithmetic without reading the scene again.
 			Span<EngineVector> positions = stackalloc EngineVector[CachedDepth];
 			Span<EngineVector> scales = stackalloc EngineVector[CachedDepth];
 			int depth = 0;
+			PoseEntry? leaf = null;
 			for (object? current = transform; current is not null;)
 			{
-				var pose = Require(current, out var parent); RequirePlanar(pose.LocalRotation);
+				var pose = Require(current, out var parent);
+				if (depth == 0) leaf = pose;
+				RequirePlanar(pose.LocalRotation);
 				if (pose.LocalRotation != identity) return TransformPlanarPoint(transform, value);
 				if (depth == CachedDepth) return TransformPointUncached(transform, value);
 				positions[depth] = pose.LocalPosition; scales[depth] = pose.LocalScale; depth++;
@@ -240,7 +299,7 @@ namespace OpenPCR.Runtime.Impl
 			var position = depth == 1 ? positions[0] : AxisAlignedPoint(positions.Slice(0, depth), scales.Slice(0, depth), 1, positions[0]);
 			var scale = new EngineVector(1f, 1f, 1f);
 			for (int index = 0; index < depth; index++) scale = Multiply(scale, scales[index]);
-			world![transform] = new AxisAlignedWorld(worldEpoch, position, scale);
+			leaf!.WorldPosition = position; leaf.WorldScale = scale; leaf.WorldEpoch = worldEpoch;
 			var scaled = Multiply(scale, value);
 			return new(position.X + scaled.X, position.Y + scaled.Y, position.Z + scaled.Z);
 		}
@@ -283,7 +342,13 @@ namespace OpenPCR.Runtime.Impl
 			return new(local.X / scale.X, local.Y / scale.Y, local.Z / scale.Z);
 		}
 		private static EngineVector Multiply(EngineVector a, EngineVector b) => new(a.X * b.X, a.Y * b.Y, a.Z * b.Z);
-		public static void EndSession() { InvalidateWorld(); poses = null; world = null; multiplyRotation = null; rotateVector = null; }
+		public static void EndSession()
+		{
+			InvalidateWorld();
+			if (poses is not null)
+				foreach (var entry in poses.Values) entry.Node.Pose = null;
+			poses = null; multiplyRotation = null; rotateVector = null;
+		}
 	}
 
 }

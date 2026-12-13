@@ -34,6 +34,15 @@ internal sealed class SceneActivityPublisher
 		RequireOwned(); componentEnabled[component] = value; version++;
 	}
 
+	internal void SetAndPublish(object component, bool value, object owner, bool active)
+	{
+		RequireOwned();
+		long previous = version;
+		componentEnabled[component] = value;
+		long next = ++version;
+		SceneScripting.PublishBehaviourEnabled(component, value, owner, active, enabled, previous, next);
+	}
+
 	private void RequireOwned()
 	{
 		if (!owned) throw new InvalidOperationException("An external enabled table is written by its owner.");

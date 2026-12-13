@@ -96,8 +96,41 @@ namespace OpenPCR.AnimKit
 		}
 
 		[global::OpenPCR.Migration("106fd036-c514-49f1-bc94-86f08f0088b7")]
+		[global::OpenPCR.Optimization("8fd0eec2-f3e0-44e2-b803-19c973c532ba")]
 		public void UpdateWorldTransform()
 		{
+#if OPENPCR_OPTIMIZED
+			ExposedList<Bone> exposedList = updateCacheReset;
+			Bone[] items = exposedList.Items;
+			int i = 0;
+			for (int count = exposedList.Count; i < count; i++)
+			{
+				Bone obj = items[i];
+				obj.ax = obj.x;
+				obj.ay = obj.y;
+				obj.arotation = obj.rotation;
+				obj.ascaleX = obj.scaleX;
+				obj.ascaleY = obj.scaleY;
+				obj.ashearX = obj.shearX;
+				obj.ashearY = obj.shearY;
+				obj.appliedValid = true;
+			}
+
+			IUpdatable[] items2 = updateCache.Items;
+			int j = 0;
+			for (int count2 = updateCache.Count; j < count2; j++)
+			{
+				IUpdatable item = items2[j];
+				if (item is Bone bone)
+				{
+					bone.UpdateWorldTransform(bone.x, bone.y, bone.rotation, bone.scaleX, bone.scaleY, bone.shearX, bone.shearY);
+				}
+				else
+				{
+					item.Update();
+				}
+			}
+#else
 			ExposedList<Bone> exposedList = updateCacheReset;
 			Bone[] items = exposedList.Items;
 			int i = 0;
@@ -120,6 +153,7 @@ namespace OpenPCR.AnimKit
 			{
 				items2[j].Update();
 			}
+#endif
 		}
 
 		[global::OpenPCR.Migration("c77a6834-52c5-4c6f-8200-ae2a1280987b")]

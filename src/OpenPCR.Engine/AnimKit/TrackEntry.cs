@@ -33,6 +33,25 @@ namespace OpenPCR.AnimKit
 		internal readonly ExposedList<int> timelineData = new ExposedList<int>();
 		internal readonly ExposedList<TrackEntry> timelineDipMix = new ExposedList<TrackEntry>();
 		internal readonly ExposedList<float> timelinesRotation = new ExposedList<float>();
+#if OPENPCR_OPTIMIZED
+		[global::OpenPCR.Optimization("aa878735-fc90-46e9-b595-6c56e1f73df9")]
+		internal bool timelineDipMixDirty;
+		[global::OpenPCR.Optimization("cb168bd8-f266-433b-9f99-2bc8a64d1c82")]
+		internal int timelinesRotationDirtyLength;
+		[global::OpenPCR.Optimization("20fd9f02-3cc3-4c1d-a19d-7df46aff9f9c")]
+		internal void ClearTimelinesRotation()
+		{
+			if (timelinesRotationDirtyLength > 0)
+			{
+				float[] items = timelinesRotation.Items;
+				int n = timelinesRotationDirtyLength;
+				if (n > items.Length) n = items.Length;
+				Array.Clear(items, 0, n);
+				timelinesRotationDirtyLength = 0;
+			}
+			timelinesRotation.Clear(clearArray: false);
+		}
+#endif
 		[global::OpenPCR.ImplicitMigration("1d14461c-e5d5-40dd-a7a2-56f9c4a79c14")]
 		public Animation Animation => animation;
 
@@ -96,8 +115,28 @@ namespace OpenPCR.AnimKit
 		}
 
 		[global::OpenPCR.Migration("adaabcb5-4640-4b91-a980-b9aba26fe947")]
+		[global::OpenPCR.Optimization("31a0409b-1d7c-4e5d-973c-9ae45dc6127a")]
 		public void Reset()
 		{
+#if OPENPCR_OPTIMIZED
+			next = null;
+			mixingFrom = null;
+			animation = null;
+			timelineData.Clear(clearArray: false);
+			if (timelineDipMixDirty)
+			{
+				Array.Clear(timelineDipMix.Items, 0, timelineDipMix.Count);
+				timelineDipMixDirty = false;
+			}
+			timelineDipMix.Clear(clearArray: false);
+			ClearTimelinesRotation();
+			Start = null;
+			Interrupt = null;
+			End = null;
+			Dispose = null;
+			Complete = null;
+			Event = null;
+#else
 			next = null;
 			mixingFrom = null;
 			animation = null;
@@ -110,11 +149,73 @@ namespace OpenPCR.AnimKit
 			Dispose = null;
 			Complete = null;
 			Event = null;
+#endif
 		}
 
 		[global::OpenPCR.Migration("b1532244-338d-4e99-8959-180a900d30ea")]
+		[global::OpenPCR.Optimization("2893058c-32e3-40a1-8ca7-6b2ea7d17ada")]
 		internal TrackEntry SetTimelineData(TrackEntry to, ExposedList<TrackEntry> mixingToArray, HashSet<int> propertyIDs)
 		{
+#if OPENPCR_OPTIMIZED
+			if (to != null)
+			{
+				mixingToArray.Add(to);
+			}
+			TrackEntry result = ((mixingFrom != null) ? mixingFrom.SetTimelineData(this, mixingToArray, propertyIDs) : this);
+			if (to != null)
+			{
+				mixingToArray.Pop();
+			}
+			TrackEntry[] items = mixingToArray.Items;
+			int num = mixingToArray.Count - 1;
+			Timeline[] items2 = animation.timelines.Items;
+			int count = animation.timelines.Count;
+			int[] items3 = timelineData.Resize(count).Items;
+			if (timelineDipMixDirty)
+			{
+				Array.Clear(timelineDipMix.Items, 0, timelineDipMix.Count);
+				timelineDipMixDirty = false;
+			}
+			timelineDipMix.Clear(clearArray: false);
+			TrackEntry[] items4 = timelineDipMix.Resize(count).Items;
+			for (int i = 0; i < count; i++)
+			{
+				int propertyId = items2[i].PropertyId;
+				if (!propertyIDs.Add(propertyId))
+				{
+					items3[i] = 0;
+					continue;
+				}
+				if (to == null || !to.HasTimeline(propertyId))
+				{
+					items3[i] = 1;
+					continue;
+				}
+				int num2 = num;
+				while (true)
+				{
+					if (num2 >= 0)
+					{
+						TrackEntry trackEntry = items[num2];
+						if (trackEntry.HasTimeline(propertyId))
+						{
+							num2--;
+							continue;
+						}
+						if (trackEntry.mixDuration > 0f)
+						{
+							items3[i] = 3;
+							items4[i] = trackEntry;
+							timelineDipMixDirty = true;
+							break;
+						}
+					}
+					items3[i] = 2;
+					break;
+				}
+			}
+			return result;
+#else
 			if (to != null)
 			{
 				mixingToArray.Add(to);
@@ -167,6 +268,7 @@ namespace OpenPCR.AnimKit
 				}
 			}
 			return result;
+#endif
 		}
 
 		[global::OpenPCR.Migration("c51fb615-a61c-4e79-aace-02d173c9a164")]

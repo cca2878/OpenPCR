@@ -24,11 +24,13 @@ namespace OpenPCR.Runtime.Impl
 	/// </summary>
 	public static class SceneScripting
 	{
-		private sealed class Node
+		internal sealed class Node
 		{
 			internal readonly EngineSceneObject GameObject;
 			internal readonly List<EngineSceneObject> Components;
 			internal Node? Parent;
+			internal List<Node>? Children;
+			internal PreparedTransformInputs.PoseEntry? Pose;
 			internal bool ActiveSelf, HierarchySuppressed;
 			internal byte HierarchyCache;
 			internal Node(EngineSceneNode input)
@@ -37,11 +39,17 @@ namespace OpenPCR.Runtime.Impl
 				Components = new List<EngineSceneObject>(input.Components);
 			}
 		}
+		private readonly struct OwnerBinding
+		{
+			internal readonly Node Node;
+			internal readonly IntPtr Handle;
+			internal OwnerBinding(Node node, IntPtr handle) { Node = node; Handle = handle; }
+		}
 		private sealed class Session
 		{
 			// Scene state is single-threaded like the engine it serves: it belongs to the thread that initialized it.
 			internal int OwnerThread = Environment.CurrentManagedThreadId;
-			internal readonly Dictionary<object, Node> Owners = new(ReferenceEqualityComparer.Instance);
+			internal readonly Dictionary<object, OwnerBinding> Owners = new(ReferenceEqualityComparer.Instance);
 			internal readonly Dictionary<object, bool> Registered = new(ReferenceEqualityComparer.Instance);
 			internal readonly Dictionary<object, IntPtr> Handles = new(ReferenceEqualityComparer.Instance);
 			internal readonly HashSet<IntPtr> HandleValues = new();
@@ -53,10 +61,32 @@ namespace OpenPCR.Runtime.Impl
 			// publication with the same source, version and epoch differs only in the published GameObject's subtree.
 			internal Func<object, bool>? ActivityEnabled;
 			internal long ActivityVersion, ActivityEpoch = -1;
-			internal Dictionary<Node, HashSet<Node>>? Children;
-			internal long ChildrenEpoch = -1;
 			// Roots of subtrees reparented since the last activity publication; their ancestor chains changed.
 			internal readonly List<Node> ActivityDirty = new();
+			internal bool AnyHierarchySuppressed;
+			internal readonly List<Node> CachedHierarchyNodes = new();
+			internal void RecordHierarchyState(Node node)
+			{
+				if (node.HierarchySuppressed) AnyHierarchySuppressed = true;
+				if (node.HierarchyCache != byte.MaxValue) CachedHierarchyNodes.Add(node);
+			}
+			internal void ResetHierarchyCaches()
+			{
+				if (CachedHierarchyNodes.Count != 0)
+				{
+					foreach (var node in CachedHierarchyNodes) node.HierarchyCache = byte.MaxValue;
+					CachedHierarchyNodes.Clear();
+				}
+			}
+			internal void ResetHierarchySuppressionAndCaches()
+			{
+				if (AnyHierarchySuppressed)
+				{
+					foreach (var node in Nodes) node.HierarchySuppressed = false;
+					AnyHierarchySuppressed = false;
+				}
+				ResetHierarchyCaches();
+			}
 		}
 		private static Session? session;
 		public static bool IsInitialized { get { return session is not null; } }
@@ -72,7 +102,7 @@ namespace OpenPCR.Runtime.Impl
 		{
 			if (binding is null || binding.Wrapper is null || binding.Handle == IntPtr.Zero || !HasBase(binding.Wrapper, type))
 				throw new ArgumentException("Prepared scene requires a real " + type + " wrapper and nonzero live handle.");
-			if (!state.Owners.TryAdd(binding.Wrapper, node) || !handles.Add(binding.Handle))
+			if (!state.Owners.TryAdd(binding.Wrapper, new OwnerBinding(node, binding.Handle)) || !handles.Add(binding.Handle))
 				throw new ArgumentException("Prepared scene wrapper/handle ownership must be unique.");
 			state.Handles.Add(binding.Wrapper, binding.Handle); state.HandleValues.Add(binding.Handle);
 		}
@@ -98,9 +128,11 @@ namespace OpenPCR.Runtime.Impl
 				var parent = input[i].ParentTransform;
 				if (parent is not null)
 				{
-					if (!state.Owners.TryGetValue(parent, out var owner) || !ReferenceEquals(owner.Components[0].Wrapper, parent))
+					if (!state.Owners.TryGetValue(parent, out var ownerBinding) || !ReferenceEquals(ownerBinding.Node.Components[0].Wrapper, parent))
 						throw new ArgumentException("Parent must be an actual prepared Transform.");
+					var owner = ownerBinding.Node;
 					state.Nodes[i].Parent = owner;
+					(owner.Children ??= new List<Node>()).Add(state.Nodes[i]);
 				}
 			}
 			foreach (var node in state.Nodes)
@@ -135,17 +167,9 @@ namespace OpenPCR.Runtime.Impl
 		}
 		private static Node Owner(Session state, object wrapper)
 		{
-			if (wrapper is null || !state.Owners.TryGetValue(wrapper, out var node) || EngineObjectIdentity.ReadPointer(wrapper) != Handle(state, node, wrapper))
+			if (wrapper is null || !state.Owners.TryGetValue(wrapper, out var binding) || EngineObjectIdentity.ReadPointer(wrapper) != binding.Handle)
 				throw new InvalidOperationException("The wrapper has no live object in the current prepared scene.");
-			return node;
-		}
-		// The owner's binding records hold the same handles as Session.Handles; scanning them avoids a second lookup.
-		private static IntPtr Handle(Session state, Node node, object wrapper)
-		{
-			if (ReferenceEquals(node.GameObject.Wrapper, wrapper)) return node.GameObject.Handle;
-			foreach (var component in node.Components)
-				if (ReferenceEquals(component.Wrapper, wrapper)) return component.Handle;
-			return state.Handles[wrapper];
+			return binding.Node;
 		}
 		private static Node GameObjectNode(Session state, object wrapper)
 		{
@@ -174,7 +198,7 @@ namespace OpenPCR.Runtime.Impl
 			var state = Get(); var root = GameObjectNode(state, gameObject);
 			object? Search(Node node, bool self)
 			{
-				if (self || Hierarchy(node))
+				if (self || Hierarchy(state, node))
 					foreach (var component in node.Components)
 						if (type.IsInstanceOfType(component.Wrapper)) return component.Wrapper;
 				foreach (var child in state.Nodes)
@@ -202,7 +226,7 @@ namespace OpenPCR.Runtime.Impl
 				EngineObjectIdentity.ReadPointer(input.Wrapper) != IntPtr.Zero || (input.Wrapper is global::OpenPCR.Runtime.Api.Behaviour) != input.Registered.HasValue)
 				throw new InvalidOperationException("Producer must supply a fresh exact Component type, explicit Behaviour registration and its initialization callback.");
 			var binding = new EngineSceneObject(input.Wrapper, AllocateHandle());
-			state.Owners.Add(input.Wrapper, node); state.Handles.Add(input.Wrapper, binding.Handle); state.HandleValues.Add(binding.Handle); node.Components.Add(binding);
+			state.Owners.Add(input.Wrapper, new OwnerBinding(node, binding.Handle)); state.Handles.Add(input.Wrapper, binding.Handle); state.HandleValues.Add(binding.Handle); node.Components.Add(binding);
 			if (input.Registered is bool registered) state.Registered.Add(input.Wrapper, registered);
 			EngineObjectIdentity.Bind(input.Wrapper, binding.Handle);
 			input.Initialize(input.Wrapper);
@@ -244,6 +268,17 @@ namespace OpenPCR.Runtime.Impl
 			parent = node.Parent?.Components[0].Wrapper;
 			return ReferenceEquals(node.Components[0].Wrapper, transform);
 		}
+		internal static Node? TryTransformNode(object transform)
+		{
+			var node = Owner(Get(), transform);
+			return ReferenceEquals(node.Components[0].Wrapper, transform) ? node : null;
+		}
+		internal static Node? TryTransformNode(object transform, out object? parent)
+		{
+			var node = Owner(Get(), transform);
+			parent = node.Parent?.Components[0].Wrapper;
+			return ReferenceEquals(node.Components[0].Wrapper, transform) ? node : null;
+		}
 		/// <summary>Publish a fresh resource subtree without rebinding existing scene objects.</summary>
 		/// <remarks>
 		/// Equivalent to publishing the complete scene snapshot extended by <paramref name="input"/>, computed in place:
@@ -254,85 +289,98 @@ namespace OpenPCR.Runtime.Impl
 		public static void RegisterNodes(IReadOnlyList<EngineSceneNode> input)
 		{
 			ArgumentNullException.ThrowIfNull(input);
-			using var mutation = MutateStructure();
-			var state = Get();
-			var owners = new Dictionary<object, Node>(ReferenceEqualityComparer.Instance);
-			var handles = new HashSet<IntPtr>();
-			var added = new List<Node>();
-			void Claim(EngineSceneObject binding, Node node, string type)
+			bool wasValidated = validatedEpoch == structureEpoch;
+			using (MutateStructure())
 			{
-				if (binding is null || binding.Wrapper is null || binding.Handle == IntPtr.Zero || !HasBase(binding.Wrapper, type))
-					throw new ArgumentException("Prepared scene requires a real " + type + " wrapper and nonzero live handle.");
-				if (state.Owners.ContainsKey(binding.Wrapper) || !owners.TryAdd(binding.Wrapper, node) || state.HandleValues.Contains(binding.Handle) || !handles.Add(binding.Handle))
-					throw new ArgumentException("Prepared scene wrapper/handle ownership must be unique.");
-			}
-			bool Find(object wrapper, out Node node) => state.Owners.TryGetValue(wrapper, out node!) || owners.TryGetValue(wrapper, out node!);
-			foreach (var item in input)
-			{
-				if (item.Components is null || item.Components.Count == 0 || item.Activity is null) throw new ArgumentException("Fresh nodes require components and activity.");
-				var node = new Node(item); added.Add(node);
-				Claim(item.GameObject, node, "GameObject");
-				for (int index = 0; index < item.Components.Count; index++)
+				long expectedEpoch = structureEpoch;
+				var state = Get();
+				var owners = new Dictionary<object, Node>(ReferenceEqualityComparer.Instance);
+				var handles = new HashSet<IntPtr>();
+				var added = new List<Node>();
+				void Claim(EngineSceneObject binding, Node node, string type)
 				{
-					Claim(item.Components[index], node, index == 0 ? "Transform" : "Component");
-					if (index != 0 && item.Components[index].Wrapper is global::OpenPCR.Runtime.Api.Transform) throw new ArgumentException("A node has exactly one Transform.");
+					if (binding is null || binding.Wrapper is null || binding.Handle == IntPtr.Zero || !HasBase(binding.Wrapper, type))
+						throw new ArgumentException("Prepared scene requires a real " + type + " wrapper and nonzero live handle.");
+					if (state.Owners.ContainsKey(binding.Wrapper) || !owners.TryAdd(binding.Wrapper, node) || state.HandleValues.Contains(binding.Handle) || !handles.Add(binding.Handle))
+						throw new ArgumentException("Prepared scene wrapper/handle ownership must be unique.");
 				}
-			}
-			for (int index = 0; index < input.Count; index++)
-			{
-				if (input[index].ParentTransform is object parent)
+				bool Find(object wrapper, out Node node)
 				{
-					if (!Find(parent, out var owner) || !ReferenceEquals(owner.Components[0].Wrapper, parent)) throw new ArgumentException("Parent must belong to this scene.");
-					added[index].Parent = owner;
+					if (state.Owners.TryGetValue(wrapper, out var binding)) { node = binding.Node; return true; }
+					return owners.TryGetValue(wrapper, out node!);
 				}
-				var ancestors = new HashSet<Node>();
-				for (Node? node = added[index]; node is not null; node = node.Parent)
-					if (!ancestors.Add(node)) throw new ArgumentException("Resource hierarchy contains a cycle.");
-			}
-			foreach (var node in added)
-			{
-				if (EngineObjectIdentity.ReadPointer(node.GameObject.Wrapper) != IntPtr.Zero) throw new ArgumentException("New GameObject is already bound.");
-				foreach (var component in node.Components)
-					if (EngineObjectIdentity.ReadPointer(component.Wrapper) != IntPtr.Zero) throw new ArgumentException("New component is already bound.");
-			}
-			// The complete snapshot lists every existing node first, so an input item may name only a fresh GameObject.
-			var seen = new HashSet<Node>(); var registered = new Dictionary<object, bool>(ReferenceEqualityComparer.Instance);
-			foreach (var item in input)
-			{
-				var activity = item.Activity;
-				if (activity is null || activity.GameObject is null || !owners.TryGetValue(activity.GameObject, out var node) && !state.Owners.ContainsKey(activity.GameObject) ||
-					node is null || !ReferenceEquals(node.GameObject.Wrapper, activity.GameObject) || !seen.Add(node) || activity.Registrations is null)
-					throw new ArgumentException("Activity must identify each actual GameObject exactly once.");
-				foreach (var field in activity.Registrations)
+				foreach (var item in input)
 				{
-					if (field is null || field.Wrapper is null || field.Wrapper is not global::OpenPCR.Runtime.Api.Behaviour ||
-						!Find(field.Wrapper, out var owner) || !ReferenceEquals(owner, node) || !registered.TryAdd(field.Wrapper, field.Registered))
-						throw new ArgumentException("Registered fields must belong to each actual Behaviour exactly once.");
+					if (item.Components is null || item.Components.Count == 0 || item.Activity is null) throw new ArgumentException("Fresh nodes require components and activity.");
+					var node = new Node(item); added.Add(node);
+					Claim(item.GameObject, node, "GameObject");
+					for (int index = 0; index < item.Components.Count; index++)
+					{
+						Claim(item.Components[index], node, index == 0 ? "Transform" : "Component");
+						if (index != 0 && item.Components[index].Wrapper is global::OpenPCR.Runtime.Api.Transform) throw new ArgumentException("A node has exactly one Transform.");
+					}
 				}
-			}
-			foreach (var wrapper in owners.Keys)
-				if (wrapper is global::OpenPCR.Runtime.Api.Behaviour && !registered.ContainsKey(wrapper)) throw new ArgumentException("Missing explicit Behaviour registered field.");
-			long nextHandle = state.NextHandle;
-			foreach (var handle in handles) nextHandle = Math.Max(nextHandle, checked(handle.ToInt64() + 1));
-			// Validation is complete; publish the fresh records.
-			for (int index = 0; index < input.Count; index++)
-			{
-				var node = added[index]; var activity = input[index].Activity;
-				state.Nodes.Add(node);
-				state.Owners.Add(node.GameObject.Wrapper, node); state.Handles.Add(node.GameObject.Wrapper, node.GameObject.Handle); state.HandleValues.Add(node.GameObject.Handle);
-				foreach (var component in node.Components)
+				for (int index = 0; index < input.Count; index++)
 				{
-					state.Owners.Add(component.Wrapper, node); state.Handles.Add(component.Wrapper, component.Handle); state.HandleValues.Add(component.Handle);
+					if (input[index].ParentTransform is object parent)
+					{
+						if (!Find(parent, out var owner) || !ReferenceEquals(owner.Components[0].Wrapper, parent)) throw new ArgumentException("Parent must belong to this scene.");
+						added[index].Parent = owner;
+					}
+					var ancestors = new HashSet<Node>();
+					for (Node? node = added[index]; node is not null; node = node.Parent)
+						if (!ancestors.Add(node)) throw new ArgumentException("Resource hierarchy contains a cycle.");
 				}
-				node.ActiveSelf = activity.ActiveSelf; node.HierarchySuppressed = activity.HierarchySuppressed; node.HierarchyCache = activity.HierarchyCache;
+				foreach (var node in added)
+				{
+					if (EngineObjectIdentity.ReadPointer(node.GameObject.Wrapper) != IntPtr.Zero) throw new ArgumentException("New GameObject is already bound.");
+					foreach (var component in node.Components)
+						if (EngineObjectIdentity.ReadPointer(component.Wrapper) != IntPtr.Zero) throw new ArgumentException("New component is already bound.");
+				}
+				// The complete snapshot lists every existing node first, so an input item may name only a fresh GameObject.
+				var seen = new HashSet<Node>(); var registered = new Dictionary<object, bool>(ReferenceEqualityComparer.Instance);
+				foreach (var item in input)
+				{
+					var activity = item.Activity;
+					if (activity is null || activity.GameObject is null || !owners.TryGetValue(activity.GameObject, out var node) && !state.Owners.ContainsKey(activity.GameObject) ||
+						node is null || !ReferenceEquals(node.GameObject.Wrapper, activity.GameObject) || !seen.Add(node) || activity.Registrations is null)
+						throw new ArgumentException("Activity must identify each actual GameObject exactly once.");
+					foreach (var field in activity.Registrations)
+					{
+						if (field is null || field.Wrapper is null || field.Wrapper is not global::OpenPCR.Runtime.Api.Behaviour ||
+							!Find(field.Wrapper, out var owner) || !ReferenceEquals(owner, node) || !registered.TryAdd(field.Wrapper, field.Registered))
+							throw new ArgumentException("Registered fields must belong to each actual Behaviour exactly once.");
+					}
+				}
+				foreach (var wrapper in owners.Keys)
+					if (wrapper is global::OpenPCR.Runtime.Api.Behaviour && !registered.ContainsKey(wrapper)) throw new ArgumentException("Missing explicit Behaviour registered field.");
+				long nextHandle = state.NextHandle;
+				foreach (var handle in handles) nextHandle = Math.Max(nextHandle, checked(handle.ToInt64() + 1));
+				// Validation is complete; publish the fresh records.
+				for (int index = 0; index < input.Count; index++)
+				{
+					var node = added[index]; var activity = input[index].Activity;
+					state.Nodes.Add(node);
+					if (node.Parent is not null) (node.Parent.Children ??= new List<Node>()).Add(node);
+					state.Owners.Add(node.GameObject.Wrapper, new OwnerBinding(node, node.GameObject.Handle)); state.Handles.Add(node.GameObject.Wrapper, node.GameObject.Handle); state.HandleValues.Add(node.GameObject.Handle);
+					foreach (var component in node.Components)
+					{
+						state.Owners.Add(component.Wrapper, new OwnerBinding(node, component.Handle)); state.Handles.Add(component.Wrapper, component.Handle); state.HandleValues.Add(component.Handle);
+					}
+					node.ActiveSelf = activity.ActiveSelf; node.HierarchySuppressed = activity.HierarchySuppressed; node.HierarchyCache = activity.HierarchyCache;
+					state.RecordHierarchyState(node);
+				}
+				foreach (var field in registered) state.Registered.Add(field.Key, field.Value);
+				if (structureEpoch != expectedEpoch) wasValidated = false;
+				foreach (var node in added)
+				{
+					EngineObjectIdentity.Bind(node.GameObject.Wrapper, node.GameObject.Handle);
+					foreach (var component in node.Components) EngineObjectIdentity.Bind(component.Wrapper, component.Handle);
+				}
+				state.NextHandle = nextHandle;
 			}
-			foreach (var field in registered) state.Registered.Add(field.Key, field.Value);
-			foreach (var node in added)
-			{
-				EngineObjectIdentity.Bind(node.GameObject.Wrapper, node.GameObject.Handle);
-				foreach (var component in node.Components) EngineObjectIdentity.Bind(component.Wrapper, component.Handle);
-			}
-			state.NextHandle = nextHandle;
+			// Every existing wrapper was validated before this call and every fresh wrapper was bound by this call.
+			if (wasValidated) validatedEpoch = structureEpoch;
 		}
 		public static IntPtr AllocateHandle()
 		{
@@ -365,17 +413,13 @@ namespace OpenPCR.Runtime.Impl
 				if (target is not null && !ReferenceEquals(target.Components[0].Wrapper, parent)) throw new ArgumentException("Parent must be a Transform.");
 				for (Node? ancestor = target; ancestor is not null; ancestor = ancestor.Parent)
 					if (ReferenceEquals(ancestor, node)) throw new ArgumentException("Reparent would create a cycle.");
-				if (state.Children is not null && state.ChildrenEpoch == structureEpoch)
+				if (!ReferenceEquals(node.Parent, target))
 				{
-					if (node.Parent is not null) state.Children[node.Parent].Remove(node);
-					if (target is not null)
-					{
-						if (!state.Children.TryGetValue(target, out var set)) state.Children.Add(target, set = new HashSet<Node>());
-						set.Add(node);
-					}
+					if (node.Parent is not null) node.Parent.Children?.Remove(node);
+					node.Parent = target;
+					if (target is not null) (target.Children ??= new List<Node>()).Add(node);
 				}
-				node.Parent = target;
-				foreach (var item in state.Nodes) item.HierarchyCache = byte.MaxValue;
+				state.ResetHierarchyCaches();
 				if (state.ActivityEpoch == structureEpoch) state.ActivityDirty.Add(node);
 			}
 			finally { PreparedTransformInputs.InvalidateWorld(); }
@@ -383,14 +427,16 @@ namespace OpenPCR.Runtime.Impl
 		public static bool ActiveSelf(object gameObject) { return GameObjectNode(Get(), gameObject).ActiveSelf; }
 		public static bool ActiveInHierarchy(object gameObject)
 		{
-			return Hierarchy(GameObjectNode(Get(), gameObject));
+			var state = Get();
+			return Hierarchy(state, GameObjectNode(state, gameObject));
 		}
-		private static bool Hierarchy(Node node)
+		private static bool Hierarchy(Session state, Node node)
 		{
 			if (node.HierarchyCache != byte.MaxValue) return node.HierarchyCache != 0;
 			bool value = node.ActiveSelf && !node.HierarchySuppressed;
 			node.HierarchyCache = value ? (byte)1 : (byte)0;
-			if (node.Parent is not null) node.HierarchyCache = value && Hierarchy(node.Parent) ? (byte)1 : (byte)0;
+			state.CachedHierarchyNodes.Add(node);
+			if (node.Parent is not null) node.HierarchyCache = value && Hierarchy(state, node.Parent) ? (byte)1 : (byte)0;
 			return node.HierarchyCache != 0;
 		}
 		public static bool IsActiveAndEnabled(object behaviour)
@@ -404,23 +450,27 @@ namespace OpenPCR.Runtime.Impl
 			var seen = new HashSet<Node>(); var registered = new Dictionary<object, bool>(ReferenceEqualityComparer.Instance);
 			foreach (var item in activity)
 			{
-				if (item is null || item.GameObject is null || !state.Owners.TryGetValue(item.GameObject, out var node) ||
-					!ReferenceEquals(node.GameObject.Wrapper, item.GameObject) || !seen.Add(node) || item.Registrations is null)
+				if (item is null || item.GameObject is null || !state.Owners.TryGetValue(item.GameObject, out var binding) ||
+					!ReferenceEquals(binding.Node.GameObject.Wrapper, item.GameObject) || !seen.Add(binding.Node) || item.Registrations is null)
 					throw new ArgumentException("Activity must identify each actual GameObject exactly once.");
+				var node = binding.Node;
 				foreach (var field in item.Registrations)
 				{
 					if (field is null || field.Wrapper is null || field.Wrapper is not global::OpenPCR.Runtime.Api.Behaviour ||
-						!state.Owners.TryGetValue(field.Wrapper, out var owner) || !ReferenceEquals(owner, node) || !registered.TryAdd(field.Wrapper, field.Registered))
+						!state.Owners.TryGetValue(field.Wrapper, out var ownerBinding) || !ReferenceEquals(ownerBinding.Node, node) || !registered.TryAdd(field.Wrapper, field.Registered))
 						throw new ArgumentException("Registered fields must belong to each actual Behaviour exactly once.");
 				}
 			}
 			foreach (var wrapper in state.Owners.Keys)
 				if (wrapper is global::OpenPCR.Runtime.Api.Behaviour && !registered.ContainsKey(wrapper)) throw new ArgumentException("Missing explicit Behaviour registered field.");
 			// Validation finishes before any field changes. Registered state is not inferred from activeSelf or ancestry.
+			state.AnyHierarchySuppressed = false;
+			state.CachedHierarchyNodes.Clear();
 			foreach (var item in activity)
 			{
-				var node = state.Owners[item.GameObject]; node.ActiveSelf = item.ActiveSelf; node.HierarchySuppressed = item.HierarchySuppressed;
+				var node = state.Owners[item.GameObject].Node; node.ActiveSelf = item.ActiveSelf; node.HierarchySuppressed = item.HierarchySuppressed;
 				node.HierarchyCache = item.HierarchyCache;
+				state.RecordHierarchyState(node);
 			}
 			state.Registered.Clear(); foreach (var field in registered) state.Registered.Add(field.Key, field.Value);
 		}
@@ -436,7 +486,7 @@ namespace OpenPCR.Runtime.Impl
 			ArgumentNullException.ThrowIfNull(enabled);
 			var state = Get();
 			state.ActivityEpoch = -1; state.ActivityDirty.Clear();
-			var owner = state.Owners.TryGetValue(gameObject, out var found) && ReferenceEquals(found.GameObject.Wrapper, gameObject) ? found : null;
+			var owner = state.Owners.TryGetValue(gameObject, out var found) && ReferenceEquals(found.Node.GameObject.Wrapper, gameObject) ? found.Node : null;
 			foreach (var node in state.Nodes)
 				foreach (var component in node.Components)
 					if (component.Wrapper is global::OpenPCR.Runtime.Api.Behaviour) enabled(component.Wrapper);
@@ -447,7 +497,7 @@ namespace OpenPCR.Runtime.Impl
 			}
 			// A wrapper outside the scene changes no node, as in the host's complete snapshot.
 			if (owner is not null) owner.ActiveSelf = activeSelf;
-			foreach (var node in state.Nodes) { node.HierarchySuppressed = false; node.HierarchyCache = byte.MaxValue; }
+			state.ResetHierarchySuppressionAndCaches();
 			state.Registered.Clear();
 			foreach (var node in state.Nodes)
 			{
@@ -478,41 +528,71 @@ namespace OpenPCR.Runtime.Impl
 			}
 			else
 			{
-				var owner = state.Owners.TryGetValue(gameObject, out var found) && ReferenceEquals(found.GameObject.Wrapper, gameObject) ? found : null;
+				var owner = state.Owners.TryGetValue(gameObject, out var found) && ReferenceEquals(found.Node.GameObject.Wrapper, gameObject) ? found.Node : null;
+				bool activeSelfChanged = owner is not null && owner.ActiveSelf != activeSelf;
 				if (owner is not null) owner.ActiveSelf = activeSelf;
-				foreach (var node in state.Nodes) { node.HierarchySuppressed = false; node.HierarchyCache = byte.MaxValue; }
-				if (owner is not null || state.ActivityDirty.Count != 0)
+				state.ResetHierarchySuppressionAndCaches();
+				if (activeSelfChanged) state.ActivityDirty.Add(owner!);
+				if (state.ActivityDirty.Count != 0)
 				{
-					if (state.ChildrenEpoch != structureEpoch)
+					foreach (var root in state.ActivityDirty)
 					{
-						state.Children = new Dictionary<Node, HashSet<Node>>();
-						foreach (var node in state.Nodes)
-							if (node.Parent is not null)
-							{
-								if (!state.Children.TryGetValue(node.Parent, out var set)) state.Children.Add(node.Parent, set = new HashSet<Node>());
-								set.Add(node);
-							}
-						state.ChildrenEpoch = structureEpoch;
+						bool active = true;
+						for (Node? ancestor = root.Parent; ancestor is not null; ancestor = ancestor.Parent) active &= ancestor.ActiveSelf;
+						RefreshRegistered(state, root, active, enabled);
 					}
+					state.ActivityDirty.Clear();
 				}
-				if (owner is not null) state.ActivityDirty.Add(owner);
-				foreach (var root in state.ActivityDirty)
-				{
-					bool active = true;
-					for (Node? ancestor = root.Parent; ancestor is not null; ancestor = ancestor.Parent) active &= ancestor.ActiveSelf;
-					RefreshRegistered(state, root, active, enabled);
-				}
-				state.ActivityDirty.Clear();
 			}
 			state.ActivityEnabled = enabled; state.ActivityVersion = enabledVersion; state.ActivityEpoch = structureEpoch;
+		}
+		/// <summary>
+		/// Incremental specialization of <see cref="PublishActivity(object, bool, Func{object, bool}, long)"/> for a
+		/// single Behaviour enabled-state change that advances the enabled version from <paramref name="previousVersion"/>
+		/// to <paramref name="nextVersion"/> without changing any other Behaviour's enabled value.
+		/// </summary>
+		public static void PublishBehaviourEnabled(object behaviour, bool behaviourEnabled, object gameObject, bool activeSelf, Func<object, bool> enabled, long previousVersion, long nextVersion)
+		{
+			ArgumentNullException.ThrowIfNull(enabled);
+			var state = Get();
+			if (previousVersion < 0 || nextVersion < 0 || !ReferenceEquals(state.ActivityEnabled, enabled) || state.ActivityVersion != previousVersion ||
+				state.ActivityEpoch != structureEpoch || validatedEpoch != structureEpoch)
+			{
+				PublishActivity(gameObject, activeSelf, enabled);
+			}
+			else
+			{
+				var owner = state.Owners.TryGetValue(gameObject, out var found) && ReferenceEquals(found.Node.GameObject.Wrapper, gameObject) ? found.Node : null;
+				bool activeSelfChanged = owner is not null && owner.ActiveSelf != activeSelf;
+				if (owner is not null) owner.ActiveSelf = activeSelf;
+				state.ResetHierarchySuppressionAndCaches();
+				if (activeSelfChanged) state.ActivityDirty.Add(owner!);
+				if (state.ActivityDirty.Count != 0)
+				{
+					foreach (var root in state.ActivityDirty)
+					{
+						bool active = true;
+						for (Node? ancestor = root.Parent; ancestor is not null; ancestor = ancestor.Parent) active &= ancestor.ActiveSelf;
+						RefreshRegistered(state, root, active, enabled);
+					}
+					state.ActivityDirty.Clear();
+				}
+				if (behaviour is global::OpenPCR.Runtime.Api.Behaviour && state.Owners.TryGetValue(behaviour, out var bBinding))
+				{
+					bool active = true;
+					for (Node? ancestor = bBinding.Node; ancestor is not null; ancestor = ancestor.Parent) active &= ancestor.ActiveSelf;
+					state.Registered[behaviour] = behaviourEnabled && active;
+				}
+			}
+			state.ActivityEnabled = enabled; state.ActivityVersion = nextVersion; state.ActivityEpoch = structureEpoch;
 		}
 		private static void RefreshRegistered(Session state, Node node, bool ancestorsActive, Func<object, bool> enabled)
 		{
 			bool active = ancestorsActive && node.ActiveSelf;
 			foreach (var component in node.Components)
 				if (component.Wrapper is global::OpenPCR.Runtime.Api.Behaviour) state.Registered[component.Wrapper] = enabled(component.Wrapper) && active;
-			if (state.Children!.TryGetValue(node, out var children))
-				foreach (var child in children) RefreshRegistered(state, child, active, enabled);
+			if (node.Children is { } children)
+				for (int i = 0; i < children.Count; i++) RefreshRegistered(state, children[i], active, enabled);
 		}
 		public static void PublishActivity(IReadOnlyList<EngineSceneActivity> activity)
 		{

@@ -573,9 +573,8 @@ public sealed partial class BattleSession : IDisposable
 	// Unity calls OnEnable/OnDisable on a registered state change; no such lifecycle producer is modeled.
 	if (behaviour.GetType().GetMethod("OnEnable", RuntimeBinding.Members) is not null || behaviour.GetType().GetMethod("OnDisable", RuntimeBinding.Members) is not null)
 		throw new NotSupportedException("Unmodeled OnEnable/OnDisable lifecycle: " + behaviour.GetType());
-	activityPublisher.Set(behaviour, value);
 	var go = SceneScripting.GameObject(behaviour);
-	activityPublisher.Publish(go, SceneScripting.ActiveSelf(go));
+	activityPublisher.SetAndPublish(behaviour, value, go, SceneScripting.ActiveSelf(go));
 }
 );
 		foreach (var pair in effectTemplates) PreparedSceneOperations.BindName(pair.Key, pair.Value.Name);

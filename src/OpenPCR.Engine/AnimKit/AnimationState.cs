@@ -222,8 +222,98 @@ namespace OpenPCR.AnimKit
 		}
 
 		[global::OpenPCR.Migration("83286c64-e1af-49de-8dd2-6f3d8933619e")]
+		[global::OpenPCR.Optimization("3ded2edc-21d1-488b-9a0e-5fb73b8dc534")]
 		public bool Apply(Skeleton skeleton)
 		{
+#if OPENPCR_OPTIMIZED
+			if (skeleton == null)
+			{
+				throw new ArgumentNullException("skeleton", "skeleton cannot be null.");
+			}
+
+			if (animationsChanged)
+			{
+				AnimationsChanged();
+			}
+
+			ExposedList<Event> exposedList = events;
+			bool result = false;
+			TrackEntry[] items = tracks.Items;
+			int i = 0;
+			for (int count = tracks.Count; i < count; i++)
+			{
+				TrackEntry trackEntry = items[i];
+				if (trackEntry == null || trackEntry.delay > 0f)
+				{
+					continue;
+				}
+
+				result = true;
+				MixPose mixPose = ((i == 0) ? MixPose.Current : MixPose.CurrentLayered);
+				float num = trackEntry.alpha;
+				if (trackEntry.mixingFrom != null)
+				{
+					num *= ApplyMixingFrom(trackEntry, skeleton, mixPose);
+				}
+				else if (trackEntry.trackTime >= trackEntry.trackEnd && trackEntry.next == null)
+				{
+					num = 0f;
+				}
+
+				float animationLast = trackEntry.animationLast;
+				float animationTime = trackEntry.AnimationTime;
+				Animation animation = trackEntry.animation;
+				animation.EnsureActiveTimelines();
+				Timeline[] active = animation.activeTimelines;
+				int activeCount = active.Length;
+				if (num == 1f)
+				{
+					for (int j = 0; j < activeCount; j++)
+					{
+						active[j].Apply(skeleton, animationLast, animationTime, exposedList, 1f, MixPose.Setup, MixDirection.In);
+					}
+				}
+				else
+				{
+					int[] items3 = trackEntry.timelineData.Items;
+					int need = animation.timelines.Count << 1;
+					bool flag = trackEntry.timelinesRotation.Count == 0;
+					if (flag)
+					{
+						trackEntry.timelinesRotation.EnsureCapacity(need);
+					}
+					if (need > trackEntry.timelinesRotationDirtyLength)
+					{
+						trackEntry.timelinesRotationDirtyLength = need;
+					}
+
+					float[] items4 = trackEntry.timelinesRotation.Items;
+					int[] activeIndices = animation.activeIndices;
+					for (int m = 0; m < activeCount; m++)
+					{
+						int k = activeIndices[m];
+						Timeline timeline = active[m];
+						MixPose pose = ((items3[k] < 1) ? mixPose : MixPose.Setup);
+						if (timeline is RotateTimeline rotateTimeline)
+						{
+							ApplyRotateTimeline(rotateTimeline, skeleton, animationTime, num, pose, items4, k << 1, flag);
+						}
+						else
+						{
+							timeline.Apply(skeleton, animationLast, animationTime, exposedList, num, pose, MixDirection.In);
+						}
+					}
+				}
+
+				QueueEvents(trackEntry, animationTime);
+				exposedList.Clear(clearArray: false);
+				trackEntry.nextAnimationLast = animationTime;
+				trackEntry.nextTrackLast = trackEntry.trackTime;
+			}
+
+			queue.Drain();
+			return result;
+#else
 			if (skeleton == null)
 			{
 				throw new ArgumentNullException("skeleton", "skeleton cannot be null.");
@@ -303,6 +393,7 @@ namespace OpenPCR.AnimKit
 
 			queue.Drain();
 			return result;
+#endif
 		}
 
 		[global::OpenPCR.Migration("88b72aed-086c-408f-a7f1-55fd9f0e5f2d")]
@@ -341,8 +432,103 @@ namespace OpenPCR.AnimKit
 		}
 
 		[global::OpenPCR.Migration("7786f63f-b800-4946-bf21-22b5743838a7")]
+		[global::OpenPCR.Optimization("69351bff-5057-45e7-b59a-87a4793761a7")]
 		private float ApplyMixingFrom(TrackEntry to, Skeleton skeleton, MixPose currentPose)
 		{
+#if OPENPCR_OPTIMIZED
+			TrackEntry mixingFrom = to.mixingFrom;
+			if (mixingFrom.mixingFrom != null)
+			{
+				ApplyMixingFrom(mixingFrom, skeleton, currentPose);
+			}
+			float num;
+			if (to.mixDuration == 0f)
+			{
+				num = 1f;
+			}
+			else
+			{
+				num = to.mixTime / to.mixDuration;
+				if (num > 1f)
+				{
+					num = 1f;
+				}
+			}
+			ExposedList<Event> exposedList = ((num >= mixingFrom.eventThreshold) ? null : events);
+			bool flag = num < mixingFrom.attachmentThreshold;
+			bool flag2 = num < mixingFrom.drawOrderThreshold;
+			float animationLast = mixingFrom.animationLast;
+			float animationTime = mixingFrom.AnimationTime;
+			ExposedList<Timeline> timelines = mixingFrom.animation.timelines;
+			int count = timelines.Count;
+			Timeline[] items = timelines.Items;
+			int[] items2 = mixingFrom.timelineData.Items;
+			TrackEntry[] items3 = mixingFrom.timelineDipMix.Items;
+			int need = count << 1;
+			bool flag3 = mixingFrom.timelinesRotation.Count == 0;
+			if (flag3)
+			{
+				mixingFrom.timelinesRotation.Resize(need);
+			}
+			if (need > mixingFrom.timelinesRotationDirtyLength)
+			{
+				mixingFrom.timelinesRotationDirtyLength = need;
+			}
+			float[] items4 = mixingFrom.timelinesRotation.Items;
+			float num2 = mixingFrom.alpha * to.interruptAlpha;
+			float num3 = num2 * (1f - num);
+			mixingFrom.totalAlpha = 0f;
+			for (int i = 0; i < count; i++)
+			{
+				Timeline timeline = items[i];
+				MixPose pose;
+				float num4;
+				switch (items2[i])
+				{
+					case 0:
+						if ((!flag && timeline is AttachmentTimeline) || (!flag2 && timeline is DrawOrderTimeline))
+						{
+							continue;
+						}
+						pose = currentPose;
+						num4 = num3;
+						break;
+					case 1:
+						pose = MixPose.Setup;
+						num4 = num3;
+						break;
+					case 2:
+						pose = MixPose.Setup;
+						num4 = num2;
+						break;
+					default:
+						{
+							pose = MixPose.Setup;
+							num4 = num2;
+							TrackEntry trackEntry = items3[i];
+							num4 *= Math.Max(0f, 1f - trackEntry.mixTime / trackEntry.mixDuration);
+							break;
+						}
+				}
+				mixingFrom.totalAlpha += num4;
+				if (timeline is RotateTimeline rotateTimeline)
+				{
+					ApplyRotateTimeline(rotateTimeline, skeleton, animationTime, num4, pose, items4, i << 1, flag3);
+				}
+				else if (!(timeline is global::OpenPCR.INoOpTimeline))
+				{
+					timeline.Apply(skeleton, animationLast, animationTime, exposedList, num4, pose, MixDirection.Out);
+				}
+			}
+			if (to.mixDuration > 0f)
+			{
+				QueueEvents(mixingFrom, animationTime);
+			}
+			events.Clear(clearArray: false);
+			mixingFrom.nextAnimationLast = animationTime;
+			mixingFrom.nextTrackLast = mixingFrom.trackTime;
+			return num;
+#else
 			TrackEntry mixingFrom = to.mixingFrom;
 			if (mixingFrom.mixingFrom != null)
 			{
@@ -430,6 +616,7 @@ namespace OpenPCR.AnimKit
 			mixingFrom.nextAnimationLast = animationTime;
 			mixingFrom.nextTrackLast = mixingFrom.trackTime;
 			return num;
+#endif
 		}
 
 		[global::OpenPCR.Migration("ea02bfd5-ab5d-437b-b4e2-667cdf7173d0")]
@@ -615,8 +802,31 @@ namespace OpenPCR.AnimKit
 		}
 
 		[global::OpenPCR.Migration("470dcfd5-60ee-406f-aaaf-f1379ba79ddb")]
+		[global::OpenPCR.Optimization("27baafc9-bfe6-4dff-af8a-975f729d71c5")]
 		private void SetCurrent(int index, TrackEntry current, bool interrupt)
 		{
+#if OPENPCR_OPTIMIZED
+			TrackEntry trackEntry = ExpandToIndex(index);
+			tracks.Items[index] = current;
+			if (trackEntry != null)
+			{
+				if (interrupt)
+				{
+					queue.Interrupt(trackEntry);
+				}
+
+				current.mixingFrom = trackEntry;
+				current.mixTime = 0f;
+				if (trackEntry.mixingFrom != null && trackEntry.mixDuration > 0f)
+				{
+					current.interruptAlpha *= Math.Min(1f, trackEntry.mixTime / trackEntry.mixDuration);
+				}
+
+				trackEntry.ClearTimelinesRotation();
+			}
+
+			queue.Start(current);
+#else
 			TrackEntry trackEntry = ExpandToIndex(index);
 			tracks.Items[index] = current;
 			if (trackEntry != null)
@@ -637,6 +847,7 @@ namespace OpenPCR.AnimKit
 			}
 
 			queue.Start(current);
+#endif
 		}
 
 		[global::OpenPCR.Migration("7869a4a2-5246-4007-ba7b-e024a163c6d6")]

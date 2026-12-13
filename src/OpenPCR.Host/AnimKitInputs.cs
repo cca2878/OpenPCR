@@ -856,7 +856,7 @@ internal sealed class AnimKitInputs
 	// The original DAMAGE callback finds EventTimeline and reads its first authored time.
 	// Event payload delivery remains outside the explicitly unsubscribed host mode.
 	// Only timeline identity and timing are supplied here; event names and payloads must come from explicit inputs.
-	private sealed class UnsubscribedEvents : EventTimeline, Timeline
+	private sealed class UnsubscribedEvents : EventTimeline, Timeline, global::OpenPCR.INoOpTimeline
 	{
 		public UnsubscribedEvents(IReadOnlyList<float> times) : base(times.Count)
 		{
@@ -867,17 +867,17 @@ internal sealed class AnimKitInputs
 	private sealed class RenderAttachment(string name) : Attachment(name);
 	// AnimationState.ApplyMixingFrom skips attachment and draw order timelines by type before adding to totalAlpha, so
 	// render-only ones keep their type and property identity and only their Apply is empty.
-	private sealed class RenderAttachments : AttachmentTimeline, Timeline
+	private sealed class RenderAttachments : AttachmentTimeline, Timeline, global::OpenPCR.INoOpTimeline
 	{
 		public RenderAttachments(int frameCount, int slotIndex) : base(frameCount < 0 ? frameCount : 0, slotIndex) { }
 		public new void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<global::OpenPCR.AnimKit.Event> firedEvents, float alpha, MixPose pose, MixDirection direction) { }
 	}
-	private sealed class RenderDrawOrder : DrawOrderTimeline, Timeline
+	private sealed class RenderDrawOrder : DrawOrderTimeline, Timeline, global::OpenPCR.INoOpTimeline
 	{
 		public RenderDrawOrder(int frameCount) : base(frameCount < 0 ? frameCount : 0) { }
 		public new void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<global::OpenPCR.AnimKit.Event> firedEvents, float alpha, MixPose pose, MixDirection direction) { }
 	}
-	private sealed class PropertyOnly(int propertyId) : Timeline
+	private sealed class PropertyOnly(int propertyId) : Timeline, global::OpenPCR.INoOpTimeline
 	{
 		public int PropertyId => propertyId;
 		public void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<global::OpenPCR.AnimKit.Event> firedEvents, float alpha, MixPose pose, MixDirection direction) { }
