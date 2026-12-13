@@ -445,7 +445,7 @@ public sealed partial class BattleSession : IDisposable
 				pendingFields.Add(template, () =>
 				{
 					long fieldKey = commonInputs.Resolve(id, index, diagnostic) ?? throw new InvalidDataException("Missing required field resource: " + fieldName);
-					var data = effects.Read(fieldKey);
+					var data = effects.ReadCommon(fieldKey);
 					if (data.Name != fieldName) throw new InvalidDataException("Conflicting field resource identity: " + fieldName);
 					return data;
 				});
@@ -457,7 +457,7 @@ public sealed partial class BattleSession : IDisposable
 				return template;
 			}
 			var key = commonInputs.Resolve(id, index, diagnostic);
-			return key.HasValue ? EffectTemplate(effects.Read(key.Value)) : null;
+			return key.HasValue ? EffectTemplate(effects.ReadCommon(key.Value)) : null;
 		}
 		GameObject UnitTemplate(int id)
 		{

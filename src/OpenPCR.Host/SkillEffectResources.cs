@@ -23,6 +23,15 @@ internal sealed class SkillEffectResources
 	public Resource Read(string name) => ReadKey("prefab_name", name);
 	public Resource Read(long pathId) => ReadKey("prefab_path_id", pathId);
 	public Resource ReadChild(Resource parent, long id) => ReadKey("prefab_path_id", id, parent.Bundle);
+	private static readonly DeploymentCache<long, Resource> common = new();
+	/// <summary>Common effects are read once per deployed prefab file; the battle still keeps one instance per identity.</summary>
+	public Resource ReadCommon(long pathId)
+	{
+		var resource = common.GetOrAdd(databases.PrefabIdentity, pathId, id => ReadKey("prefab_path_id", id));
+		var identity = (resource.Bundle, resource.PathId);
+		if (!resources.TryGetValue(identity, out var cached)) resources.Add(identity, cached = resource);
+		return cached;
+	}
 	private Resource ReadKey(string column, object key, string? bundle = null)
 	{
 		var keyType = key is string ? Microsoft.Data.Sqlite.SqliteType.Text : Microsoft.Data.Sqlite.SqliteType.Integer;

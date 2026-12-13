@@ -27,7 +27,11 @@ internal sealed class CommonEffectInputs
 		string path = string.Format(CultureInfo.InvariantCulture, format, index);
 		return path[(path.LastIndexOf('/') + 1)..];
 	}
+	// Resolution reads only the deployed prefab catalog and this assembly's path input.
+	private static readonly DeploymentCache<(int, long), long?> resolved = new();
 	public long? Resolve(int resourceId, long index, bool nothingToError)
+		=> resolved.GetOrAdd(databases.PrefabIdentity, (resourceId, index), key => ResolveCatalog(key.Item1, key.Item2));
+	private long? ResolveCatalog(int resourceId, long index)
 	{
 		// Indexed strike-back paths use inferred templates.
 		if ((eResourceId)resourceId is eResourceId.FX_STRIKE_BACK or eResourceId.FX_STRIKE_BACK_LEFT)

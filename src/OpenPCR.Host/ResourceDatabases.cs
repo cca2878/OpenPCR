@@ -11,6 +11,8 @@ internal sealed class ResourceDatabases : IDisposable
 {
 	internal SqliteConnection Master { get; }
 	internal SqliteConnection Prefab { get; }
+	/// <summary>Path, size and write time of the prefab database, the key of its deployment caches.</summary>
+	internal (string Path, long Length, long Written) PrefabIdentity { get; }
 	public string MasterVersion { get; }
 	public string Root { get; }
 	public PrefabInputs Prefabs { get; }
@@ -28,6 +30,7 @@ internal sealed class ResourceDatabases : IDisposable
 		try
 		{
 			Prefab = Open(Path.Combine(Root, "prefab", "unit_prefab_native.sqlite3"));
+			PrefabIdentity = FileIdentity(Prefab.DataSource);
 			try
 			{
 				RequireMeta("schema_version", "11"); RequireMeta("unity_version", "6000.0.58f2");
@@ -38,6 +41,11 @@ internal sealed class ResourceDatabases : IDisposable
 		catch { Master.Dispose(); throw; }
 	}
 
+	internal static (string Path, long Length, long Written) FileIdentity(string path)
+	{
+		var file = new FileInfo(path);
+		return (file.FullName, file.Length, file.LastWriteTimeUtc.Ticks);
+	}
 	internal static SqliteConnection Open(string path)
 	{
 		if (!File.Exists(path) || new FileInfo(path).Length == 0)
