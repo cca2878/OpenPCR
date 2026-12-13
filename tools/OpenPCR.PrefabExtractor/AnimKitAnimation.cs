@@ -7,17 +7,16 @@ using Pcr.Prefab;
 
 namespace OpenPCR.PrefabExtractor;
 
-/// <summary>One animation: its timelines in the shared protobuf schema, and the property identities of the skill-effect projection.</summary>
-internal sealed record AnimKitAnimation(double Duration, List<object?> Properties, SpineAnimation Timelines, List<double> Events)
+/// <summary>One animation: its timelines as SpineTimeline messages, and the property identities of the skill-effect projection.</summary>
+internal sealed record AnimKitAnimation(double Duration, List<object?> Properties, List<SpineTimeline> Timelines, List<double> Events)
 {
-	public const uint FormatVersion = 1;
 	public static AnimKitAnimation Read(AnimKitReader r)
 	{
-		double duration = 0; var properties = new List<object?>(); var timelines = new SpineAnimation { FormatVersion = FormatVersion }; var events = new List<double>();
+		double duration = 0; var properties = new List<object?>(); var timelines = new List<SpineTimeline>(); var events = new List<double>();
 		SpineTimeline Timeline(SpineTimelineKind kind, string name, int index, params object?[] rest)
 		{
 			properties.Add(new object?[] { name, index }.Concat(rest).ToArray());
-			var timeline = new SpineTimeline { Kind = kind, Index = index }; timelines.Timelines.Add(timeline); return timeline;
+			var timeline = new SpineTimeline { Kind = kind, Index = index }; timelines.Add(timeline); return timeline;
 		}
 		// Frame times are float32 in the resource; the last frame's time bounds the duration.
 		void Time(SpineTimeline timeline, int i, int n) { double t = r.Float(); if (i == n - 1 && t > duration) duration = t; timeline.Times.Add((float)t); }

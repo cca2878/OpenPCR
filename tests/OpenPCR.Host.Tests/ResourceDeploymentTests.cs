@@ -32,7 +32,7 @@ internal static class ResourceDeploymentTests
 			check(Rejection(opaque).Contains("not a plain SQLite database", StringComparison.Ordinal), "A file that is not SQLite was not reported as such.");
 			check(Rejection(Path.Combine(root, "absent.db")).Contains("absent.db", StringComparison.Ordinal), "A missing masterdata database was reported without its path.");
 
-			string prefab = Database("prefab.sqlite3", "CREATE TABLE prefab_tree(prefab_id INTEGER PRIMARY KEY,data BLOB); INSERT INTO prefab_tree VALUES(100101,x'00')");
+			string prefab = Database("prefab.sqlite3", "CREATE TABLE unit_prefab(prefab_id INTEGER PRIMARY KEY,tree BLOB); INSERT INTO unit_prefab VALUES(100101,x'00')");
 			using var trees = ResourceDatabases.Open(prefab);
 			var inputs = new PrefabInputs(trees);
 			check(inputs.HasTree(100101) && !inputs.HasTree(100201), "Unit prefab presence disagrees with the prefab database.");

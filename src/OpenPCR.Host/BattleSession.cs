@@ -379,7 +379,7 @@ public sealed partial class BattleSession : IDisposable
 		{
 			var conn = (Microsoft.Data.Sqlite.SqliteConnection)typeof(ResourceDatabases).GetProperty("Prefab", flags).GetValue(db);
 			using var command = conn.CreateCommand();
-			command.CommandText = "SELECT prefab_path_id FROM skill_effect_component WHERE prefab_name=$name";
+			command.CommandText = "SELECT path_id FROM effect WHERE name=$name ORDER BY bundle_id, path_id LIMIT 1";
 			command.Parameters.AddWithValue("$name", field.Value);
 			var key = command.ExecuteScalar() ?? throw new Exception("Missing " + field.Value);
 			var data = effects.Read((long)key);
@@ -504,7 +504,7 @@ public sealed partial class BattleSession : IDisposable
 					throw new NotSupportedException("Unprepared animation bundle lookup: " + id + ":" + index);
 				// Skin availability is read from the extracted deployment table.
 				using var lookup = db.Prefab.CreateCommand();
-				lookup.CommandText = "SELECT 1 FROM unit_spine_data WHERE skin_key=$skin";
+				lookup.CommandText = "SELECT 1 FROM spine_asset WHERE skin_key=$skin";
 				string prefix = id == (int)eBundleId.SPINE_SD_SHADOW ? "shadow_" : "";
 				lookup.Parameters.AddWithValue("$skin", prefix + index.ToString("D6", System.Globalization.CultureInfo.InvariantCulture));
 				return lookup.ExecuteScalar() is not null;

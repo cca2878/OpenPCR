@@ -16,17 +16,6 @@ void Reject(Action action, string message)
 	try { action(); } catch (Exception ex) when (ex is InvalidDataException or ArgumentException or OverflowException or SqliteException) { assertions++; return; }
 	throw new Exception("Accepted invalid input: " + message);
 }
-void JsonCheck(string a, string b, bool equal)
-{
-	using var left = JsonDocument.Parse(a); using var right = JsonDocument.Parse(b);
-	Check(DatabaseComparison.JsonEqual(left.RootElement, right.RootElement) == equal, "JSON comparison: " + a + " / " + b);
-}
-void JsonReject(string a, string b)
-{
-	using var left = JsonDocument.Parse(a); using var right = JsonDocument.Parse(b);
-	Reject(() => DatabaseComparison.JsonEqual(left.RootElement, right.RootElement), "JSON comparison: " + a + " / " + b);
-}
-
 var legacy = ManifestBuilder.ParseLine("a/test.unity3d,0123456789abcdef0123456789abcdef,asset,123,0")!;
 Check(legacy.PoolKey == legacy.Md5 && legacy.Size == 123, "legacy manifest address");
 var extended = ManifestBuilder.ParseLine("a/test.unity3d,0123456789abcdef0123456789abcdef,abcd0123456789ef,asset,123,0")!;
@@ -62,35 +51,8 @@ Reject(() => new Resources("absent.db", "b", "http://fixture.invalid"), "resourc
 foreach (string[] usage in new string[][] { [], ["unknown"], ["sync"], ["status"], ["compare", "one"], ["sources", "extra"], ["sync", "--resources", "r", "--version", "1", "--output", "o"] })
 	Check(await OpenPCR.PrefabExtractor.Program.Main(usage) == 2, "usage error exits 2: " + string.Join(' ', usage));
 Check(await OpenPCR.PrefabExtractor.Program.Main(["--help"]) == 0 && await OpenPCR.PrefabExtractor.Program.Main(["sync", "--help"]) == 0 && await OpenPCR.PrefabExtractor.Program.Main(["sources"]) == 0, "help and source listing succeed");
-JsonCheck("{\"a\":1.0,\"b\":[null,true]}", "{\"b\":[null,true],\"a\":1}", true);
 Check(Sources.BundleNames("unit_spine", "106361", null).Single() == "spine_sdnormal_106361.unity3d", "existing normal unit-spine keys");
 Check(Sources.BundleNames("unit_spine", "shadow_106361", null).Single() == "spine_sdshadow_106361.unity3d", "distinct shadow unit-spine keys");
-JsonCheck("9007199254740992", "9007199254740993", false);
-JsonCheck("9007199254740993", "9007199254740992.0", false);
-JsonCheck("9223372036854775807", "9.223372036854775808e18", false);
-JsonCheck("18446744073709551615", "18446744073709551615.0", true);
-JsonCheck("18446744073709551615", "18446744073709551616.0", false);
-JsonCheck("184467440737095516150", "1.8446744073709551615e20", true);
-JsonCheck("-18446744073709551615", "-1.8446744073709551615e19", true);
-JsonCheck("1e400", "2e400", false);
-JsonCheck("1e400", "10e399", true);
-JsonCheck("1e999999999999999999999", "10e999999999999999999998", true);
-JsonCheck("1", "1.00000000000000001", false);
-JsonCheck("0.1", "0.10000000000000001", true);
-JsonCheck("1.25", "1.2500000000000000", true);
-JsonCheck("1e-300", "1.0000000000000000e-300", true);
-JsonCheck("-0.0", "0", false);
-JsonCheck("-0", "0.0", false);
-JsonCheck("-0", "-0.0e999999999999999999999", true);
-JsonCheck("0", "0.0", true);
-JsonReject("{\"a\":1,\"a\":1}", "{\"a\":9,\"a\":1}");
-JsonReject("{\"a\":1}", "{\"a\":1,\"a\":1}");
-JsonReject("{\"nested\":[{\"a\":1,\"a\":1}]}", "{}");
-JsonReject("{\"a\":1,\"\\u0061\":1}", "{}");
-JsonReject("1e-9999", "2e-9999");
-JsonReject(new string('9', 400) + ".1", new string('9', 400) + ".2");
-JsonCheck("[1,2]", "[2,1]", false);
-JsonCheck("{\"a\":0}", "{}", false);
 Check(Tree.Json(-0.0) == "-0.0" && Tree.Json(-2.9802322387695312e-08) == "-2.9802322387695312E-08", "portable exact JSON doubles and negative zero");
 Reject(() => Tree.Json(double.NaN), "nonfinite JSON resource input");
 var signedKey = new CurveKey { InSlope = -0.0f, OutSlope = -0.0f };
@@ -138,7 +100,7 @@ Check(AnimKitBinary.Segments(cysp).Single() == (64, 1), "CYSP directory extent")
 BinaryPrimitives.WriteUInt64LittleEndian(cysp.AsSpan(40), 2); Reject(() => AnimKitBinary.Segments(cysp), "CYSP size overflow");
 AnimKitReader animationReader = new AnimKitReader([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 230, 255, 255, 255, 15, 0]);
 AnimKitAnimation drawAnimation = AnimKitAnimation.Read(animationReader);
-Check(animationReader.Position == animationReader.Length && drawAnimation.Timelines.Timelines.Single().DrawOffsets.SequenceEqual(new uint[] { 0, 4294967270 }), "uint32 draw offset transport");
+Check(animationReader.Position == animationReader.Length && drawAnimation.Timelines.Single().DrawOffsets.SequenceEqual(new uint[] { 0, 4294967270 }), "uint32 draw offset transport");
 {
 	// One slot with an Attachment timeline (a null name, then "a"); one bone with a Rotate timeline (-0 with a bezier, then 90).
 	byte[] F(float value) { var bytes = new byte[4]; BinaryPrimitives.WriteSingleBigEndian(bytes, value); return bytes; }
@@ -147,75 +109,81 @@ Check(animationReader.Position == animationReader.Length && drawAnimation.Timeli
 		.Concat(F(1)).Concat(F(90)).Concat(new byte[6]).ToArray();
 	var authoredReader = new AnimKitReader(authored); var animation = AnimKitAnimation.Read(authoredReader);
 	Check(authoredReader.Position == authoredReader.Length && animation.Duration == 1 && Tree.Json(animation.Properties) == "[[\"Attachment\",2],[\"Rotate\",3]]", "animation extent, duration and property identities");
-	var stored = SpineAnimation.Parser.ParseFrom(ZProto.Unpack(ZProto.Pack(Google.Protobuf.MessageExtensions.ToByteArray(animation.Timelines))));
-	Check(stored.FormatVersion == AnimKitAnimation.FormatVersion && stored.Timelines.Count == 2, "animation format version and timeline order");
-	var names = stored.Timelines[0]; var rotate = stored.Timelines[1];
+	var stored = SpineAnimation.Parser.ParseFrom(Lz4Proto.Unpack(Lz4Proto.Pack(Google.Protobuf.MessageExtensions.ToByteArray(Products.Animation(animation.Timelines, animation.Duration)))));
+	Check(stored.FormatVersion == 2 && stored.Duration == 1 && stored.Entries.SequenceEqual([(int)SpineTimelineKind.Attachment, 2, 2, (int)SpineTimelineStorage.Message, (int)SpineTimelineKind.Rotate, 3, 2, (int)SpineTimelineStorage.Pose]), "animation format version, duration and timeline order");
+	var names = SpineTimeline.Parser.ParseFrom(stored.MessageEntries.Single());
 	Check(names.Kind == SpineTimelineKind.Attachment && names.Index == 2 && names.Names.SequenceEqual(new[] { "", "a" }) && names.NamesAbsent.SequenceEqual(new[] { true, false }) && names.CurveTypes.IsEmpty, "null attachment name stays distinct from an empty one");
-	Check(rotate.Kind == SpineTimelineKind.Rotate && rotate.Index == 3 && rotate.Times.SequenceEqual(new[] { 0f, 1f }) && rotate.Values.Count == 2 && rotate.Values[1] == 90, "bone timeline frames");
-	Check(BitConverter.SingleToInt32Bits(rotate.Values[0]) == BitConverter.SingleToInt32Bits(-0f), "negative zero survives the packed float column");
-	Check(rotate.CurveTypes.ToByteArray().SequenceEqual(new byte[] { 2 }) && rotate.CurveParams.SequenceEqual(new[] { 0.25f, 0f, 0.75f, 1f }), "last frame has no curve; bezier parameters follow their frame");
+	Check(stored.PoseFrames.SequenceEqual(new[] { 0f, -0f, 1f, 90f }) && BitConverter.SingleToInt32Bits(stored.PoseFrames[1]) == BitConverter.SingleToInt32Bits(-0f), "bone timeline frames keep time order and negative zero");
+	Check(stored.PoseCurveTypes.ToByteArray().SequenceEqual(new byte[] { 2 }) && stored.PoseCurveParams.SequenceEqual(new[] { 0.25f, 0f, 0.75f, 1f }), "last frame has no curve; bezier parameters follow their frame");
+	// A pose timeline the host reader would reject keeps its message, so the host rejects it where the frames are read.
+	var shortRotate = new SpineTimeline { Kind = SpineTimelineKind.Rotate, Index = 1, Times = { 0f, 1f }, Values = { 1f } };
+	var kept = Products.Animation([shortRotate], 1);
+	Check(kept.Entries[3] == (int)SpineTimelineStorage.Message && kept.PoseFrames.Count == 0 && SpineTimeline.Parser.ParseFrom(kept.MessageEntries.Single()).Equals(shortRotate), "invalid pose frames stay a message");
+	var colors = Products.Animation([new SpineTimeline { Kind = SpineTimelineKind.Color, Index = 4, Times = { 0f } }, new SpineTimeline { Kind = SpineTimelineKind.Color, Index = 5 }], 1);
+	Check(colors.Entries.SequenceEqual([(int)SpineTimelineKind.Color, 4, 1, (int)SpineTimelineStorage.Identity, (int)SpineTimelineKind.Color, 5, 0, (int)SpineTimelineStorage.Message]), "render-only identities; a frameless color timeline stays a message");
 	authored[18] = 9; Reject(() => AnimKitAnimation.Read(new AnimKitReader(authored)), "unknown curve type");
+}
+{
+	JsonElement Json(string text) => Products.Json(text);
+	var effect = Products.EffectAnimation(Json("[[\"Rotate\",3],[\"Deform\",0,1,\"a\"],[\"TwoColor\",2]]"), 0.5);
+	Check(effect.Entries.SequenceEqual([(int)SpineTimelineKind.Rotate, 3, 0, (int)SpineTimelineStorage.Identity, (int)SpineTimelineKind.Deform, 0, 0, (int)SpineTimelineStorage.Message, (int)SpineTimelineKind.TwoColor, 2, 0, (int)SpineTimelineStorage.Identity])
+		&& SpineTimeline.Parser.ParseFrom(effect.MessageEntries.Single()) is { DeformSlot: 1, DeformAttachment: "a" } && effect.Duration == 0.5, "effect property identities and Deform identity");
+	Reject(() => Products.EffectAnimation(Json("[[\"Deform\",0,1,\"\"]]"), 0), "Deform without an attachment name");
+	Reject(() => Products.EffectAnimation(Json("[[\"Unknown\",0]]"), 0), "unknown effect property");
+	string Setup(string constraint, string attachment) => "{\"cysp_body_count\":1,\"bones\":[{\"name\":\"root\",\"parent\":-1,\"rotation\":0,\"x\":-0.0,\"y\":0,\"scaleX\":1,\"scaleY\":1,\"shearX\":0,\"shearY\":0,\"length\":0,\"transform_mode\":0}]," +
+		"\"slots\":[{\"name\":\"s\",\"bone\":0,\"attachmentName\":null}],\"constraints\":[" + constraint + "],\"default_skin\":{\"name\":\"default\",\"slots\":[{\"slot_index\":0,\"attachments\":[" + attachment + "]}]},\"named_skins\":[null]}";
+	const string path = "{\"kind\":\"Path\",\"name\":\"p\",\"order\":0,\"bones\":[0],\"target\":0,\"positionMode\":0,\"spacingMode\":1,\"rotateMode\":0,\"offsetRotation\":0,\"position\":2,\"spacing\":3,\"rotateMix\":1,\"translateMix\":1}";
+	const string box = "{\"type\":\"BoundingBox\",\"name\":\"b\",\"key\":\"b\",\"bones\":null,\"vertex_count\":1,\"vertices\":[1,2]}";
+	var setup = Products.Setup(Json(Setup(path, box)), true);
+	Check(setup.CyspBodyCount == 1 && !setup.Slots[0].HasAttachmentName && setup.Constraints[0].Path.Spacing == 3 && setup.DefaultSkin.Slots[0].Attachments[0] is { Type: SpineAttachmentType.BoundingBox, Weighted: false, VertexCount: 1 }
+		&& setup.NamedSkins.Count == 0 && BitConverter.SingleToInt32Bits(setup.Bones[0].X) == int.MinValue, "skeleton setup: null attachment name, constraint, unweighted box, skipped null skin, negative zero");
+	Reject(() => Products.Setup(Json(Setup(path.Replace(",\"translateMix\":1", ""), box)), true), "incomplete path constraint fields");
+	Reject(() => Products.Setup(Json(Setup(path.Replace("\"position\":2", "\"extra\":2"), box)), true), "unknown constraint field");
+	Reject(() => Products.Setup(Json(Setup("", box.Replace("BoundingBox", "Sprite"))), true), "unknown attachment type");
+	Reject(() => Products.Mix(Json("{\"defaultMix\":0,\"fromAnimation\":[\"a\"],\"toAnimation\":[],\"duration\":[0]}")), "mix arrays of different lengths");
+	const string component = "{\"m_Enabled\":1,\"TweenerList\":[{\"m_FileID\":0,\"m_PathID\":5}],\"TweenRotList\":[],\"isCommon\":1,\"seType\":3";
+	var plain = Products.Component("SkillEffectCtrl", Json(component + "}"));
+	Check(plain is { Enabled: 1, IsCommon: 1, SeType: 3, TweenRotCount: 0, Firearm: null, Normal: null } && plain.Tweeners.Single().PathId == 5, "effect component base fields and absent blocks");
+	Reject(() => Products.Component("FirearmCtrl", Json(component + ",\"HitDelay\":1}")), "partial effect component block");
+	Check(Products.Component(Products.BoneTimeLineClass, Json("{}")).Enabled == 0, "a bone timeline component carries no fields");
+	Reject(() => Products.Equipment(Json("{\"EffectType\":1,\"EffectType\":0}")), "duplicate equipment properties");
 }
 
 string scratch = Path.Combine(Path.GetTempPath(), "openpcr-prefab-tests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(scratch);
 try
 {
-	await EquipmentSkillTests.Run(scratch, Check);
-	string comparisonPath = Path.Combine(scratch, "comparison.db");
-	using (var comparison = new Database(comparisonPath)) comparison.Commit();
-	using (var connection = new SqliteConnection("Data Source=" + comparisonPath + ";Pooling=False"))
-	{
-		connection.Open(); using var command = connection.CreateCommand();
-		command.CommandText = "INSERT INTO spine_pose_setup VALUES('fixture', $data)";
-		command.Parameters.AddWithValue("$data", ZJson.Pack("{\"a\":1,\"a\":1}"));
-		command.ExecuteNonQuery();
-	}
-	Reject(() => DatabaseComparison.Compare(comparisonPath, comparisonPath), "identical database JSON with duplicate keys");
-	Check(System.Text.Encoding.UTF8.GetString(ZJson.Unpack(ZJson.Pack("{\"名\":-0.0}"))) == "{\"名\":-0.0}", "zjson UTF-8 round trip");
-	string packedPath = Path.Combine(scratch, "packed.db"), textPath = Path.Combine(scratch, "text.db"), otherPath = Path.Combine(scratch, "other.db");
+	SchemaUpgradeTests.Run(scratch, Check, Reject);
+	string packedPath = Path.Combine(scratch, "packed.db"), rawPath = Path.Combine(scratch, "raw.db"), otherPath = Path.Combine(scratch, "other.db");
+	var animationMessage = new SpineAnimation { FormatVersion = 2, Duration = 1 };
 	using (var packed = new Database(packedPath))
 	{
-		var setup = new Rows("spine"); setup.AddRow("spine_pose_setup", "fixture", "{\"bones\":[1.5]}"); packed.Write("spine", "fixture", setup);
-		Reject(() => { var wrong = new Rows("spine"); wrong.AddRow("spine_pose_setup", "fixture", 1); packed.Write("spine", "fixture", wrong); }, "zjson column requires JSON text");
-		Check(packed.Keys("spine_pose_setup", "skeleton_key").Count == 1, "rejected zjson value leaves the scope intact");
-		byte[] message = Google.Protobuf.MessageExtensions.ToByteArray(new SpineAnimation { FormatVersion = 1 });
-		var poses = new Rows("cysp"); poses.AddRow("cysp_pose", "fixture", "bundle", "idle", message); poses.Pack("cysp");
-		Check(poses["cysp_pose"][0][3] is PackedProto, "zproto message packed on the parsing side");
-		packed.Write("cysp", "fixture", poses);
-		Reject(() => { var wrong = new Rows("cysp"); wrong.AddRow("cysp_pose", "fixture", "bundle", "idle", "[]"); packed.Write("cysp", "fixture", wrong); }, "zproto column requires a serialized message");
+		var setup = new Rows("spine"); setup.AddRow("skeleton", 1, "fixture", new SkeletonSetup { FormatVersion = 1 }); packed.Write("spine", "fixture", setup);
+		Reject(() => { var wrong = new Rows("spine"); wrong.AddRow("skeleton", 1, "fixture", 1); packed.Write("spine", "fixture", wrong); }, "lz4proto column requires a message");
+		Check(packed.Keys("skeleton", "key").Count == 1, "a rejected value leaves the scope intact");
+		var animations = new Rows("cysp"); animations.AddRow("animation", "spine_fixture_battle.cysp.unity3d", "idle", 0, animationMessage); animations.Pack("cysp");
+		Check(animations["animation"][0][3] is PackedProto, "lz4proto message packed on the parsing side");
+		packed.Write("cysp", "fixture", animations);
+		Reject(() => { var wrong = new Rows("cysp"); wrong.AddRow("animation", "spine_fixture_battle.cysp.unity3d", "idle", 0, "[]"); packed.Write("cysp", "fixture", wrong); }, "lz4proto column requires a serialized message");
+		Reject(() => { var wrong = new Rows("unit_spine"); wrong.AddRow("spine_asset", 1, 1, "fixture", new SpineMix()); packed.Write("unit_spine", "fixture", wrong); }, "bundle column requires a bundle name");
 		using (var command = packed.Connection.CreateCommand())
 		{
-			command.CommandText = "SELECT typeof(timelines), timelines FROM cysp_pose";
+			command.CommandText = "SELECT typeof(timelines), timelines, b.name FROM animation JOIN bundle b USING(bundle_id)";
 			using var values = command.ExecuteReader(); values.Read();
-			Check(values.GetString(0) == "blob" && ZProto.Unpack((byte[])values.GetValue(1)).AsSpan().SequenceEqual(message), "zproto column stored as zlib blob");
-		}
-		using (var command = packed.Connection.CreateCommand())
-		{
-			command.CommandText = "SELECT typeof(data), data FROM spine_pose_setup";
-			using var values = command.ExecuteReader(); values.Read();
-			Check(values.GetString(0) == "blob" && System.Text.Encoding.UTF8.GetString(ZJson.Unpack((byte[])values.GetValue(1))) == "{\"bones\":[1.5]}", "zjson column stored as zlib blob");
+			Check(values.GetString(0) == "blob" && Lz4Proto.Unpack((byte[])values.GetValue(1)).AsSpan().SequenceEqual(Google.Protobuf.MessageExtensions.ToByteArray(animationMessage)) && values.GetString(2) == "spine_fixture_battle.cysp.unity3d", "lz4proto column stored as an LZ4 pickle; bundle stored by ID");
 		}
 		packed.Commit();
 	}
-	File.Copy(packedPath, textPath); File.Copy(packedPath, otherPath);
-	using (var connection = new SqliteConnection("Data Source=" + textPath + ";Pooling=False"))
+	File.Copy(packedPath, rawPath); File.Copy(packedPath, otherPath);
+	void SetTimelines(string target, byte[] value)
 	{
-		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "UPDATE spine_pose_setup SET data='{\"bones\":[1.5]}'"; command.ExecuteNonQuery();
+		using var connection = new SqliteConnection("Data Source=" + target + ";Pooling=False");
+		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "UPDATE animation SET timelines=$data"; command.Parameters.AddWithValue("$data", value); command.ExecuteNonQuery();
 	}
-	using (var connection = new SqliteConnection("Data Source=" + otherPath + ";Pooling=False"))
-	{
-		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "UPDATE spine_pose_setup SET data=$data"; command.Parameters.AddWithValue("$data", ZJson.Pack("{\"bones\":[2.5]}")); command.ExecuteNonQuery();
-	}
-	Check(DatabaseComparison.Compare(packedPath, packedPath) == 0, "zjson comparison reads compressed JSON");
-	Check(DatabaseComparison.Compare(textPath, packedPath) == 1, "text in a zjson column differs");
-	Check(DatabaseComparison.Compare(otherPath, packedPath) == 1, "different compressed JSON differs");
-	string protoPath = Path.Combine(scratch, "proto.db"); File.Copy(packedPath, protoPath);
-	using (var connection = new SqliteConnection("Data Source=" + protoPath + ";Pooling=False"))
-	{
-		connection.Open(); using var command = connection.CreateCommand(); command.CommandText = "UPDATE cysp_pose SET timelines=$data";
-		command.Parameters.AddWithValue("$data", ZProto.Pack(Google.Protobuf.MessageExtensions.ToByteArray(new SpineAnimation { FormatVersion = 2 }))); command.ExecuteNonQuery();
-	}
-	Check(DatabaseComparison.Compare(protoPath, packedPath) == 1, "different compressed message differs");
+	SetTimelines(rawPath, Google.Protobuf.MessageExtensions.ToByteArray(animationMessage));
+	SetTimelines(otherPath, Lz4Proto.Pack(Google.Protobuf.MessageExtensions.ToByteArray(new SpineAnimation { FormatVersion = 2, Duration = 2 })));
+	Check(DatabaseComparison.Compare(packedPath, packedPath) == 0, "comparison reads the compressed message");
+	Check(DatabaseComparison.Compare(otherPath, packedPath) == 1, "a different compressed message differs");
+	Check(DatabaseComparison.Compare(rawPath, packedPath) == 1, "an uncompressed message in an lz4proto column differs");
 	string generatedManifest = Path.Combine(scratch, "generated.db");
 	string Row(string name, int size) => name + ",0123456789abcdef0123456789abcdef,abcd0123456789ef,asset," + size + ",0";
 	await ManifestBuilder.Build("123", generatedManifest, "https://fixture.invalid", url => Task.FromResult(url.EndsWith("manifest_assetmanifest", StringComparison.Ordinal) ? Row("manifest/child", 0) + "\n" + Row("a/repeated.unity3d", 1) : Row("a/repeated.unity3d", 2)));
@@ -249,25 +217,25 @@ try
 	Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
 	using (var database = new Database(databasePath))
 	{
-		Check(database.Keys("prefab_meta", "value").SequenceEqual(new[] { "11", "6000.0.58f2" }), "Host schema/unity deployment metadata");
+		Check(database.Keys("prefab_meta", "value").SequenceEqual(new[] { "12", "6000.0.58f2" }), "Host schema/unity deployment metadata");
 		Reject(database.RequireComplete, "a complete database needs its required tables");
-		var rows = new Rows("circle_effect"); rows.AddRow("circle_effect_prefab", "bundle", "name", 0, 0, -0.0, 1.25, 2.5, 0.0, 3.0);
+		var rows = new Rows("circle_effect"); rows.AddRow("circle_effect_child", "bundle", "name", 0, -0.0, 1.25);
 		database.Write("circle_effect", "bundle", rows);
-		Check(database.Keys("circle_effect_prefab", "bundle").Count == 1, "insert scope");
+		Check(database.Keys("circle_effect_child", "prefab_name").Count == 1, "insert scope");
 		using (var command = database.Connection.CreateCommand())
 		{
-			command.CommandText = "SELECT hex(duration),hex(radius) FROM circle_effect_prefab";
+			command.CommandText = "SELECT hex(local_position_x),hex(start_pitch) FROM circle_effect_child";
 			using var values = command.ExecuteReader(); values.Read(); Check(values.GetString(0) == "00000080" && values.GetString(1) == "0000A03F", "f32 width, byte order and negative zero");
 		}
-		rows["circle_effect_prefab"].Add(rows["circle_effect_prefab"][0]); Reject(() => database.Write("circle_effect", "bundle", rows), "duplicate output identities");
-		Check(database.Keys("circle_effect_prefab", "bundle").Count == 1, "duplicate rejected before deletion");
+		rows["circle_effect_child"].Add(rows["circle_effect_child"][0]); Reject(() => database.Write("circle_effect", "bundle", rows), "duplicate output identities");
+		Check(database.Keys("circle_effect_child", "prefab_name").Count == 1, "duplicate rejected before deletion");
 		database.Write("circle_effect", "bundle", new Rows("circle_effect"));
-		Check(database.Keys("circle_effect_prefab", "bundle").Count == 0, "successful empty scope removes stale rows");
-		rows = new Rows("firearm"); rows.AddRow("firearm_prefab", -9007199254740993L, 100101, 1, 1.25, -0.0, 0, 0, 0, 0, 0, 0, 0, "name"); database.Write("firearm", "100101", rows);
+		Check(database.Keys("circle_effect_child", "prefab_name").Count == 0, "successful empty scope removes stale rows");
+		rows = new Rows("battle_manager"); rows.AddRow("battle_manager_transform", -9007199254740993L, "name", 1, -0.0, null); database.Write("battle_manager", "bdl_battlemanager.unity3d", rows);
 		using (var command = database.Connection.CreateCommand())
 		{
-			command.CommandText = "SELECT prefab_path_id,hex(duration),length(move_rate) FROM firearm_prefab";
-			using var values = command.ExecuteReader(); values.Read(); Check(values.GetInt64(0) == -9007199254740993L && values.GetString(1) == "0000000000000080" && values.GetInt64(2) == 8, "full PPtr identity and f64 bits");
+			command.CommandText = "SELECT path_id,hex(local_scale_x),father_path_id IS NULL FROM battle_manager_transform";
+			using var values = command.ExecuteReader(); values.Read(); Check(values.GetInt64(0) == -9007199254740993L && values.GetString(1) == "0000000000000080" && values.GetInt64(2) == 1, "full PPtr identity, f64 bits and a null parent");
 		}
 		database.Commit();
 	}
@@ -312,9 +280,9 @@ try
 	{
 		foreach (var (key, bundle) in new[] { ("106361", "spine_sdnormal_106361.unity3d"), ("shadow_106361", "spine_sdshadow_106361.unity3d"), ("999999", "spine_sdnormal_999999.unity3d") })
 		{
-			var rows = new Rows("unit_spine"); rows.AddRow("unit_spine_data", key, bundle, "{}"); rows.Bundles.Add(Recorded(bundle)); database.Write("unit_spine", key, rows);
+			var rows = new Rows("unit_spine"); rows.AddRow("spine_asset", bundle, key.StartsWith("shadow_", StringComparison.Ordinal) ? 2 : 1, key, new SpineMix { FormatVersion = 1 }); rows.Bundles.Add(Recorded(bundle)); database.Write("unit_spine", key, rows);
 		}
-		var replaced = new Rows("unit_spine"); replaced.AddRow("unit_spine_data", "999999", "spine_sdnormal_999999.unity3d", "{}"); replaced.Bundles.Add(Recorded("spine_sdnormal_999999.unity3d")); database.Write("unit_spine", "999999", replaced);
+		var replaced = new Rows("unit_spine"); replaced.AddRow("spine_asset", "spine_sdnormal_999999.unity3d", 1, "999999", new SpineMix { FormatVersion = 1 }); replaced.Bundles.Add(Recorded("spine_sdnormal_999999.unity3d")); database.Write("unit_spine", "999999", replaced);
 		Check(database.SourceBundles("unit_spine").Select(p => (p.Key, p.Value.Count)).SequenceEqual([("106361", 1), ("999999", 1), ("shadow_106361", 1)]), "source_bundle replaces each scope's records");
 		var resources = new Resources(manifest, bundles, null);
 		var plan = Update.For("unit_spine", ["106361", "shadow_106361", "777777"], database.SourceBundles("unit_spine"), resources);
@@ -331,7 +299,7 @@ try
 	Check(await OpenPCR.PrefabExtractor.Program.Main(updateCli) == 0, "sync with unchanged records reads no bundle and succeeds");
 	using (var check = new Database(updatePath))
 	{
-		Check(check.Keys("unit_spine_data", "skin_key").SequenceEqual(["106361", "shadow_106361"]) && !check.SourceBundles("unit_spine").ContainsKey("999999"), "sync removes the scope of a vanished key");
+		Check(check.Keys("spine_asset", "skin_key").SequenceEqual(["106361", "shadow_106361"]) && !check.SourceBundles("unit_spine").ContainsKey("999999"), "sync removes the scope of a vanished key");
 		Check(check.Meta(Database.ResourceVersion) == null, "a partial sync from another manifest drops the recorded resource version");
 	}
 	byte[] settled = SHA256.HashData(File.ReadAllBytes(updatePath));

@@ -102,7 +102,7 @@ internal static class Program
 				using var staging = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
 				original.Open(); staging.Open(); original.BackupDatabase(staging);
 			}
-			int extracted = 0, removed = 0; bool changed;
+			int extracted = 0, removed = 0; bool changed, upgraded;
 			using (var database = new Database(temporary))
 			{
 				foreach (string source in Sources.Names.Where(name => complete || request.Sources.Contains(name)))
@@ -124,12 +124,20 @@ internal static class Program
 					if (keys.Count == 0) continue;
 					await Extract(source, keys, resources, database, request.Jobs); extracted += keys.Count;
 				}
+				if (!existing || database.Upgraded || extracted != 0 || removed != 0) database.Derive();
 				if (complete) database.RequireComplete();
 				// A complete sync records its version; any other run keeps the record only while it still describes the content.
 				string? recorded = database.Meta(Database.ResourceVersion), version = complete || recorded == resources.Version ? resources.Version : null;
 				if (recorded != version) database.SetMeta(Database.ResourceVersion, version);
 				changed = !existing || database.Upgraded || extracted != 0 || removed != 0 || recorded != version;
 				if (changed) database.Commit();
+				upgraded = database.Upgraded;
+			}
+			// The retired schema 11 tables leave free pages behind.
+			if (upgraded)
+			{
+				using var compact = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temporary, Pooling = false }.ToString());
+				compact.Open(); using var vacuum = compact.CreateCommand(); vacuum.CommandText = "VACUUM"; vacuum.ExecuteNonQuery();
 			}
 			string summary = extracted + " scopes extracted, " + removed + " removed, " + resources.Downloads + " bundles downloaded";
 			if (!changed) { Console.WriteLine("Already up to date: " + output); return 0; }

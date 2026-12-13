@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
+using Google.Protobuf;
 using Microsoft.Data.Sqlite;
 using Pcr.Prefab;
 using Animation = global::OpenPCR.AnimKit.Animation;
@@ -15,31 +15,61 @@ using Animation = global::OpenPCR.AnimKit.Animation;
 namespace OpenPCR.Host;
 
 /// <summary>Named extracted pose and binary inputs. Runtime pose evaluation stays in AnimKit.</summary>
-internal sealed partial class AnimKitInputs
+internal sealed class AnimKitInputs
 {
 	private readonly SqliteConnection database;
 	private static readonly ConditionalWeakTable<BattleAnimKitController, object> zeroMixRenderEffects = new();
 	private static readonly ConditionalWeakTable<BattleAnimKitController, HashSet<(int Type, int Index)>> unitAnimations = new();
-	private readonly Dictionary<string, (SkeletonData Data, JsonElement Asset)> cache = new();
+	private readonly Dictionary<string, (SkeletonData Data, SpineMix Mix)> cache = new();
 	private readonly IReadOnlySet<string> logicBones;
 	public AnimKitInputs(ResourceDatabases resources) { database = resources.Prefab; logicBones = resources.Prefabs.LogicBoneNames; }
-	private JsonElement One(string table, string column, string key)
+
+	/// <summary><c>skeleton.setup</c>: an <c>lz4proto</c> <c>SkeletonSetup</c> (Schema/spine_setup.proto). Kind 1 is a unit skeleton by key, kind 2 a mode-change bundle.</summary>
+	private SkeletonSetup Setup(int kind, string key)
 	{
-		using var command = database.CreateCommand(); command.CommandText = $"SELECT data FROM {table} WHERE {column}=$key";
-		command.Parameters.AddWithValue("$key", key);
-		var value = command.ExecuteScalar() ?? throw new InvalidDataException($"Missing {table}: {key}");
-		using var parsed = ParseJson(value, table is "spine_pose_setup" or "mode_spine_setup"); return parsed.RootElement.Clone();
+		using var command = database.CreateCommand(); command.CommandText = "SELECT setup FROM skeleton WHERE kind=$kind AND key=$key";
+		command.Parameters.AddWithValue("$kind", kind); command.Parameters.AddWithValue("$key", key);
+		var setup = Unpack(command.ExecuteScalar() ?? throw new InvalidDataException($"Missing skeleton {kind}: {key}"), SkeletonSetup.Parser);
+		if (setup.FormatVersion != 1) throw new InvalidDataException("Unsupported skeleton setup format version: " + setup.FormatVersion);
+		return setup;
 	}
-	/// <summary>
-	/// Skeleton setups and skill-effect timeline properties are zlib-compressed UTF-8 JSON;
-	/// the other JSON columns are text. Either form in the wrong column is rejected.
-	/// </summary>
-	private static JsonDocument ParseJson(object value, bool compressed)
+	/// <summary><c>spine_asset.mix</c> of a bundle: an uncompressed <c>SpineMix</c>. Kinds 1 and 2 are unit skins, 3 mode change, 4 skill effect.</summary>
+	private SpineMix Mix(string bundle, int minKind, int maxKind)
 	{
-		if (!compressed) return JsonDocument.Parse(value as string ?? throw new InvalidDataException("Prefab JSON column must be text."));
-		using var zlib = new System.IO.Compression.ZLibStream(new MemoryStream(value as byte[] ?? throw new InvalidDataException("Prefab compressed JSON column must be a zlib blob.")), System.IO.Compression.CompressionMode.Decompress);
-		using var json = new MemoryStream(); zlib.CopyTo(json);
-		return JsonDocument.Parse(json.GetBuffer().AsMemory(0, (int)json.Length));
+		using var command = database.CreateCommand();
+		command.CommandText = "SELECT s.kind, s.mix FROM spine_asset s JOIN bundle b ON s.bundle_id=b.bundle_id WHERE b.name=$bundle";
+		command.Parameters.AddWithValue("$bundle", bundle);
+		using var reader = command.ExecuteReader();
+		if (!reader.Read()) throw new InvalidDataException("Missing spine_asset: " + bundle);
+		long kind = reader.GetInt64(0);
+		if (kind < minKind || kind > maxKind) throw new InvalidDataException($"spine_asset {bundle} has kind {kind}.");
+		var mix = SpineMix.Parser.ParseFrom((byte[])reader.GetValue(1));
+		if (mix.FormatVersion != 1) throw new InvalidDataException("Unsupported spine mix format version: " + mix.FormatVersion);
+		return mix;
+	}
+	/// <summary>Animations of a bundle in original order: name and <c>lz4proto</c> <c>SpineAnimation</c> (Schema/spine_animation.proto).</summary>
+	private IEnumerable<(string Name, byte[] Timelines)> Animations(string bundle)
+	{
+		using var command = database.CreateCommand();
+		command.CommandText = "SELECT a.name, a.timelines FROM animation a JOIN bundle b ON a.bundle_id=b.bundle_id WHERE b.name=$bundle ORDER BY a.anim_index";
+		command.Parameters.AddWithValue("$bundle", bundle);
+		using var reader = command.ExecuteReader();
+		while (reader.Read()) yield return (reader.GetString(0), (byte[])reader.GetValue(1));
+	}
+	/// <summary>An <c>lz4proto</c> column: a message compressed by <c>LZ4Pickler</c>, decompressed into a pooled buffer and parsed from it.</summary>
+	private static T Unpack<T>(object value, MessageParser<T> parser) where T : IMessage<T>
+	{
+		var packed = value as byte[] ?? throw new InvalidDataException("Prefab compressed column must be an LZ4 pickle blob.");
+		using var buffer = new PooledBufferWriter();
+		K4os.Compression.LZ4.LZ4Pickler.Unpickle<PooledBufferWriter>(packed, buffer);
+		return parser.ParseFrom(buffer.WrittenSpan);
+	}
+	private static SpineAnimation ParseAnimation(byte[] blob)
+	{
+		var animation = Unpack(blob, SpineAnimation.Parser);
+		if (animation.FormatVersion != 2) throw new InvalidDataException("Unsupported spine animation format version: " + animation.FormatVersion);
+		if (animation.Entries.Count % 4 != 0) throw new InvalidDataException("Spine animation entries must hold four values per timeline.");
+		return animation;
 	}
 	public BattleAnimKitController CreateUnitSkin(int skinId, RuntimeMasterData master, eAnimKitType type)
 		=> CreateUnitSkin(skinId, master, type, 0);
@@ -80,7 +110,7 @@ internal sealed partial class AnimKitInputs
 		// with first-loaded names and Native partial-read failure retained. Re-loading
 		// that same named bundle has no new animation names to append.
 	}
-	private static BattleAnimKitController CreateController((SkeletonData Data, JsonElement Asset) input, int skinId, int unitId, int motion, eAnimKitType spineType)
+	private static BattleAnimKitController CreateController((SkeletonData Data, SpineMix Mix) input, int skinId, int unitId, int motion, eAnimKitType spineType)
 	{
 		// Supplies skeleton component data and state; mesh instructions and buffers are outside this producer.
 		BattleAnimKitController controller = (BattleAnimKitController)RuntimeHelpers.GetUninitializedObject(typeof(BattleAnimKitController));
@@ -97,10 +127,8 @@ internal sealed partial class AnimKitInputs
 		controller.timeScale = 1f;
 		controller.skeleton = new Skeleton(input.Data);
 		var stateData = new AnimationStateData(input.Data);
-		RuntimeBinding.Set(stateData, "defaultMix", input.Asset.GetProperty("defaultMix").GetSingle());
-		var from = input.Asset.GetProperty("fromAnimation"); var to = input.Asset.GetProperty("toAnimation"); var durations = input.Asset.GetProperty("duration");
-		if (from.GetArrayLength() != to.GetArrayLength() || from.GetArrayLength() != durations.GetArrayLength()) throw new InvalidDataException("animation mix arrays differ.");
-		for (int i = 0; i < from.GetArrayLength(); i++) stateData.SetMix(from[i].GetString()!, to[i].GetString()!, durations[i].GetSingle());
+		RuntimeBinding.Set(stateData, "defaultMix", input.Mix.DefaultMix);
+		foreach (var entry in input.Mix.Entries) stateData.SetMix(entry.From, entry.To, entry.Duration);
 		controller.state = new global::OpenPCR.AnimKit.AnimationState(stateData);
 		controller.valid = true;
 		controller.skeleton.UpdateWorldTransform();
@@ -112,56 +140,64 @@ internal sealed partial class AnimKitInputs
 	public BattleAnimKitController CreateEffect(int skillId, int index)
 	{
 		string bundle = $"spine_skilleffect_{skillId:D6}_{index:D2}.unity3d";
-		var asset = One("skill_spine_data", "bundle", bundle);
+		var mix = Mix(bundle, 4, 4);
 		var data = new SkeletonData();
 		bool projectedDeform = false;
 		var animations = (Dictionary<string, Animation>)RuntimeBinding.Get(data, "animations")!;
-		using var command = database.CreateCommand();
-		command.CommandText = "SELECT a.anim_name,a.duration_sec,p.properties FROM skill_spine_animation a JOIN skill_spine_timeline p ON a.bundle=p.bundle AND a.anim_name=p.anim_name WHERE a.bundle=$bundle ORDER BY a.anim_index";
-		command.Parameters.AddWithValue("$bundle", bundle);
-		using var reader = command.ExecuteReader();
-		while (reader.Read())
+		foreach (var (name, blob) in Animations(bundle))
 		{
-			using var properties = ParseJson(reader.GetValue(2), true);
-			var timelines = new ExposedList<Timeline>();
-			foreach (var property in properties.RootElement.EnumerateArray())
+			var animation = ParseAnimation(blob); var entries = animation.Entries;
+			if (animation.PoseFrames.Count != 0 || animation.PoseCurveTypes.Length != 0 || animation.PoseCurveParams.Count != 0) throw new InvalidDataException("Effect animation carries pose frames: " + bundle);
+			var timelines = new ExposedList<Timeline>(); int message = 0;
+			for (int e = 0; e < entries.Count; e += 4)
 			{
-				if (property[0].GetString() == "Deform")
+				var kind = (SpineTimelineKind)entries[e]; int property = entries[e + 1];
+				if (entries[e + 2] != 0) throw new InvalidDataException("Effect timeline identities carry no frames.");
+				switch ((SpineTimelineStorage)entries[e + 3])
 				{
-					if (asset.GetProperty("defaultMix").GetSingle() != 0 || asset.GetProperty("duration").EnumerateArray().Any(value => value.GetSingle() != 0))
-						throw new NotSupportedException("Effect deform with mixing requires actual attachment/property identity input: " + bundle);
-					if (property.GetArrayLength() != 4 || property[1].GetInt32() < 0 || property[2].GetInt32() < 0 || string.IsNullOrEmpty(property[3].GetString()))
-						throw new InvalidDataException("Invalid authored effect Deform identity.");
-					// With no mixing or events, render-only effect timelines cannot affect duration or completion.
-					projectedDeform = true;
-					continue;
+					case SpineTimelineStorage.Message when kind == SpineTimelineKind.Deform:
+						{
+							if (mix.DefaultMix != 0 || mix.Entries.Any(entry => entry.Duration != 0))
+								throw new NotSupportedException("Effect deform with mixing requires actual attachment/property identity input: " + bundle);
+							if (message >= animation.MessageEntries.Count) throw new InvalidDataException("Effect animation message timelines are short.");
+							var deform = SpineTimeline.Parser.ParseFrom(animation.MessageEntries[message++]);
+							if (deform.Kind != SpineTimelineKind.Deform || deform.Index != property || deform.Index < 0 || deform.DeformSlot < 0 || string.IsNullOrEmpty(deform.DeformAttachment) || deform.Times.Count != 0)
+								throw new InvalidDataException("Invalid authored effect Deform identity.");
+							// With no mixing or events, render-only effect timelines cannot affect duration or completion.
+							projectedDeform = true;
+							break;
+						}
+					case SpineTimelineStorage.Identity:
+						{
+							int type = kind switch
+							{
+								SpineTimelineKind.Rotate => 0,
+								SpineTimelineKind.Translate => 1,
+								SpineTimelineKind.Scale => 2,
+								SpineTimelineKind.Shear => 3,
+								SpineTimelineKind.Attachment => 4,
+								SpineTimelineKind.Color => 5,
+								SpineTimelineKind.Event => 7,
+								SpineTimelineKind.DrawOrder => 8,
+								SpineTimelineKind.IkConstraint => 9,
+								SpineTimelineKind.TransformConstraint => 10,
+								SpineTimelineKind.PathConstraintPosition => 11,
+								SpineTimelineKind.PathConstraintSpacing => 12,
+								SpineTimelineKind.PathConstraintMix => 13,
+								SpineTimelineKind.TwoColor => 14,
+								_ => throw new InvalidDataException("Unknown effect timeline identity.")
+							};
+							timelines.Add(new PropertyOnly((type << 24) + property));
+							break;
+						}
+					default: throw new InvalidDataException("Unknown effect timeline storage.");
 				}
-				int type = property[0].GetString() switch
-				{
-					"Rotate" => 0,
-					"Translate" => 1,
-					"Scale" => 2,
-					"Shear" => 3,
-					"Attachment" => 4,
-					"Color" => 5,
-					"Event" => 7,
-					"DrawOrder" => 8,
-					"IkConstraint" => 9,
-					"TransformConstraint" => 10,
-					"PathConstraintPosition" => 11,
-					"PathConstraintSpacing" => 12,
-					"PathConstraintMix" => 13,
-					"TwoColor" => 14,
-					_ => throw new InvalidDataException("Unknown effect timeline identity.")
-				};
-				timelines.Add(new PropertyOnly((type << 24) + property[1].GetInt32()));
 			}
-			var bytes = (byte[])reader[1];
-			if (bytes.Length != 8) throw new InvalidDataException("Effect animation duration must retain float64 bytes.");
-			animations.Add(reader.GetString(0), new Animation(reader.GetString(0), timelines, (float)BitConverter.ToDouble(bytes)));
+			if (message != animation.MessageEntries.Count) throw new InvalidDataException("Effect animation has trailing message timelines.");
+			animations.Add(name, new Animation(name, timelines, (float)animation.Duration));
 		}
 		if (animations.Count == 0) throw new InvalidDataException("Missing independent effect animation input: " + bundle);
-		BattleAnimKitController controller = CreateController((data, asset), skillId, skillId, 0, eAnimKitType.SKILL_EFFECT);
+		BattleAnimKitController controller = CreateController((data, mix), skillId, skillId, 0, eAnimKitType.SKILL_EFFECT);
 		if (projectedDeform) zeroMixRenderEffects.Add(controller, new object());
 		return controller;
 	}
@@ -173,166 +209,180 @@ internal sealed partial class AnimKitInputs
 		string key = "mode|" + bundle;
 		if (!cache.TryGetValue(key, out var input))
 		{
-			var raw = One("mode_spine_setup", "bundle", bundle);
-			var asset = One("mode_spine_data", "bundle", bundle);
+			var raw = Setup(2, bundle);
+			var mix = Mix(bundle, 3, 3);
 			var data = ReadSetup(raw); var keep = LogicPose(raw, logicBones);
 			var animations = (Dictionary<string, Animation>)RuntimeBinding.Get(data, "animations")!;
-			using var command = database.CreateCommand();
-			command.CommandText = "SELECT a.anim_name,a.duration_sec,p.timelines FROM mode_spine_animation a JOIN mode_spine_pose p ON a.bundle=p.bundle AND a.anim_name=p.anim_name WHERE a.bundle=$bundle ORDER BY a.anim_index";
-			command.Parameters.AddWithValue("$bundle", bundle); using var reader = command.ExecuteReader();
 			bool found = false;
-			while (reader.Read())
+			foreach (var (name, blob) in Animations(bundle))
 			{
-				found = true; var bytes = (byte[])reader[1];
-				if (bytes.Length != 8) throw new InvalidDataException("Mode animation duration must be float64.");
-				string name = reader.GetString(0);
-				animations.Add(name, new Animation(name, ReadTimelines(reader.GetValue(2), data, keep), (float)BitConverter.ToDouble(bytes)));
+				found = true; var animation = ParseAnimation(blob);
+				animations.Add(name, new Animation(name, ReadTimelines(animation, data, keep), (float)animation.Duration));
 			}
 			if (!found) throw new InvalidDataException("Missing mode animation timelines: " + bundle);
-			cache.Add(key, (data, asset)); input = (data, asset);
+			input = (data, mix); cache.Add(key, input);
 		}
 		int unitId = UnitUtility.SkinIdToUnitId(skinId);
 		return CreateController(input, skinId, unitId, master.Manager.masterUnitData.Get(unitId)?.MotionType ?? 0, type);
 	}
-	private (SkeletonData Data, JsonElement Asset) Unit(string skeletonKey, string assetBundle, IReadOnlyList<string> bundles)
+	private (SkeletonData Data, SpineMix Mix) Unit(string skeletonKey, string assetBundle, IReadOnlyList<string> bundles)
 	{
 		string key = skeletonKey + "|" + assetBundle + "|" + string.Join('|', bundles);
 		if (cache.TryGetValue(key, out var previous)) return previous;
-		var raw = One("spine_pose_setup", "skeleton_key", skeletonKey);
-		if (raw.GetProperty("cysp_body_count").GetInt32() != 1) throw new NotSupportedException("Embedded skeleton animations are outside the extracted input contract.");
-		var asset = One("unit_spine_data", "bundle", assetBundle);
+		var raw = Setup(1, skeletonKey);
+		if (raw.CyspBodyCount != 1) throw new NotSupportedException("Embedded skeleton animations are outside the extracted input contract.");
+		var mix = Mix(assetBundle, 1, 2);
 		var data = ReadSetup(raw); var keep = LogicPose(raw, logicBones);
 		var animations = (Dictionary<string, Animation>)RuntimeBinding.Get(data, "animations")!;
 		foreach (string bundle in bundles)
 		{
-			using var command = database.CreateCommand(); command.CommandText = "SELECT a.anim_name,a.duration_sec,p.timelines FROM cysp_animation a JOIN cysp_pose p ON a.bundle=p.bundle AND a.anim_name=p.anim_name WHERE a.bundle=$bundle ORDER BY a.anim_index";
-			command.Parameters.AddWithValue("$bundle", bundle); using var reader = command.ExecuteReader(); bool found = false;
-			while (reader.Read())
+			bool found = false;
+			foreach (var (name, blob) in Animations(bundle))
 			{
-				found = true; string name = reader.GetString(0); var duration = (byte[])reader[1];
-				if (duration.Length != 8) throw new InvalidDataException("animation duration blob must be float64: " + name);
-				ExposedList<Timeline> timelines;
-				try { timelines = ReadTimelines(reader.GetValue(2), data, keep); }
+				found = true;
+				SpineAnimation animation; ExposedList<Timeline> timelines;
+				try { animation = ParseAnimation(blob); timelines = ReadTimelines(animation, data, keep); }
 				catch (AnimationInputReadException) { break; } // Native AddAnimationCysp owns this failure, retains earlier entries and aborts this bundle.
-				if (!animations.ContainsKey(name)) animations.Add(name, new Animation(name, timelines, (float)BitConverter.ToDouble(duration)));
+				if (!animations.ContainsKey(name)) animations.Add(name, new Animation(name, timelines, (float)animation.Duration));
 			}
-			if (!found) throw new InvalidDataException("Missing cysp_pose bundle: " + bundle);
+			if (!found) throw new InvalidDataException("Missing cysp animations: " + bundle);
 		}
-		cache.Add(key, (data, asset)); return (data, asset);
+		cache.Add(key, (data, mix)); return (data, mix);
 	}
-	private static SkeletonData ReadSetup(JsonElement raw)
+	private static SkeletonData ReadSetup(SkeletonSetup raw)
 	{
 		var data = new SkeletonData(); var bones = (ExposedList<BoneData>)RuntimeBinding.Get(data, "bones")!;
-		foreach (var input in raw.GetProperty("bones").EnumerateArray())
+		foreach (var input in raw.Bones)
 		{
-			int parent = input.GetProperty("parent").GetInt32();
-			var bone = new BoneData(bones.Count, input.GetProperty("name").GetString()!, bones.Count == 0 ? null : bones.Items[parent]);
-			foreach (string field in new[] { "rotation", "x", "y", "scaleX", "scaleY", "shearX", "shearY", "length" })
-				RuntimeBinding.Set(bone, field, input.GetProperty(field).GetSingle() * (field is "x" or "y" or "length" ? 0.5f : 1f));
+			var bone = new BoneData(bones.Count, input.Name, bones.Count == 0 ? null : bones.Items[input.Parent]);
+			RuntimeBinding.Set(bone, "rotation", input.Rotation); RuntimeBinding.Set(bone, "x", input.X * 0.5f); RuntimeBinding.Set(bone, "y", input.Y * 0.5f);
+			RuntimeBinding.Set(bone, "scaleX", input.ScaleX); RuntimeBinding.Set(bone, "scaleY", input.ScaleY);
+			RuntimeBinding.Set(bone, "shearX", input.ShearX); RuntimeBinding.Set(bone, "shearY", input.ShearY); RuntimeBinding.Set(bone, "length", input.Length * 0.5f);
 			// Authored binary stores an index into the original parser table, not enum bits.
-			int transformIndex = input.GetProperty("transform_mode").GetInt32();
+			int transformIndex = input.TransformMode;
 			if ((uint)transformIndex >= (uint)SkeletonBinary.TransformModeValues.Length) throw new InvalidDataException("Invalid serialized animation transform mode: " + transformIndex);
 			RuntimeBinding.Set(bone, "transformMode", SkeletonBinary.TransformModeValues[transformIndex]); bones.Add(bone);
 		}
 		var slots = (ExposedList<SlotData>)RuntimeBinding.Get(data, "slots")!;
-		foreach (var input in raw.GetProperty("slots").EnumerateArray())
+		foreach (var input in raw.Slots)
 		{
-			var slot = new SlotData(slots.Count, input.GetProperty("name").GetString()!, bones.Items[input.GetProperty("bone").GetInt32()]);
-			RuntimeBinding.Set(slot, "attachmentName", input.GetProperty("attachmentName").GetString()); slots.Add(slot);
+			var slot = new SlotData(slots.Count, input.Name, bones.Items[input.Bone]);
+			RuntimeBinding.Set(slot, "attachmentName", input.HasAttachmentName ? input.AttachmentName : null); slots.Add(slot);
 		}
-		foreach (var input in raw.GetProperty("constraints").EnumerateArray())
+		foreach (var input in raw.Constraints)
 		{
-			string kind = input.GetProperty("kind").GetString()!;
-			object constraint = kind switch { "Transform" => new TransformConstraintData(input.GetProperty("name").GetString()!), "Path" => new PathConstraintData(input.GetProperty("name").GetString()!), _ => throw new NotSupportedException("Unrepresented animation constraint " + kind) };
-			RuntimeBinding.Set(constraint, "order", input.GetProperty("order").GetInt32());
-			foreach (var index in input.GetProperty("bones").EnumerateArray()) ((ExposedList<BoneData>)RuntimeBinding.Get(constraint, "bones")!).Add(bones.Items[index.GetInt32()]);
-			RuntimeBinding.Set(constraint, "target", kind == "Transform" ? (object)bones.Items[input.GetProperty("target").GetInt32()] : slots.Items[input.GetProperty("target").GetInt32()]);
-			foreach (var field in input.EnumerateObject().Where(p => p.Name is not ("kind" or "name" or "order" or "bones" or "target")))
+			if (input.KindCase == SpineConstraint.KindOneofCase.Transform)
 			{
-				var target = constraint.GetType().GetField(field.Name, RuntimeBinding.Members) ?? throw new InvalidDataException("Unrepresented constraint field " + field.Name);
-				object value = target.FieldType == typeof(bool) ? field.Value.GetBoolean() : target.FieldType.IsEnum ? Enum.ToObject(target.FieldType, field.Value.GetInt32()) : field.Value.GetSingle() * (field.Name is "offsetX" or "offsetY" || field.Name == "position" && input.GetProperty("positionMode").GetInt32() == 0 || field.Name == "spacing" && input.GetProperty("spacingMode").GetInt32() <= 1 ? 0.5f : 1f);
-				target.SetValue(constraint, value);
+				var constraint = new TransformConstraintData(input.Name); var t = input.Transform;
+				Constraint(constraint, input, bones.Items[input.Target], bones);
+				Field(constraint, "local", t.Local); Field(constraint, "relative", t.Relative);
+				Field(constraint, "offsetRotation", t.OffsetRotation); Field(constraint, "offsetX", t.OffsetX * 0.5f); Field(constraint, "offsetY", t.OffsetY * 0.5f);
+				Field(constraint, "offsetScaleX", t.OffsetScaleX); Field(constraint, "offsetScaleY", t.OffsetScaleY); Field(constraint, "offsetShearY", t.OffsetShearY);
+				Field(constraint, "rotateMix", t.RotateMix); Field(constraint, "translateMix", t.TranslateMix); Field(constraint, "scaleMix", t.ScaleMix); Field(constraint, "shearMix", t.ShearMix);
+				((ExposedList<TransformConstraintData>)RuntimeBinding.Get(data, "transformConstraints")!).Add(constraint);
 			}
-			if (constraint is TransformConstraintData transform) ((ExposedList<TransformConstraintData>)RuntimeBinding.Get(data, "transformConstraints")!).Add(transform);
-			else ((ExposedList<PathConstraintData>)RuntimeBinding.Get(data, "pathConstraints")!).Add((PathConstraintData)constraint);
+			else if (input.KindCase == SpineConstraint.KindOneofCase.Path)
+			{
+				var constraint = new PathConstraintData(input.Name); var p = input.Path;
+				Constraint(constraint, input, slots.Items[input.Target], bones);
+				Field(constraint, "positionMode", p.PositionMode); Field(constraint, "spacingMode", p.SpacingMode); Field(constraint, "rotateMode", p.RotateMode);
+				Field(constraint, "offsetRotation", p.OffsetRotation);
+				Field(constraint, "position", p.Position * (p.PositionMode == 0 ? 0.5f : 1f)); Field(constraint, "spacing", p.Spacing * (p.SpacingMode <= 1 ? 0.5f : 1f));
+				Field(constraint, "rotateMix", p.RotateMix); Field(constraint, "translateMix", p.TranslateMix);
+				((ExposedList<PathConstraintData>)RuntimeBinding.Get(data, "pathConstraints")!).Add(constraint);
+			}
+			else throw new NotSupportedException("Unrepresented animation constraint " + input.KindCase);
 		}
 		var skins = (ExposedList<Skin>)RuntimeBinding.Get(data, "skins")!;
-		foreach (var input in new[] { raw.GetProperty("default_skin") }.Concat(raw.GetProperty("named_skins").EnumerateArray()))
+		foreach (var input in Skins(raw))
 		{
-			if (input.ValueKind == JsonValueKind.Null) continue;
-			var skin = new Skin(input.GetProperty("name").GetString()!);
-			foreach (var slot in input.GetProperty("slots").EnumerateArray())
-				foreach (var item in slot.GetProperty("attachments").EnumerateArray())
+			var skin = new Skin(input.Name);
+			foreach (var slot in input.Slots)
+				foreach (var item in slot.Attachments)
 				{
-					string kind = item.GetProperty("type").GetString()!, name = item.GetProperty("name").GetString()!;
-					Attachment attachment = kind switch { "Path" => new PathAttachment(name), "BoundingBox" => new BoundingBoxAttachment(name), "Mesh" or "LinkedMesh" or "Clipping" => new VertexAttachment(name), "Region" or "Point" => new RenderAttachment(name), _ => throw new InvalidDataException("Unrepresented attachment " + kind) };
-					if (attachment is BoundingBoxAttachment box)
+					string name = item.Name;
+					Attachment attachment = item.Type switch
 					{
-						var rawBones = item.GetProperty("bones");
-						int[]? boxBones = rawBones.ValueKind == JsonValueKind.Null ? null : rawBones.EnumerateArray().Select(x => x.GetInt32()).ToArray();
-						RuntimeBinding.Set(box, "bones", boxBones);
-						RuntimeBinding.Set(box, "worldVerticesLength", item.GetProperty("vertex_count").GetInt32() << 1);
-						RuntimeBinding.Set(box, "vertices", item.GetProperty("vertices").EnumerateArray().Select((x, i) => x.GetSingle() * (boxBones is not null && i % 3 == 2 ? 1f : 0.5f)).ToArray());
+						SpineAttachmentType.Path => new PathAttachment(name),
+						SpineAttachmentType.BoundingBox => new BoundingBoxAttachment(name),
+						SpineAttachmentType.Mesh or SpineAttachmentType.LinkedMesh or SpineAttachmentType.Clipping => new VertexAttachment(name),
+						SpineAttachmentType.Region or SpineAttachmentType.Point => new RenderAttachment(name),
+						_ => throw new InvalidDataException("Unrepresented attachment " + item.Type)
+					};
+					if (attachment is BoundingBoxAttachment or PathAttachment)
+					{
+						int[]? weights = item.Weighted ? item.Bones.ToArray() : null;
+						RuntimeBinding.Set(attachment, "bones", weights);
+						RuntimeBinding.Set(attachment, "worldVerticesLength", item.VertexCount << 1);
+						RuntimeBinding.Set(attachment, "vertices", item.Vertices.Select((x, i) => x * (weights is not null && i % 3 == 2 ? 1f : 0.5f)).ToArray());
 					}
 					if (attachment is PathAttachment path)
 					{
-						RuntimeBinding.Set(path, "closed", item.GetProperty("closed").GetBoolean()); RuntimeBinding.Set(path, "constantSpeed", item.GetProperty("constantSpeed").GetBoolean());
-						RuntimeBinding.Set(path, "worldVerticesLength", item.GetProperty("vertex_count").GetInt32() << 1);
-						var inputBones = item.GetProperty("bones"); int[]? weights = inputBones.ValueKind == JsonValueKind.Null ? null : inputBones.EnumerateArray().Select(x => x.GetInt32()).ToArray();
-						RuntimeBinding.Set(path, "bones", weights);
-						RuntimeBinding.Set(path, "vertices", item.GetProperty("vertices").EnumerateArray().Select((x, i) => x.GetSingle() * (weights is not null && i % 3 == 2 ? 1f : 0.5f)).ToArray());
-						RuntimeBinding.Set(path, "lengths", item.GetProperty("lengths").EnumerateArray().Select(x => x.GetSingle() * 0.5f).ToArray());
+						RuntimeBinding.Set(path, "closed", item.Closed); RuntimeBinding.Set(path, "constantSpeed", item.ConstantSpeed);
+						RuntimeBinding.Set(path, "lengths", item.Lengths.Select(x => x * 0.5f).ToArray());
 					}
-					skin.AddAttachment(slot.GetProperty("slot_index").GetInt32(), item.GetProperty("key").GetString()!, attachment);
+					skin.AddAttachment(slot.SlotIndex, item.Key, attachment);
 				}
-			skins.Add(skin); if (skins.Count == 1 && raw.GetProperty("default_skin").ValueKind != JsonValueKind.Null) data.DefaultSkin = skin;
+			skins.Add(skin); if (skins.Count == 1 && raw.DefaultSkin is not null) data.DefaultSkin = skin;
 		}
 		return data;
+	}
+	/// <summary>The default skin when present, then the named skins: the order of <c>SkeletonData.Skins</c>.</summary>
+	private static IEnumerable<SpineSkin> Skins(SkeletonSetup raw) => raw.DefaultSkin is null ? raw.NamedSkins : raw.NamedSkins.Prepend(raw.DefaultSkin);
+	private static void Constraint(object constraint, SpineConstraint input, object target, ExposedList<BoneData> bones)
+	{
+		RuntimeBinding.Set(constraint, "order", input.Order);
+		var list = (ExposedList<BoneData>)RuntimeBinding.Get(constraint, "bones")!;
+		foreach (int index in input.Bones) list.Add(bones.Items[index]);
+		RuntimeBinding.Set(constraint, "target", target);
+	}
+	private static void Field(object constraint, string name, object value)
+	{
+		var target = constraint.GetType().GetField(name, RuntimeBinding.Members) ?? throw new InvalidDataException("Unrepresented constraint field " + name);
+		target.SetValue(constraint, target.FieldType.IsEnum ? Enum.ToObject(target.FieldType, value) : value);
 	}
 	/// <summary>
 	/// Pose data consumed by supported battle logic. Bones: names its bone readers can receive,
 	/// bones of constraints, collision and path attachments, and their ancestors. Slots: path constraint targets, whose
 	/// current attachment only the path constraint reads. Other bones and slot attachments only drive rendering.
 	/// </summary>
-	private static (bool[] Bones, bool[] Slots) LogicPose(JsonElement raw, IReadOnlySet<string> names)
+	private static (bool[] Bones, bool[] Slots) LogicPose(SkeletonSetup raw, IReadOnlySet<string> names)
 	{
-		var bones = raw.GetProperty("bones"); var keep = new bool[bones.GetArrayLength()]; var parents = new int[keep.Length];
+		var keep = new bool[raw.Bones.Count];
 		for (int i = 0; i < keep.Length; i++)
 		{
-			string name = bones[i].GetProperty("name").GetString()!; parents[i] = bones[i].GetProperty("parent").GetInt32();
+			string name = raw.Bones[i].Name;
 			keep[i] = name is "Center" or "State" || names.Contains(name) || IsPartsBone(name);
 		}
-		var slots = raw.GetProperty("slots"); var keepSlots = new bool[slots.GetArrayLength()];
-		int SlotBone(int slot) => slots[slot].GetProperty("bone").GetInt32();
-		void Weighted(JsonElement weights)
-		{
-			if (weights.ValueKind == JsonValueKind.Null) return;
-			for (int i = 0, length = weights.GetArrayLength(); i < length;)
-				for (int n = weights[i++].GetInt32(); n > 0; n--) keep[weights[i++].GetInt32()] = true;
-		}
+		var keepSlots = new bool[raw.Slots.Count];
+		int SlotBone(int slot) => raw.Slots[slot].Bone;
 		var pathSlots = new HashSet<int>();
-		foreach (var constraint in raw.GetProperty("constraints").EnumerateArray())
+		foreach (var constraint in raw.Constraints)
 		{
-			foreach (var index in constraint.GetProperty("bones").EnumerateArray()) keep[index.GetInt32()] = true;
-			int target = constraint.GetProperty("target").GetInt32();
-			if (constraint.GetProperty("kind").GetString() == "Transform") keep[target] = true;
+			foreach (int index in constraint.Bones) keep[index] = true;
+			int target = constraint.Target;
+			if (constraint.KindCase == SpineConstraint.KindOneofCase.Transform) keep[target] = true;
 			else { keep[SlotBone(target)] = true; pathSlots.Add(target); keepSlots[target] = true; }
 		}
-		foreach (var skin in new[] { raw.GetProperty("default_skin") }.Concat(raw.GetProperty("named_skins").EnumerateArray()))
-		{
-			if (skin.ValueKind == JsonValueKind.Null) continue;
-			foreach (var slot in skin.GetProperty("slots").EnumerateArray())
-				foreach (var item in slot.GetProperty("attachments").EnumerateArray())
+		foreach (var skin in Skins(raw))
+			foreach (var slot in skin.Slots)
+				foreach (var item in slot.Attachments)
 				{
-					string kind = item.GetProperty("type").GetString()!; int index = slot.GetProperty("slot_index").GetInt32();
-					if (kind == "BoundingBox" || kind == "Path" && pathSlots.Contains(index)) { keep[SlotBone(index)] = true; Weighted(item.GetProperty("bones")); }
+					int index = slot.SlotIndex;
+					if (item.Type == SpineAttachmentType.BoundingBox || item.Type == SpineAttachmentType.Path && pathSlots.Contains(index))
+					{
+						keep[SlotBone(index)] = true;
+						if (item.Weighted)
+							for (int i = 0, length = item.Bones.Count; i < length;)
+								for (int n = item.Bones[i++]; n > 0; n--) keep[item.Bones[i++]] = true;
+					}
 				}
-		}
 		for (int i = keep.Length - 1; i > 0; i--)
 			if (keep[i])
 			{
-				if ((uint)parents[i] >= (uint)i) throw new InvalidDataException("animation bones must follow their parents.");
-				keep[parents[i]] = true;
+				int parent = raw.Bones[i].Parent;
+				if ((uint)parent >= (uint)i) throw new InvalidDataException("animation bones must follow their parents.");
+				keep[parent] = true;
 			}
 		return (keep, keepSlots);
 	}
@@ -345,13 +395,87 @@ internal sealed partial class AnimKitInputs
 		return true;
 	}
 	/// <summary>
-	/// Timeline columns hold a zlib-compressed <c>SpineAnimation</c> (Schema/spine_animation.proto) with every authored frame.
-	/// Frames are built only for timelines a battle reader reaches; the rest keep their kind, index and frame count.
+	/// Timelines of one <c>SpineAnimation</c>. POSE entries read their frames from the columns, and only for bones a
+	/// battle reader reaches; the rest keep their kind, index and frame count. MESSAGE entries are parsed only when built.
 	/// </summary>
-	private static ExposedList<Timeline> ReadAnimation(SpineAnimation raw, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
+	private static ExposedList<Timeline> ReadTimelines(SpineAnimation animation, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
 	{
+		var entries = animation.Entries; var frames = animation.PoseFrames; var curveTypes = animation.PoseCurveTypes.Span; var parameters = animation.PoseCurveParams;
+		int frame = 0, curve = 0, parameter = 0, message = 0;
 		var result = new ExposedList<Timeline>();
-		foreach (var input in raw.Timelines) result.Add(BuildTimeline(input, data, keep));
+		for (int e = 0; e < entries.Count; e += 4)
+		{
+			var kind = (SpineTimelineKind)entries[e]; int index = entries[e + 1], count = entries[e + 2];
+			if (count < 0) throw new InvalidDataException("Spine animation entry has a negative frame count.");
+			switch ((SpineTimelineStorage)entries[e + 3])
+			{
+				case SpineTimelineStorage.Pose:
+					{
+						int width = kind switch { SpineTimelineKind.Rotate => 1, SpineTimelineKind.Translate or SpineTimelineKind.Scale or SpineTimelineKind.Shear => 2, _ => throw new InvalidDataException("Spine animation pose entry has a non-pose kind.") };
+						int floats = count * (1 + width);
+						if (count == 0 || frame + floats > frames.Count || curve + count - 1 > curveTypes.Length) throw new InvalidDataException("Spine animation pose columns are short.");
+						int curves = 0;
+						for (int i = 0; i < count - 1; i++) { byte c = curveTypes[curve + i]; if (c == 2) curves++; else if (c > 2) throw new InvalidDataException("Unknown animation curve " + c); }
+						if (parameter + curves * 4 > parameters.Count) throw new InvalidDataException("Spine animation curve parameters are short.");
+						// Timelines of bones no battle reader reaches keep only their identity, like the other render-only timelines.
+						if (!keep.Bones[index])
+							result.Add(kind switch
+							{
+								SpineTimelineKind.Rotate => new PropertyOnly(new RotateTimeline(count, index).PropertyId),
+								SpineTimelineKind.Translate => new PropertyOnly(new TranslateTimeline(count, index).PropertyId),
+								SpineTimelineKind.Scale => new PropertyOnly(new ScaleTimeline(count, index).PropertyId),
+								_ => new PropertyOnly(new ShearTimeline(count, index).PropertyId),
+							});
+						else
+						{
+							// Scale and Shear derive from TranslateTimeline and are written as two-value frames with scale 1.
+							float scale = kind == SpineTimelineKind.Translate ? 0.5f : 1f;
+							CurveTimeline timeline = kind switch
+							{
+								SpineTimelineKind.Rotate => new RotateTimeline(count, index),
+								SpineTimelineKind.Translate => new TranslateTimeline(count, index),
+								SpineTimelineKind.Scale => new ScaleTimeline(count, index),
+								_ => new ShearTimeline(count, index),
+							};
+							for (int i = 0, o = frame, p = parameter; i < count; i++, o += 1 + width)
+							{
+								if (timeline is RotateTimeline rotate) rotate.SetFrame(i, frames[o], frames[o + 1] * scale);
+								else ((TranslateTimeline)timeline).SetFrame(i, frames[o], frames[o + 1] * scale, frames[o + 2] * scale);
+								if (i < count - 1)
+								{
+									byte c = curveTypes[curve + i];
+									if (c == 1) timeline.SetStepped(i);
+									else if (c == 2) { timeline.SetCurve(i, parameters[p], parameters[p + 1], parameters[p + 2], parameters[p + 3]); p += 4; }
+								}
+							}
+							result.Add(timeline);
+						}
+						frame += floats; curve += count - 1; parameter += curves * 4;
+						break;
+					}
+				case SpineTimelineStorage.Identity:
+					result.Add(kind switch
+					{
+						SpineTimelineKind.Color when count > 0 => new PropertyOnly(new ColorTimeline(count, index).PropertyId),
+						SpineTimelineKind.TwoColor when count > 0 => new PropertyOnly(new TwoColorTimeline(count, index).PropertyId),
+						SpineTimelineKind.DrawOrder => new RenderDrawOrder(count),
+						_ => throw new InvalidDataException("Spine animation identity entry has an unsupported kind."),
+					});
+					break;
+				case SpineTimelineStorage.Message:
+					{
+						if (message >= animation.MessageEntries.Count) throw new InvalidDataException("Spine animation message timelines are short.");
+						var bytes = animation.MessageEntries[message++];
+						if (kind == SpineTimelineKind.Attachment && !keep.Slots[index]) { result.Add(new RenderAttachments(count, index)); break; }
+						var input = SpineTimeline.Parser.ParseFrom(bytes);
+						if (input.Kind != kind || input.Index != index || input.Times.Count != count) throw new InvalidDataException("Spine animation message timeline disagrees with its entry.");
+						result.Add(BuildTimeline(input, data, keep));
+						break;
+					}
+				default: throw new InvalidDataException("Unknown spine timeline storage.");
+			}
+		}
+		if (frame != frames.Count || curve != curveTypes.Length || parameter != parameters.Count || message != animation.MessageEntries.Count) throw new InvalidDataException("Spine animation columns have trailing data.");
 		return result;
 	}
 	private static Timeline BuildTimeline(SpineTimeline input, SkeletonData data, (bool[] Bones, bool[] Slots) keep)

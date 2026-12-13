@@ -16,7 +16,7 @@ extractor status --resources /data/openpcr-resources
 
 - 库不存在时新建。
 - 库已存在时，只重新提取 bundle 有变化的部分，并删除该版本不再提供的部分。
-- schema 10 的旧库在同一次运行里升级到当前 schema。
+- schema 11 的库在同一次运行里升级到当前的 schema 12。
 - `--rebuild` 从空库重建。
 
 运行失败时原库保持不变。完整同步成功后，资源版本写入库中。
@@ -36,7 +36,7 @@ extractor status --resources /data/openpcr-resources
 
 退出码：0 成功，1 运行失败，2 命令行无效。`--help` 列出全部命令。
 
-以 202611101034 为例，完整建库读取约 9500 个 bundle（约 1.6 GB），生成约 250 MB 的库。
+以 202611101034 为例，完整建库读取约 9500 个 bundle（约 1.6 GB），生成约 230 MB 的库。
 
 ## 维护命令
 
@@ -51,7 +51,7 @@ extractor status --resources /data/openpcr-resources
 
 `extract` 同样接受 `--server`、`--cache`、`--bundles` 和 `--jobs`。只同步部分数据源或执行 `extract` 时，库中记录的资源版本仅在与所用 manifest 的版本相同时保留，否则清除。
 
-数据源共 11 类，`sources` 命令列出每类写入的表。`--keys` 的取值随数据源而定：`unit_prefab`、`firearm` 用 prefab ID，`equipment_skill` 用技能 ID，`unit_spine` 和 `mode_spine` 用皮肤 ID（暗影资源加前缀 `shadow_`），效果类用带 `a/` 前缀的资源包名。
+数据源共 10 类，`sources` 命令列出每类写入的表。`--keys` 的取值随数据源而定：`unit_prefab` 用 prefab ID，`equipment_skill` 用技能 ID，`unit_spine` 和 `mode_spine` 用皮肤 ID（暗影资源加前缀 `shadow_`），效果类用带 `a/` 前缀的资源包名。
 
 ```bash
 extractor extract --resources /data/openpcr-resources --version 202611101034 \
@@ -60,4 +60,4 @@ extractor extract --resources /data/openpcr-resources --version 202611101034 \
 
 ## 旧库
 
-`status` 会说明现有的库能否被当前版本的 OpenPCR 使用。schema 10 的库执行一次 `sync` 即升级到 schema 11，未变化的资源不重新提取；schema 9 及更早的库用 `sync --rebuild` 重建。
+`status` 会说明现有的库能否被当前版本的 OpenPCR 使用。schema 11 的库执行一次 `sync` 即升级到 schema 12：升级只用库中已有的数据，不读取 bundle，未变化的资源也不重新提取。schema 10 及更早的库用 `sync --rebuild` 重建。

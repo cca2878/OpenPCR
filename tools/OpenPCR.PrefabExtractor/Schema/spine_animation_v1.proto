@@ -1,0 +1,13 @@
+// schema 11 的 cysp_pose／mode_spine_pose 列格式（SpineAnimation format_version 1），
+// 只在就地升级 schema 11 时读取，读取方不使用。
+
+syntax = "proto3";
+
+package pcr.prefab;
+
+import "spine_animation.proto";
+
+message SpineAnimationV1 {
+  uint32 format_version = 1;            // 1
+  repeated SpineTimeline timelines = 2;
+}

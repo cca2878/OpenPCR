@@ -1,0 +1,131 @@
+// Spine 骨架 setup 与资产混合表 —— `skeleton.setup` 与 `spine_asset.mix` 两列。
+//
+// ⭐ **本文件是 schema 的唯一来源**：`skeleton.setup` 是 `SkeletonSetup` 序列化结果再经
+//    K4os.Compression.LZ4 的 LZ4Pickler（L12_MAX）压缩，`spine_asset.mix` 是未压缩的 `SpineMix`。提取器直接链接本文件。
+//
+// 只保存读取方用到的字段，顺序与原资源相同。float 为原资源读数，未做缩放；
+// 读取方按 Spine 的读法对位置、长度、偏移和顶点乘以缩放系数。
+// 字段号一经使用不得改变；读取方按各消息的 format_version 检查产品格式。
+
+syntax = "proto3";
+
+package pcr.prefab;
+
+message SkeletonSetup {
+  uint32 format_version = 1;            // 1
+  // 单位骨架的 CYSP 段数；形态切换骨架为 0。
+  uint32 cysp_body_count = 2;
+  repeated SpineBone bones = 3;
+  repeated SpineSlot slots = 4;
+  repeated SpineConstraint constraints = 5;
+  // 未设置表示没有默认皮肤。
+  SpineSkin default_skin = 6;
+  repeated SpineSkin named_skins = 7;
+}
+
+message SpineBone {
+  string name = 1;
+  int32 parent = 2;                     // 根骨骼为 -1
+  float rotation = 3;
+  float x = 4;
+  float y = 5;
+  float scale_x = 6;
+  float scale_y = 7;
+  float shear_x = 8;
+  float shear_y = 9;
+  float length = 10;
+  int32 transform_mode = 11;            // 原二进制解析表的序号
+}
+
+message SpineSlot {
+  string name = 1;
+  int32 bone = 2;
+  optional string attachment_name = 3;  // 未设置表示原资源为 null
+}
+
+message SpineConstraint {
+  string name = 1;
+  int32 order = 2;
+  repeated int32 bones = 3;
+  int32 target = 4;                     // Transform：骨骼序号；Path：插槽序号
+  oneof kind {
+    SpineTransformConstraint transform = 5;
+    SpinePathConstraint path = 6;
+  }
+}
+
+message SpineTransformConstraint {
+  bool local = 1;
+  bool relative = 2;
+  float offset_rotation = 3;
+  float offset_x = 4;
+  float offset_y = 5;
+  float offset_scale_x = 6;
+  float offset_scale_y = 7;
+  float offset_shear_y = 8;
+  float rotate_mix = 9;
+  float translate_mix = 10;
+  float scale_mix = 11;
+  float shear_mix = 12;
+}
+
+message SpinePathConstraint {
+  int32 position_mode = 1;
+  int32 spacing_mode = 2;
+  int32 rotate_mode = 3;
+  float offset_rotation = 4;
+  float position = 5;
+  float spacing = 6;
+  float rotate_mix = 7;
+  float translate_mix = 8;
+}
+
+message SpineSkin {
+  string name = 1;
+  repeated SpineSkinSlot slots = 2;
+}
+
+message SpineSkinSlot {
+  int32 slot_index = 1;
+  repeated SpineAttachment attachments = 2;
+}
+
+enum SpineAttachmentType {
+  SPINE_ATTACHMENT_TYPE_UNSPECIFIED = 0;
+  SPINE_ATTACHMENT_TYPE_REGION = 1;
+  SPINE_ATTACHMENT_TYPE_POINT = 2;
+  SPINE_ATTACHMENT_TYPE_MESH = 3;
+  SPINE_ATTACHMENT_TYPE_LINKED_MESH = 4;
+  SPINE_ATTACHMENT_TYPE_CLIPPING = 5;
+  SPINE_ATTACHMENT_TYPE_BOUNDING_BOX = 6;
+  SPINE_ATTACHMENT_TYPE_PATH = 7;
+}
+
+message SpineAttachment {
+  SpineAttachmentType type = 1;
+  string name = 2;
+  string key = 3;
+  // 以下仅 BoundingBox 与 Path。
+  bool weighted = 4;                    // 为 true 时 bones 是原资源的骨骼权重表；false 对应原资源的 null
+  repeated int32 bones = 5;
+  int32 vertex_count = 6;
+  repeated float vertices = 7;
+  // 以下仅 Path。
+  bool closed = 8;
+  bool constant_speed = 9;
+  repeated float lengths = 10;
+}
+
+// Spine 资产（SkeletonDataAsset）里读取方用到的混合设置。
+message SpineMix {
+  uint32 format_version = 1;            // 1
+  float default_mix = 2;
+  // fromAnimation、toAnimation、duration 三个数组同一下标的一组。
+  repeated SpineMixEntry entries = 3;
+}
+
+message SpineMixEntry {
+  string from = 1;
+  string to = 2;
+  float duration = 3;
+}

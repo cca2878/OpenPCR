@@ -1,0 +1,44 @@
+// prefab 的可达特效与骨骼名 —— `unit_prefab_closure.closure` 列。
+//
+// ⭐ **本文件是 schema 的唯一来源**：该列是未压缩的 `PrefabClosure`。提取器在每次同步后
+//    按全部 prefab 树与特效重新计算，读取方不需要再逐个指针查询。
+//
+// 可达范围：prefab 树里的全部 Pptr，按 path_id 全局解析；到达的特效里的子特效指针，
+// m_FileID 为 0 时在父特效的资源包内解析，否则按 path_id 全局解析；递归到不再有新特效。
+// 骨骼名：prefab 树里所有 *bone_name 字段，加上到达的特效里 BoneFollowEffectPrefab 的 TargetBoneName。
+// 字段号一经使用不得改变；读取方按 PrefabClosure.format_version 检查产品格式。
+
+syntax = "proto3";
+
+package pcr.prefab;
+
+enum EffectReference {
+  // 按 path_id 全局解析：prefab 树的指针与 m_FileID 不为 0 的子指针。
+  EFFECT_REFERENCE_GLOBAL = 0;
+  // m_FileID 为 0 的子指针，在 scope_bundle_id 指定的资源包内解析。
+  EFFECT_REFERENCE_SAME_BUNDLE = 1;
+}
+
+enum EffectResolution {
+  EFFECT_RESOLUTION_RESOLVED = 0;
+  // 多个资源包给出不同的记录；读取方到达时报歧义错误。
+  EFFECT_RESOLUTION_AMBIGUOUS = 1;
+  // 没有这个特效；读取方到达时报缺失错误。
+  EFFECT_RESOLUTION_MISSING = 2;
+}
+
+message ClosureEffect {
+  sint64 path_id = 1;
+  EffectReference reference = 2;
+  int32 scope_bundle_id = 3;            // SAME_BUNDLE 时为父特效的资源包
+  EffectResolution resolution = 4;
+  int32 bundle_id = 5;                  // RESOLVED 时为特效所在的资源包
+}
+
+// 按首次到达的顺序。
+message PrefabClosure {
+  uint32 format_version = 1;            // 1
+  repeated ClosureEffect effects = 2;
+  // 去掉空串，去重，按序数排序。
+  repeated string bone_names = 3;
+}

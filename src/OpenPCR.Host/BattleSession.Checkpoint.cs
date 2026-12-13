@@ -77,7 +77,7 @@ public sealed partial class BattleSession
 /// <summary>Explicit static storage boundary. Closed singleton bases are included, not just open definitions.</summary>
 internal static class CheckpointStatics
 {
-	private const string ExpectedLayout = "82BC9F5984F1D26559C4AF8CD02C5FF3047EDB0C54559C656B0797D7FE76EA2C";
+	private const string ExpectedLayout = "FEB3E6359958234F9F3DD12C928E60ACF9004DA4536DEF780D6289E12BAAE1F0";
 	internal static string LayoutFingerprint => Fingerprint(Candidates());
 	private static string Fingerprint(IEnumerable<FieldInfo> fields) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", fields.Select(f => $"{f.DeclaringType!.FullName}|{f.Name}|{f.FieldType}|{Policy(f)}")))));
 	internal static void ValidateInventory(IEnumerable<FieldInfo> fields)

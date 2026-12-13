@@ -12,9 +12,14 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
     <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="K4os.Compression.LZ4" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
-    <Protobuf Include="../../src/OpenPCR.Host/Schema/unit_prefab.proto" GrpcServices="None" Link="Schema/unit_prefab.proto" />
-    <Protobuf Include="../../src/OpenPCR.Host/Schema/spine_animation.proto" GrpcServices="None" Link="Schema/spine_animation.proto" />
+    <Protobuf Include="../../src/OpenPCR.Host/Schema/unit_prefab.proto" ProtoRoot="../../src/OpenPCR.Host/Schema" GrpcServices="None" Link="Schema/unit_prefab.proto" />
+    <Protobuf Include="../../src/OpenPCR.Host/Schema/spine_animation.proto" ProtoRoot="../../src/OpenPCR.Host/Schema" GrpcServices="None" Link="Schema/spine_animation.proto" />
+    <Protobuf Include="../../src/OpenPCR.Host/Schema/spine_setup.proto" ProtoRoot="../../src/OpenPCR.Host/Schema" GrpcServices="None" Link="Schema/spine_setup.proto" />
+    <Protobuf Include="../../src/OpenPCR.Host/Schema/prefab_closure.proto" ProtoRoot="../../src/OpenPCR.Host/Schema" GrpcServices="None" Link="Schema/prefab_closure.proto" />
+    <Protobuf Include="../../src/OpenPCR.Host/Schema/effect_component.proto" ProtoRoot="../../src/OpenPCR.Host/Schema" GrpcServices="None" Link="Schema/effect_component.proto" />
+    <Protobuf Include="Schema/spine_animation_v1.proto" ProtoRoot="Schema" AdditionalImportDirs="../../src/OpenPCR.Host/Schema" GrpcServices="None" />
     <EmbeddedResource Include="Tables.json" />
   </ItemGroup>
 </Project>

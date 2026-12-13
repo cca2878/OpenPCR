@@ -1,12 +1,13 @@
-// Spine 动画时间轴 —— `cysp_pose.timelines` 与 `mode_spine_pose.timelines` 两列。
+// Spine 动画时间轴 —— `animation.timelines` 列（单位、形态切换与技能特效的动画）。
 //
-// ⭐ **本文件是 schema 的唯一来源**：两列的 blob 是这里定义的 `SpineAnimation`
-//    序列化结果再经 zlib（RFC 1950）压缩。提取器直接链接本文件，不另复制。
+// ⭐ **本文件是 schema 的唯一来源**：该列的 blob 是这里定义的 `SpineAnimation`
+//    序列化结果再经 K4os.Compression.LZ4 的 LZ4Pickler（L12_MAX）压缩，
+//    头部带未压缩长度。提取器直接链接本文件，不另复制。
 //
-// 一条消息对应一段动画，时间轴顺序即原资源的读取顺序。每条时间轴的帧数据按列存放：
-// 帧时间、数值、曲线各占一个数组，下标按帧递增。库内保留原资源的全部帧数据；
+// 一条消息对应一段动画，时间轴顺序即原资源的读取顺序。库内保留原资源的全部帧数据；
 // 读取方自行决定为哪些时间轴建出帧，其余只取种类、索引和帧数。
-// 浮点数只出现在 repeated 字段里，packed 编码逐位保留，包括负零。
+// 旋转、平移、缩放、斜切的帧按列拼接存放，其余种类每条保存一个 `SpineTimeline`。
+// 浮点数只出现在 repeated 字段或 double 字段里，逐位保留，包括负零。
 // 字段号一经使用不得改变；读取方按 SpineAnimation.format_version 检查产品格式。
 
 syntax = "proto3";
@@ -76,7 +77,29 @@ message SpineTimeline {
   repeated uint32 draw_offsets = 15;
 }
 
+// 时间轴在 `SpineAnimation` 中的存放方式。
+enum SpineTimelineStorage {
+  // 帧在 pose_frames，曲线在 pose_curve_types 与 pose_curve_params。
+  SPINE_TIMELINE_STORAGE_POSE = 0;
+  // 只有种类、索引和帧数：Color、TwoColor（帧数大于 0）、DrawOrder，以及技能特效的属性标识。
+  SPINE_TIMELINE_STORAGE_IDENTITY = 1;
+  // message_entries 的下一项。
+  SPINE_TIMELINE_STORAGE_MESSAGE = 2;
+}
+
 message SpineAnimation {
-  uint32 format_version = 1;
-  repeated SpineTimeline timelines = 2;
+  uint32 format_version = 1;            // 2
+  reserved 2;                           // 版本 1 的逐条 timelines
+  // 每条时间轴 4 个值：SpineTimelineKind、index、帧数、SpineTimelineStorage。
+  repeated sfixed32 entries = 3;
+  // POSE 项按顺序拼接：每帧 time，再 1 个（Rotate）或 2 个数值；原资源读数，未做缩放。
+  repeated float pose_frames = 4;
+  // POSE 项按顺序：每项 帧数 - 1 个曲线类型，0 线性、1 阶梯、2 贝塞尔。
+  bytes pose_curve_types = 5;
+  // POSE 项按顺序：每个贝塞尔曲线四个参数。
+  repeated float pose_curve_params = 6;
+  // MESSAGE 项按顺序：每项一个序列化的 SpineTimeline，读取方需要时才解析。
+  repeated bytes message_entries = 7;
+  // 动画时长，原资源的 float64 读数。
+  double duration = 8;
 }

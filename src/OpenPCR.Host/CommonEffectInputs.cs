@@ -39,7 +39,7 @@ internal sealed class CommonEffectInputs
 			if (index < 5 || index > 8) throw new NotSupportedException("Unprepared indexed strike-back identity: " + index);
 			string name = "fx_strike_back_" + index.ToString(CultureInfo.InvariantCulture) + ((eResourceId)resourceId == eResourceId.FX_STRIKE_BACK_LEFT ? "_l" : "");
 			using var lookup = databases.Prefab.CreateCommand();
-			lookup.CommandText = "SELECT DISTINCT prefab_path_id FROM skill_effect_component WHERE bundle='a/all_effectprefab_3.unity3d' AND prefab_name=$name";
+			lookup.CommandText = "SELECT e.path_id FROM effect e JOIN bundle b ON b.bundle_id=e.bundle_id WHERE b.name='a/all_effectprefab_3.unity3d' AND e.name=$name";
 			lookup.Parameters.AddWithValue("$name", name);
 			using var identities = lookup.ExecuteReader();
 			if (!identities.Read()) throw new InvalidDataException("Missing indexed strike-back resource input: " + name);
@@ -59,7 +59,7 @@ internal sealed class CommonEffectInputs
 				throw new InvalidDataException("Common resource has no prepared bundle identity: " + path);
 			string fieldBundle = "a/all_" + name[..name.IndexOf("_CUT_", StringComparison.Ordinal)].ToLowerInvariant() + ".unity3d";
 			using var field = databases.Prefab.CreateCommand();
-			field.CommandText = "SELECT DISTINCT prefab_path_id FROM skill_effect_component WHERE bundle=$bundle AND prefab_name=$name";
+			field.CommandText = "SELECT e.path_id FROM effect e JOIN bundle b ON b.bundle_id=e.bundle_id WHERE b.name=$bundle AND e.name=$name";
 			field.Parameters.AddWithValue("$bundle", fieldBundle);
 			field.Parameters.AddWithValue("$name", name);
 			using var rows = field.ExecuteReader();
@@ -70,11 +70,11 @@ internal sealed class CommonEffectInputs
 		}
 		string bundle = "a/all_" + folder[..^7].ToLowerInvariant() + ".unity3d";
 		using var coverage = databases.Prefab.CreateCommand();
-		coverage.CommandText = "SELECT COUNT(*) FROM skill_effect_bundle WHERE bundle=$bundle";
+		coverage.CommandText = "SELECT COUNT(*) FROM effect_bundle e JOIN bundle b ON b.bundle_id=e.bundle_id WHERE b.name=$bundle";
 		coverage.Parameters.AddWithValue("$bundle", bundle);
 		if ((long)coverage.ExecuteScalar()! != 1) throw new InvalidDataException("Unextracted common effect bundle: " + bundle);
 		using var command = databases.Prefab.CreateCommand();
-		command.CommandText = "SELECT prefab_path_id FROM skill_effect_asset WHERE bundle=$bundle AND asset_path=$path";
+		command.CommandText = "SELECT a.path_id FROM effect_asset a JOIN bundle b ON b.bundle_id=a.bundle_id WHERE b.name=$bundle AND a.asset_path=$path";
 		command.Parameters.AddWithValue("$bundle", bundle);
 		command.Parameters.AddWithValue("$path", "assets/_elementsresources/resources/" + path.ToLowerInvariant() + ".prefab");
 		object? result = command.ExecuteScalar();

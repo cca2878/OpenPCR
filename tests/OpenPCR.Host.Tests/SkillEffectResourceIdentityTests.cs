@@ -20,40 +20,48 @@ internal static class SkillEffectResourceIdentityTests
 				using var command = prefab.CreateCommand();
 				command.CommandText = """
 					CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT);
-					INSERT INTO prefab_meta VALUES('schema_version','11'),('unity_version','6000.0.58f2');
-					CREATE TABLE skill_effect_component(bundle TEXT,prefab_path_id INTEGER,prefab_name TEXT,component_class TEXT,
-					 is_repeat INTEGER,particle_path_id INTEGER,root_position_x BLOB,root_position_y BLOB,root_position_z BLOB,component_index INTEGER);
-					CREATE TABLE skill_effect_component_data(bundle TEXT,prefab_path_id INTEGER,component_index INTEGER,data TEXT);
-					INSERT INTO skill_effect_component VALUES
-					 ('bundle-a',1,'alpha','SkillEffectCtrl',0,0,$zero,$zero,$zero,0),
-					 ('bundle-b',1,'beta','SkillEffectCtrl',0,0,$zero,$zero,$zero,0),
-					 ('bundle-a',2,'shared','SkillEffectCtrl',0,0,$zero,$zero,$zero,0),
-					 ('bundle-b',2,'shared','SkillEffectCtrl',0,0,$zero,$zero,$zero,0),
-					 ('bundle-a',3,'unique','SkillEffectCtrl',0,0,$zero,$zero,$zero,0);
-					INSERT INTO skill_effect_component_data VALUES
-					 ('bundle-a',1,0,'{"m_Enabled":1}'),('bundle-b',1,0,'{"m_Enabled":0}'),
-					 ('bundle-a',2,0,'{"m_Enabled":1}'),('bundle-b',2,0,'{"m_Enabled":1}'),
-					 ('bundle-a',3,0,'{"m_Enabled":1}');
+					INSERT INTO prefab_meta VALUES('schema_version','12'),('unity_version','6000.0.58f2');
+					CREATE TABLE bundle(bundle_id INTEGER PRIMARY KEY,name TEXT);
+					INSERT INTO bundle VALUES(1,'bundle-a'),(2,'bundle-b');
+					CREATE TABLE effect(bundle_id INTEGER,path_id INTEGER,name TEXT,component_class TEXT,component_count INTEGER,repeat INTEGER,particle_path_id INTEGER,
+					 particle_state INTEGER,particle_duration BLOB,root_x BLOB,root_y BLOB,root_z BLOB,data BLOB,bone_timeline INTEGER);
+					INSERT INTO effect VALUES
+					 (1,1,'alpha','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
+					 (2,1,'beta','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$off,0),
+					 (1,2,'shared','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
+					 (2,2,'shared','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
+					 (1,3,'unique','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
+					 (1,4,'conflict','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
+					 (2,5,'conflict','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
+					 (1,6,'missing-particle','SkillEffectCtrl',1,0,9,2,NULL,$zero,$zero,$zero,$on,0),
+					 (2,7,'twice','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
+					 (2,8,'twice','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0);
+					CREATE TABLE effect_resolution(path_id INTEGER PRIMARY KEY,bundle_id INTEGER,state INTEGER);
+					INSERT INTO effect_resolution VALUES(1,NULL,1),(2,1,0),(3,1,0),(4,1,0),(5,2,0),(6,1,0),(7,2,0),(8,2,0);
 					""";
-				command.Parameters.AddWithValue("$zero", BitConverter.GetBytes(0d)); command.ExecuteNonQuery();
+				command.Parameters.AddWithValue("$zero", BitConverter.GetBytes(0d));
+				command.Parameters.AddWithValue("$on", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 1, Enabled = 1 }));
+				command.Parameters.AddWithValue("$off", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 1, Enabled = 0 }));
+				command.ExecuteNonQuery();
 			}
 			using var databases = new ResourceDatabases(root, version);
-			void Ambiguous(Action action, string message)
+			void Rejected(Action action, string expected, string message)
 			{
 				bool rejected = false;
-				try { action(); } catch (InvalidDataException error) when (error.Message == "Ambiguous authored effect identity: 1") { rejected = true; }
+				try { action(); } catch (InvalidDataException error) when (error.Message == expected) { rejected = true; }
 				check(rejected, message);
 			}
+			void Ambiguous(Action action, string message) => Rejected(action, "Ambiguous authored effect identity: 1", message);
 			Ambiguous(() => new SkillEffectResources(databases).Read(1), "An uncached global path ID must reject conflicting bundles.");
 			var named = new SkillEffectResources(databases);
 			var alpha = named.Read("alpha"); var beta = named.Read("beta");
-			check(alpha.Bundle == "bundle-a" && alpha.Name == "alpha" && named.Enabled(alpha), "An explicit name must retain bundle A's resource and fields.");
-			check(beta.Bundle == "bundle-b" && beta.Name == "beta" && !named.Enabled(beta), "An explicit name must retain bundle B's resource and fields.");
+			check(alpha.BundleId == 1 && alpha.Name == "alpha" && named.Enabled(alpha), "An explicit name must retain bundle A's resource and fields.");
+			check(beta.BundleId == 2 && beta.Name == "beta" && !named.Enabled(beta), "An explicit name must retain bundle B's resource and fields.");
 			Ambiguous(() => named.Read(1), "Name lookups must not suppress global path-ID ambiguity.");
 			var child = new SkillEffectResources(databases);
 			var childA = child.ReadChild(alpha, 1); var childB = child.ReadChild(beta, 1);
-			check(childA.Bundle == "bundle-a" && childA.Name == "alpha" && child.Enabled(childA), "Child lookup must use the parent's bundle A.");
-			check(childB.Bundle == "bundle-b" && childB.Name == "beta" && !child.Enabled(childB), "Child lookup must use the parent's bundle B.");
+			check(childA.BundleId == 1 && childA.Name == "alpha" && child.Enabled(childA), "Child lookup must use the parent's bundle A.");
+			check(childB.BundleId == 2 && childB.Name == "beta" && !child.Enabled(childB), "Child lookup must use the parent's bundle B.");
 			check(ReferenceEquals(childA, child.ReadChild(alpha, 1)), "Bundle-scoped cache must preserve immutable resource identity.");
 			Ambiguous(() => child.Read(1), "Child lookups must not suppress global path-ID ambiguity.");
 			var reversed = new SkillEffectResources(databases);
@@ -63,6 +71,11 @@ internal static class SkillEffectResourceIdentityTests
 			var unique = named.Read("unique");
 			check(ReferenceEquals(unique, named.Read(3)), "Name and unambiguous global lookup must share a complete resource identity.");
 			check(ReferenceEquals(unique, named.ReadChild(alpha, 3)), "Parent lookup may reuse the same bundle and path ID.");
+			check(named.Read("shared").BundleId == 1, "A name in several bundles resolves to the lowest bundle when the records agree.");
+			Rejected(() => named.Read("conflict"), "Ambiguous authored effect identity: conflict", "A name whose bundles hold different prefabs must be rejected.");
+			Rejected(() => named.Read(6), "Missing particle duration: missing-particle", "An effect whose particle duration was not extracted must be rejected.");
+			Rejected(() => named.Read("twice"), "Ambiguous authored effect identity: twice", "Two prefabs of one name in a bundle make the name ambiguous.");
+			Rejected(() => named.Read(99), "Missing authored effect: 99", "An unextracted path ID must be rejected.");
 		}
 		finally { Directory.Delete(root, true); }
 	}

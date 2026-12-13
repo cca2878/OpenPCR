@@ -1,0 +1,236 @@
+// 特效组件、tweener 与装备技能 —— `effect.data`、`effect_tweener.data`、`equipment_skill.data` 三列。
+//
+// ⭐ **本文件是 schema 的唯一来源**：三列都是未压缩的序列化消息。提取器直接链接本文件。
+//
+// 只保存读取方用到的字段，名字照原序列化字段（注释里写原名）。每个可选子消息对应读取方的
+// 一个读取块：原组件序列化了这一块的全部字段时才设置，只有部分字段时提取失败。
+// 整数照原读数保存，读取方自行判断 0／1 等取值；float 为原读数。
+// 字段号一经使用不得改变；读取方按各消息的 format_version 检查产品格式。
+
+syntax = "proto3";
+
+package pcr.prefab;
+
+import "unit_prefab.proto";
+
+message EffectComponent {
+  uint32 format_version = 1;            // 1
+  int32 enabled = 2;                    // m_Enabled
+  int32 is_common = 3;                  // isCommon
+  int32 se_type = 4;                    // seType
+  repeated Pptr tweeners = 5;           // TweenerList
+  int32 tween_rot_count = 6;            // TweenRotList 的元素数
+
+  EffectFirearm firearm = 10;
+  EffectSpineFireArm spine_fire_arm = 11;
+  EffectSpineCowFireArm spine_cow_fire_arm = 12;
+  EffectNormal normal = 13;
+  EffectStar3Shadow star3_shadow = 14;
+  EffectChangeColor change_color = 15;
+  EffectChangeSpeed change_speed = 16;
+  EffectChangeRotate change_rotate = 17;
+  EffectField field = 18;
+  EffectCircle circle = 19;
+  EffectCountDown count_down = 20;
+  EffectBlur blur = 21;
+  EffectAwakeUbNoneStop awake_ub_none_stop = 22;
+  EffectMimiSword mimi_sword = 23;
+  EffectShadowSkinChange shadow_skin_change = 24;
+}
+
+message EffectVector2 { float x = 1; float y = 2; }
+message EffectVector3 { float x = 1; float y = 2; float z = 3; }
+message EffectColor { float r = 1; float g = 2; float b = 3; float a = 4; }
+
+// FirearmCtrl 及其派生类。
+message EffectFirearm {
+  float hit_delay = 1;                  // HitDelay
+  float move_rate = 2;                  // MoveRate
+  float duration = 3;
+  float start_rotate = 4;               // startRotate
+  float end_rotate = 5;                 // endRotate
+  int32 move_type = 6;                  // MoveType
+  EffectVector3 collider_center = 7;    // ColliderBox.m_Center
+  EffectVector3 collider_extent = 8;    // ColliderBox.m_Extent
+}
+
+// SpineFireArm。
+message EffectSpineFireArm {
+  repeated Pptr walk_effect_prefab = 1;       // WalkEffectPrefab
+  repeated Pptr walk_effect_prefab_left = 2;  // WalkEffectPrefabLeft
+  int32 skill_id = 3;                   // skillId
+  int32 index = 4;
+  int32 sort_order = 5;                 // sortOrder
+  int32 sort_order_type = 6;            // sortOrderType
+  float move_duration = 7;              // moveDuration
+  float sort_change_time = 8;           // sortChangeTime
+  int32 is_left_dir = 9;                // isLeftDir
+  EffectVector3 target_position = 10;   // targetPosition
+}
+
+// SpineCowFireArm。
+message EffectSpineCowFireArm {
+  Pptr walk_effect_prefab = 1;          // WalkEffectPrefab
+  Pptr return_walk_effect_prefab = 2;   // ReturnWalkEffectPrefab
+  Pptr attack_effect_prefab = 3;        // AttackEffectPrefab
+  int32 skill_id = 4;                   // skillId
+  int32 index = 5;
+  int32 is_left_dir = 6;                // isLeftDir
+  EffectShake shake = 7;
+}
+
+message EffectShake {
+  int32 shake_type = 1;                 // ShakeType
+  int32 target_motion = 2;              // TargetMotion
+  float start_time = 3;                 // StartTime
+  float duration = 4;                   // Duration
+  float start_amplitude = 5;            // StartAmplitude
+  float end_amplitude = 6;              // EndAmplitude
+  float start_frequency = 7;            // StartFrequency
+  float end_frequency = 8;              // EndFrequency
+  float rotation = 9;                   // Rotation
+}
+
+// SpineNormalEffect 及其派生类。
+message EffectNormal {
+  Pptr tween_position = 1;              // TweenPosition
+  int32 skill_id = 2;                   // skillId
+  int32 index = 3;
+  int32 sort_order = 4;                 // sortOrder
+  int32 sort_order_type = 5;            // sortOrderType
+  int32 roop = 6;                       // Roop
+  int32 consider_cut_in_skip = 7;       // ConsiderCutInSkip
+  int32 use_front_to_back = 8;          // useFrontToBack
+  int32 is_front_sort = 9;              // isFrontSort
+  float front_to_back_time = 10;        // frontToBackTime
+  repeated EffectBoneFollow bone_follow_effect_prefab = 11;  // BoneFollowEffectPrefab
+}
+
+message EffectBoneFollow {
+  Pptr prefab = 1;                      // Prefab
+  Pptr prefab_left = 2;                 // PrefabLeft
+  float time = 3;                       // Time
+  int32 summon_skill_index = 4;         // SummonSkillIndex
+  string target_bone_name = 5;          // TargetBoneName
+  int32 is_track_rotation = 6;          // IsTrackRotation
+  int32 effect_difficlty = 7;           // EffectDifficlty
+}
+
+// SpineNormalEffectStar3Shadow。
+message EffectStar3Shadow {
+  int32 star1_normal_index = 1;         // Star1NormalIndex
+  int32 star3_normal_index = 2;         // Star3NormalIndex
+  int32 star6_normal_index = 3;         // Star6NormalIndex
+  int32 star1_shadow_index = 4;         // Star1ShadowIndex
+  int32 star3_shadow_index = 5;         // Star3ShadowIndex
+  int32 star6_shadow_index = 6;         // Star6ShadowIndex
+  int32 star1_skin_id = 7;              // Star1SkinId
+  int32 star3_skin_id = 8;              // Star3SkinId
+  int32 star6_skin_id = 9;              // Star6SkinId
+}
+
+// ChangeColorEffect 及其派生类。
+message EffectChangeColor {
+  float start_duration = 1;             // startDuration
+  float duration = 2;
+  float end_duration = 3;               // endDuration
+  int32 set_sort_back = 4;              // setSortBack
+  int32 except_owner = 5;               // exceptOwner
+  EffectColor additive_color = 6;       // additiveColor
+  EffectColor multiply_color = 7;       // multiplyColor
+}
+
+// ChangeSpineSpeedEffect。
+message EffectChangeSpeed {
+  float start_time_scale = 1;           // startTimeScale
+  float start_duration = 2;             // startDuration
+  float duration = 3;
+  float end_duration = 4;               // endDuration
+  float time_scale = 5;                 // timeScale
+  int32 start_easing_type = 6;          // startEasingType
+  int32 end_easing_type = 7;            // endEasingType
+}
+
+// ChangeRotateEffect。
+message EffectChangeRotate {
+  float start_angle = 1;                // startAngle
+  float start_duration = 2;             // startDuration
+  float duration = 3;
+  float end_duration = 4;               // endDuration
+  float angle = 5;
+  int32 start_easing_type = 6;          // startEasingType
+  int32 end_easing_type = 7;            // endEasingType
+  EffectVector2 center_pos = 8;         // centerPos
+  int32 reverse_mode = 9;               // reverseMode
+}
+
+// FieldEffectController。
+message EffectField {
+  int32 end_effect_prefab_count = 1;    // EndEffectPrefab 的元素数
+  int32 is_behind_sort_back_boss = 2;   // IsBehindSortBackBoss
+  int32 display_center = 3;             // DisplayCenter
+  float end_duration = 4;               // EndDuration
+}
+
+// CircleEffectController。子物体位置在 circle_effect_child 表。
+message EffectCircle {
+  float duration = 1;
+  float radius = 2;                     // Radius
+  float roll = 3;                       // Roll
+  float yaw = 4;                        // Yaw
+  float angular_velocity = 5;           // angularVelocity
+  int32 follow_xy = 6;                  // FollowXY
+  int32 children_count = 7;             // Children 的元素数
+}
+
+// CountDownEffectCtrl。
+message EffectCountDown {
+  repeated EffectCountEnd count_end_effect_data = 1;  // CountEndEffectData
+}
+
+message EffectCountEnd {
+  Pptr prefab = 1;                      // Prefab
+  Pptr prefab_left = 2;                 // PrefabLeft
+  float time = 3;                       // Time
+}
+
+// BlurEffect。
+message EffectBlur {
+  float start_time = 1;                 // blueEffectData.StartTime
+  float value = 2;                      // blueEffectData.Value
+  float start_duration = 3;             // blueEffectData.StartDuration
+  float duration = 4;                   // blueEffectData.Duration
+  float end_duration = 5;               // blueEffectData.EndDuration
+}
+
+// AwakeUbNoneStopEffect。
+message EffectAwakeUbNoneStop {
+  int32 display_type = 1;               // displayType
+  float start_hp_percentage = 2;        // startHpPercentage
+}
+
+// MimiSwordEffectCtrl。
+message EffectMimiSword {
+  string stop_animation_name = 1;       // stopAnimationName
+}
+
+// ShadowSkinChangeEffectCtrl。
+message EffectShadowSkinChange {
+  repeated int32 skin_id = 1;           // shadowSkinTextureSetting[].SkinId
+}
+
+// TweenPosition 组件（effect_tweener.component_class 为 TweenPosition 时）。
+message EffectTweener {
+  uint32 format_version = 1;            // 1
+  int32 on_finished_count = 2;          // onFinished 的元素数
+  Pptr event_receiver = 3;              // eventReceiver
+  optional string call_when_finished = 4;  // callWhenFinished；未设置表示原资源为 null
+}
+
+// ExSkillScriptable。
+message EquipmentSkill {
+  uint32 format_version = 1;            // 1
+  Curve knock_animation_curve = 2;      // KnockAnimationCurve
+  Curve knock_down_animation_curve = 3; // KnockDownAnimationCurve
+  int32 effect_type = 4;                // EffectType
+}

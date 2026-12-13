@@ -1,10 +1,10 @@
 using System;
 using System.IO;
-using System.Text.Json;
-using System.Text.Json.Nodes;
+using Google.Protobuf;
 using Elements.Battle.Core;
 using Microsoft.Data.Sqlite;
 using OpenPCR.Host;
+using Pcr.Prefab;
 
 internal static class EquipmentSkillResourceTests
 {
@@ -20,24 +20,25 @@ internal static class EquipmentSkillResourceTests
 			using (var command = master.CreateCommand()) { command.CommandText = "CREATE TABLE unit_data(unit_id INTEGER); CREATE TABLE skill_data(skill_id INTEGER); CREATE TABLE enemy_parameter(enemy_id INTEGER)"; command.ExecuteNonQuery(); }
 			using var prefab = Open(Path.Combine(root, "prefab", "unit_prefab_native.sqlite3"));
 			void Execute(string sql) { using var command = prefab.CreateCommand(); command.CommandText = sql; command.ExecuteNonQuery(); }
-			Execute("CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT); INSERT INTO prefab_meta VALUES('schema_version','11'),('unity_version','6000.0.58f2'); CREATE TABLE equipment_skill(skill_id INTEGER PRIMARY KEY,bundle TEXT,asset_path TEXT,data TEXT)");
-			var key = new { time = 0f, value = 1.25f, inSlope = -0.0f, outSlope = 0f, inWeight = 0f, outWeight = 0f, weightedMode = 0 };
-			var curve = new { m_PreInfinity = 2, m_PostInfinity = 2, m_RotationOrder = 4, m_Curve = new[] { key } };
-			string data = JsonSerializer.Serialize(new { KnockAnimationCurve = curve, KnockDownAnimationCurve = curve, EffectType = 1 });
-			void Store(string json, string bundle = "a/all_equipment_skill_123.unity3d", string path = "assets/_elementsresources/resources/all/battle/equipmentskill/equipment_skill_123.asset")
+			Execute("CREATE TABLE prefab_meta(key TEXT PRIMARY KEY,value TEXT); INSERT INTO prefab_meta VALUES('schema_version','12'),('unity_version','6000.0.58f2'); " +
+				"CREATE TABLE bundle(bundle_id INTEGER PRIMARY KEY,name TEXT); INSERT INTO bundle VALUES(1,'a/all_equipment_skill_123.unity3d'),(2,'wrong'); " +
+				"CREATE TABLE equipment_skill(skill_id INTEGER PRIMARY KEY,bundle_id INTEGER,asset_path TEXT,data BLOB)");
+			Curve Curve() => new() { PreInfinity = 2, PostInfinity = 2, RotationOrder = 4, Keys = { new CurveKey { Time = 0f, Value = 1.25f, InSlope = -0.0f } } };
+			EquipmentSkill Data() => new() { FormatVersion = 1, KnockAnimationCurve = Curve(), KnockDownAnimationCurve = Curve(), EffectType = 1 };
+			void Store(EquipmentSkill data, long bundle = 1, string path = "assets/_elementsresources/resources/all/battle/equipmentskill/equipment_skill_123.asset")
 			{
 				using var command = prefab.CreateCommand(); command.CommandText = "INSERT OR REPLACE INTO equipment_skill VALUES(123,$bundle,$path,$data)";
-				command.Parameters.AddWithValue("$bundle", bundle); command.Parameters.AddWithValue("$path", path); command.Parameters.AddWithValue("$data", json); command.ExecuteNonQuery();
+				command.Parameters.AddWithValue("$bundle", bundle); command.Parameters.AddWithValue("$path", path); command.Parameters.AddWithValue("$data", data.ToByteArray()); command.ExecuteNonQuery();
 			}
 			void Reject(Action action, string message)
 			{
 				bool rejected = false;
-				try { action(); } catch (Exception error) when (error is InvalidDataException or NotSupportedException or System.Collections.Generic.KeyNotFoundException or JsonException) { rejected = true; }
+				try { action(); } catch (Exception error) when (error is InvalidDataException or NotSupportedException) { rejected = true; }
 				check(rejected, message);
 			}
 			using (var databases = new ResourceDatabases(root, version))
 			{
-				Store(data);
+				Store(Data());
 				var resources = new EquipmentSkillResources(databases);
 				var skill = resources.Read(123);
 				check(skill.EffectType == eEffectType.NONE && skill.KnockAnimationCurve.Evaluate(0) == 1.25f && skill.KnockDownAnimationCurve.Evaluate(0) == 1.25f, "Equipment curves and effect type load from SQLite without a sidecar.");
@@ -45,20 +46,20 @@ internal static class EquipmentSkillResourceTests
 				Reject(() => resources.Read(0), "Nonpositive equipment ID is rejected.");
 				Reject(() => resources.Read((long)int.MaxValue + 1), "Out-of-range equipment ID is rejected.");
 				Reject(() => resources.Read(999), "Missing equipment skill is rejected.");
-				Store(data, "wrong"); Reject(() => new EquipmentSkillResources(databases).Read(123), "Conflicting bundle identity is rejected.");
-				Store(data, path: "wrong"); Reject(() => new EquipmentSkillResources(databases).Read(123), "Conflicting asset identity is rejected.");
-				Store(data.Replace("\"EffectType\":1", "\"EffectType\":99", StringComparison.Ordinal));
+				Store(Data(), 2); Reject(() => new EquipmentSkillResources(databases).Read(123), "Conflicting bundle identity is rejected.");
+				Store(Data(), path: "wrong"); Reject(() => new EquipmentSkillResources(databases).Read(123), "Conflicting asset identity is rejected.");
+				var data = Data(); data.EffectType = 99; Store(data);
 				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unknown effect type is rejected.");
-				Store(data.Replace("\"EffectType\":1", "\"EffectType\":1,\"EffectType\":0", StringComparison.Ordinal));
-				Reject(() => new EquipmentSkillResources(databases).Read(123), "Duplicate serialized properties are rejected.");
-				var missing = JsonNode.Parse(data)!; missing.AsObject().Remove("KnockAnimationCurve"); Store(missing.ToJsonString());
+				data = Data(); data.FormatVersion = 2; Store(data);
+				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unsupported product format is rejected.");
+				data = Data(); data.KnockAnimationCurve = null; Store(data);
 				Reject(() => new EquipmentSkillResources(databases).Read(123), "Missing serialized curve is rejected.");
-				Store(data.Replace("\"weightedMode\":0", "\"weightedMode\":1", StringComparison.Ordinal));
+				data = Data(); data.KnockAnimationCurve.Keys[0].WeightedMode = 1; Store(data);
 				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unsupported weighted curve is rejected.");
-				Store(data.Replace("\"m_PreInfinity\":2", "\"m_PreInfinity\":1", StringComparison.Ordinal));
+				data = Data(); data.KnockAnimationCurve.PreInfinity = 1; Store(data);
 				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unsupported infinity mode is rejected.");
 			}
-			Execute("UPDATE prefab_meta SET value='10' WHERE key='schema_version'");
+			Execute("UPDATE prefab_meta SET value='11' WHERE key='schema_version'");
 			Reject(() => { using var old = new ResourceDatabases(root, version); }, "Host requires an upgraded prefab schema.");
 		}
 		finally { Directory.Delete(root, true); }

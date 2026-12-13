@@ -5,6 +5,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Fixtures/schema11.sql" LogicalName="schema11.sql" />
     <ProjectReference Include="../../tools/OpenPCR.PrefabExtractor/OpenPCR.PrefabExtractor.csproj" />
   </ItemGroup>
 </Project>

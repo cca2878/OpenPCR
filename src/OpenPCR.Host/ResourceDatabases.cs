@@ -33,7 +33,7 @@ internal sealed class ResourceDatabases : IDisposable
 			PrefabIdentity = FileIdentity(Prefab.DataSource);
 			try
 			{
-				RequireMeta("schema_version", "11"); RequireMeta("unity_version", "6000.0.58f2");
+				RequireMeta("schema_version", "12"); RequireMeta("unity_version", "6000.0.58f2");
 				Prefabs = new PrefabInputs(Prefab); MasterData = new MasterInputs(Master);
 			}
 			catch { Prefab.Dispose(); throw; }

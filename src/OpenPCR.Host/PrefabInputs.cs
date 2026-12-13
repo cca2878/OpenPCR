@@ -28,8 +28,8 @@ internal sealed class PrefabInputs
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, System.Collections.Frozen.FrozenSet<string>> logicBoneSets = new();
 	internal PrefabInputs(SqliteConnection database) { this.database = database; }
 	/// <summary>
-	/// Every authored bone name a battle reader can receive: the prefab trees' <c>*bone_name</c> fields and the effect
-	/// components' <c>BoneName</c> values. The supported battle readers determine this set.
+	/// Every authored bone name a battle reader can receive: the prefab trees' <c>*bone_name</c> fields and the effects'
+	/// bone-follow <c>TargetBoneName</c> values. The supported battle readers determine this set.
 	/// </summary>
 	public IReadOnlySet<string> LogicBoneNames
 	{
@@ -45,15 +45,17 @@ internal sealed class PrefabInputs
 		var names = new HashSet<string>(StringComparer.Ordinal);
 		using (var command = database.CreateCommand())
 		{
-			command.CommandText = "SELECT data FROM prefab_tree";
+			command.CommandText = "SELECT tree FROM unit_prefab";
 			using var reader = command.ExecuteReader(); var carriers = BoneNameCarriers(UnitPrefab.Descriptor);
 			while (reader.Read()) AddBoneNames(UnitPrefab.Parser.ParseFrom((byte[])reader.GetValue(0)), names, carriers);
 		}
 		using (var command = database.CreateCommand())
 		{
-			command.CommandText = "SELECT DISTINCT j.value FROM skill_effect_component_data, json_tree(data) j WHERE j.type='text' AND j.key LIKE '%BoneName%'";
+			command.CommandText = "SELECT data FROM effect";
 			using var reader = command.ExecuteReader();
-			while (reader.Read()) names.Add(reader.GetString(0));
+			while (reader.Read())
+				if (EffectComponent.Parser.ParseFrom((byte[])reader.GetValue(0)).Normal is { } normal)
+					foreach (var follow in normal.BoneFollowEffectPrefab) names.Add(follow.TargetBoneName);
 		}
 		names.Remove(""); // Unset proto3 strings; readers treat an empty name as no bone.
 		if (names.Count == 0) throw new InvalidDataException("Authored logic bone names have a zero denominator.");
@@ -100,7 +102,7 @@ internal sealed class PrefabInputs
 	{
 		if (trees.ContainsKey(prefabId)) return true;
 		using var command = database.CreateCommand();
-		command.CommandText = "SELECT 1 FROM prefab_tree WHERE prefab_id=$id";
+		command.CommandText = "SELECT 1 FROM unit_prefab WHERE prefab_id=$id";
 		command.Parameters.AddWithValue("$id", prefabId);
 		return command.ExecuteScalar() != null;
 	}
@@ -109,16 +111,13 @@ internal sealed class PrefabInputs
 		if (!trees.TryGetValue(prefabId, out var bytes))
 		{
 			using var command = database.CreateCommand();
-			command.CommandText = "SELECT data,source_sha256,unity_version,extract_status FROM prefab_tree WHERE prefab_id=$id";
+			command.CommandText = "SELECT tree FROM unit_prefab WHERE prefab_id=$id";
 			command.Parameters.AddWithValue("$id", prefabId);
-			using var reader = command.ExecuteReader();
-			if (!reader.Read()) throw new InvalidDataException("Missing prefab_tree for prefab_id=" + prefabId);
-			bytes = (byte[])reader.GetValue(0);
+			bytes = command.ExecuteScalar() as byte[] ?? throw new InvalidDataException("Missing unit_prefab for prefab_id=" + prefabId);
 			var parsed = UnitPrefab.Parser.ParseFrom(bytes);
 			if (parsed.FormatVersion != 1) throw new InvalidDataException("Unsupported UnitPrefab payload format_version for " + prefabId + "; re-extract unit_prefab with the matching manifest (expected 1).");
-			if (parsed.PrefabId != prefabId || parsed.SourceSha256 != reader.GetString(1) ||
-				parsed.UnityVersion != reader.GetString(2) || parsed.UnityVersion != "6000.0.58f2" || reader.GetString(3) != "ok")
-				throw new InvalidDataException("Prefab identity, source or extraction status disagrees: " + prefabId);
+			if (parsed.PrefabId != prefabId || parsed.UnityVersion != "6000.0.58f2")
+				throw new InvalidDataException("Prefab identity or source disagrees: " + prefabId);
 			trees.Add(prefabId, bytes);
 			return parsed;
 		}

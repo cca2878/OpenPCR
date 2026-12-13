@@ -15,17 +15,15 @@ internal static class SlowEffectInputTests
 		database.Open();
 		using (var command = database.CreateCommand())
 		{
-			command.CommandText = "CREATE TABLE prefab_tree(prefab_id INTEGER PRIMARY KEY,data BLOB,source_sha256 TEXT,unity_version TEXT,extract_status TEXT);";
+			command.CommandText = "CREATE TABLE unit_prefab(prefab_id INTEGER PRIMARY KEY,tree BLOB);";
 			command.ExecuteNonQuery();
 		}
 		var tree = new UnitPrefab { PrefabId = 1, SourceSha256 = new string('a', 64), UnityVersion = "6000.0.58f2", FormatVersion = 1 };
 		void Write()
 		{
 			using var command = database.CreateCommand();
-			command.CommandText = "INSERT OR REPLACE INTO prefab_tree VALUES(1,$data,$source,$unity,'ok');";
+			command.CommandText = "INSERT OR REPLACE INTO unit_prefab VALUES(1,$data);";
 			command.Parameters.AddWithValue("$data", tree.ToByteArray());
-			command.Parameters.AddWithValue("$source", tree.SourceSha256);
-			command.Parameters.AddWithValue("$unity", tree.UnityVersion);
 			command.ExecuteNonQuery();
 		}
 		void Reject(Action action, string expected, string message)

@@ -10,8 +10,12 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
     <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="K4os.Compression.LZ4" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
-    <Protobuf Include="Schema/unit_prefab.proto" GrpcServices="None" Access="Internal" />
-    <Protobuf Include="Schema/spine_animation.proto" GrpcServices="None" Access="Internal" />
+    <Protobuf Include="Schema/unit_prefab.proto" ProtoRoot="Schema" GrpcServices="None" Access="Internal" />
+    <Protobuf Include="Schema/spine_animation.proto" ProtoRoot="Schema" GrpcServices="None" Access="Internal" />
+    <Protobuf Include="Schema/spine_setup.proto" ProtoRoot="Schema" GrpcServices="None" Access="Internal" />
+    <Protobuf Include="Schema/prefab_closure.proto" ProtoRoot="Schema" GrpcServices="None" Access="Internal" />
+    <Protobuf Include="Schema/effect_component.proto" ProtoRoot="Schema" GrpcServices="None" Access="Internal" />
   </ItemGroup>
 </Project>
