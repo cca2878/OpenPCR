@@ -15,7 +15,7 @@ using Animation = global::OpenPCR.AnimKit.Animation;
 namespace OpenPCR.Host;
 
 /// <summary>Named extracted pose and binary inputs. Runtime pose evaluation stays in AnimKit.</summary>
-internal sealed class AnimKitInputs
+internal sealed partial class AnimKitInputs
 {
 	private readonly SqliteConnection database;
 	private static readonly ConditionalWeakTable<BattleAnimKitController, object> zeroMixRenderEffects = new();
@@ -186,7 +186,7 @@ internal sealed class AnimKitInputs
 				found = true; var bytes = (byte[])reader[1];
 				if (bytes.Length != 8) throw new InvalidDataException("Mode animation duration must be float64.");
 				string name = reader.GetString(0);
-				animations.Add(name, new Animation(name, ReadAnimation(ParseTimelines(reader.GetValue(2)), data, keep), (float)BitConverter.ToDouble(bytes)));
+				animations.Add(name, new Animation(name, ReadTimelines(reader.GetValue(2), data, keep), (float)BitConverter.ToDouble(bytes)));
 			}
 			if (!found) throw new InvalidDataException("Missing mode animation timelines: " + bundle);
 			cache.Add(key, (data, asset)); input = (data, asset);
@@ -212,7 +212,7 @@ internal sealed class AnimKitInputs
 				found = true; string name = reader.GetString(0); var duration = (byte[])reader[1];
 				if (duration.Length != 8) throw new InvalidDataException("animation duration blob must be float64: " + name);
 				ExposedList<Timeline> timelines;
-				try { timelines = ReadAnimation(ParseTimelines(reader.GetValue(2)), data, keep); }
+				try { timelines = ReadTimelines(reader.GetValue(2), data, keep); }
 				catch (AnimationInputReadException) { break; } // Native AddAnimationCysp owns this failure, retains earlier entries and aborts this bundle.
 				if (!animations.ContainsKey(name)) animations.Add(name, new Animation(name, timelines, (float)BitConverter.ToDouble(duration)));
 			}
@@ -348,105 +348,99 @@ internal sealed class AnimKitInputs
 	/// Timeline columns hold a zlib-compressed <c>SpineAnimation</c> (Schema/spine_animation.proto) with every authored frame.
 	/// Frames are built only for timelines a battle reader reaches; the rest keep their kind, index and frame count.
 	/// </summary>
-	private static SpineAnimation ParseTimelines(object value)
-	{
-		using var zlib = new System.IO.Compression.ZLibStream(new MemoryStream(value as byte[] ?? throw new InvalidDataException("Prefab timeline column must be a zlib blob.")), System.IO.Compression.CompressionMode.Decompress);
-		var animation = SpineAnimation.Parser.ParseFrom(zlib);
-		if (animation.FormatVersion != 1) throw new InvalidDataException("Unsupported spine animation format version: " + animation.FormatVersion);
-		return animation;
-	}
 	private static ExposedList<Timeline> ReadAnimation(SpineAnimation raw, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
 	{
 		var result = new ExposedList<Timeline>();
-		foreach (var input in raw.Timelines)
+		foreach (var input in raw.Timelines) result.Add(BuildTimeline(input, data, keep));
+		return result;
+	}
+	private static Timeline BuildTimeline(SpineTimeline input, SkeletonData data, (bool[] Bones, bool[] Slots) keep)
+	{
+		var kind = input.Kind; int count = input.Times.Count, index = input.Index;
+		// Timelines of bones and slot attachments no battle reader reaches keep only their identity, like the other render-only timelines.
+		bool render = kind is SpineTimelineKind.Rotate or SpineTimelineKind.Translate or SpineTimelineKind.Scale or SpineTimelineKind.Shear ? !keep.Bones[index] : kind == SpineTimelineKind.Attachment && !keep.Slots[index];
+		Timeline timeline = kind switch
 		{
-			var kind = input.Kind; int count = input.Times.Count, index = input.Index;
-			// Timelines of bones and slot attachments no battle reader reaches keep only their identity, like the other render-only timelines.
-			bool render = kind is SpineTimelineKind.Rotate or SpineTimelineKind.Translate or SpineTimelineKind.Scale or SpineTimelineKind.Shear ? !keep.Bones[index] : kind == SpineTimelineKind.Attachment && !keep.Slots[index];
-			Timeline timeline = kind switch
+			SpineTimelineKind.Rotate when render => new PropertyOnly(new RotateTimeline(count, index).PropertyId),
+			SpineTimelineKind.Translate when render => new PropertyOnly(new TranslateTimeline(count, index).PropertyId),
+			SpineTimelineKind.Scale when render => new PropertyOnly(new ScaleTimeline(count, index).PropertyId),
+			SpineTimelineKind.Shear when render => new PropertyOnly(new ShearTimeline(count, index).PropertyId),
+			SpineTimelineKind.Attachment when render => new RenderAttachments(count, index),
+			SpineTimelineKind.Rotate => new RotateTimeline(count, index),
+			SpineTimelineKind.Translate => new TranslateTimeline(count, index),
+			SpineTimelineKind.Scale => new ScaleTimeline(count, index),
+			SpineTimelineKind.Shear => new ShearTimeline(count, index),
+			SpineTimelineKind.Attachment => new AttachmentTimeline(count, index),
+			SpineTimelineKind.TransformConstraint => new TransformConstraintTimeline(count, index),
+			SpineTimelineKind.PathConstraintPosition => new PathConstraintPositionTimeline(count, index),
+			SpineTimelineKind.PathConstraintSpacing => new PathConstraintSpacingTimeline(count, index),
+			SpineTimelineKind.PathConstraintMix => new PathConstraintMixTimeline(count, index),
+			SpineTimelineKind.Color => new PropertyOnly(new ColorTimeline(count, index).PropertyId),
+			SpineTimelineKind.TwoColor => new PropertyOnly(new TwoColorTimeline(count, index).PropertyId),
+			SpineTimelineKind.DrawOrder => new RenderDrawOrder(count),
+			SpineTimelineKind.Event => new UnsubscribedEvents(input.Times),
+			SpineTimelineKind.Deform => Deform(index, input.DeformSlot, input.DeformAttachment, count, data),
+			_ => throw new NotSupportedException("Unrepresented animation timeline " + kind)
+		};
+		if (timeline is not PropertyOnly && timeline is not UnsubscribedEvents && timeline is not RenderAttachments && timeline is not RenderDrawOrder)
+		{
+			float scale = kind == SpineTimelineKind.Translate ? 0.5f : 1f;
+			if (kind is SpineTimelineKind.PathConstraintPosition or SpineTimelineKind.PathConstraintSpacing)
 			{
-				SpineTimelineKind.Rotate when render => new PropertyOnly(new RotateTimeline(count, index).PropertyId),
-				SpineTimelineKind.Translate when render => new PropertyOnly(new TranslateTimeline(count, index).PropertyId),
-				SpineTimelineKind.Scale when render => new PropertyOnly(new ScaleTimeline(count, index).PropertyId),
-				SpineTimelineKind.Shear when render => new PropertyOnly(new ShearTimeline(count, index).PropertyId),
-				SpineTimelineKind.Attachment when render => new RenderAttachments(count, index),
-				SpineTimelineKind.Rotate => new RotateTimeline(count, index),
-				SpineTimelineKind.Translate => new TranslateTimeline(count, index),
-				SpineTimelineKind.Scale => new ScaleTimeline(count, index),
-				SpineTimelineKind.Shear => new ShearTimeline(count, index),
-				SpineTimelineKind.Attachment => new AttachmentTimeline(count, index),
-				SpineTimelineKind.TransformConstraint => new TransformConstraintTimeline(count, index),
-				SpineTimelineKind.PathConstraintPosition => new PathConstraintPositionTimeline(count, index),
-				SpineTimelineKind.PathConstraintSpacing => new PathConstraintSpacingTimeline(count, index),
-				SpineTimelineKind.PathConstraintMix => new PathConstraintMixTimeline(count, index),
-				SpineTimelineKind.Color => new PropertyOnly(new ColorTimeline(count, index).PropertyId),
-				SpineTimelineKind.TwoColor => new PropertyOnly(new TwoColorTimeline(count, index).PropertyId),
-				SpineTimelineKind.DrawOrder => new RenderDrawOrder(count),
-				SpineTimelineKind.Event => new UnsubscribedEvents(input.Times),
-				SpineTimelineKind.Deform => Deform(index, input.DeformSlot, input.DeformAttachment, count, data),
-				_ => throw new NotSupportedException("Unrepresented animation timeline " + kind)
-			};
-			if (timeline is not PropertyOnly && timeline is not UnsubscribedEvents && timeline is not RenderAttachments && timeline is not RenderDrawOrder)
+				var constraint = ((ExposedList<PathConstraintData>)RuntimeBinding.Get(data, "pathConstraints")!).Items[index];
+				if (kind == SpineTimelineKind.PathConstraintPosition ? (int)(PositionMode)RuntimeBinding.Get(constraint, "positionMode")! == 0 : (int)(SpacingMode)RuntimeBinding.Get(constraint, "spacingMode")! <= 1) scale = 0.5f;
+			}
+			var times = input.Times; var values = input.Values; var curveTypes = input.CurveTypes.Span; var curveParams = input.CurveParams;
+			int width = timeline switch { RotateTimeline or PathConstraintPositionTimeline => 1, TranslateTimeline or PathConstraintMixTimeline => 2, TransformConstraintTimeline => 4, _ => 0 };
+			if (values.Count != count * width) throw new InvalidDataException($"Animation timeline {kind} carries {values.Count} values for {count} frames.");
+			if (timeline is CurveTimeline && curveTypes.Length != Math.Max(count - 1, 0)) throw new InvalidDataException($"Animation timeline {kind} carries {curveTypes.Length} curves for {count} frames.");
+			if (timeline is AttachmentTimeline && (input.Names.Count != count || input.NamesAbsent.Count != count)) throw new InvalidDataException("Attachment timeline names do not match its frames.");
+			if (timeline is DeformTimeline && (input.Counts.Count != count || input.Integers.Count != count)) throw new InvalidDataException("Deform timeline offsets do not match its frames.");
+			float[]? baseVertices = null; int[]? deformBones = null; int parameter = 0, vertex = 0;
+			for (int i = 0; i < count; i++)
 			{
-				float scale = kind == SpineTimelineKind.Translate ? 0.5f : 1f;
-				if (kind is SpineTimelineKind.PathConstraintPosition or SpineTimelineKind.PathConstraintSpacing)
+				float time = times[i];
+				if (timeline is AttachmentTimeline attachment) attachment.SetFrame(i, time, input.NamesAbsent[i] ? null! : input.Names[i]);
+				else if (timeline is DeformTimeline deform)
 				{
-					var constraint = ((ExposedList<PathConstraintData>)RuntimeBinding.Get(data, "pathConstraints")!).Items[index];
-					if (kind == SpineTimelineKind.PathConstraintPosition ? (int)(PositionMode)RuntimeBinding.Get(constraint, "positionMode")! == 0 : (int)(SpacingMode)RuntimeBinding.Get(constraint, "spacingMode")! <= 1) scale = 0.5f;
+					if (baseVertices is null)
+					{
+						var path = (PathAttachment)data.Skins.Items[index].GetAttachment(input.DeformSlot, input.DeformAttachment);
+						baseVertices = (float[])RuntimeBinding.Get(path, "vertices")!; deformBones = (int[]?)RuntimeBinding.Get(path, "bones");
+					}
+					int supplied = input.Counts[i];
+					var vertices = supplied == 0 ? deformBones is null ? baseVertices : new float[baseVertices.Length / 3 * 2] : new float[deformBones is null ? baseVertices.Length : baseVertices.Length / 3 * 2];
+					if (supplied != 0)
+					{
+						int start = input.Integers[i]; for (int k = 0; k < supplied; k++) vertices[start++] = input.Vertices[vertex + k] * 0.5f;
+						if (deformBones is null) for (int j = 0; j < vertices.Length; j++) vertices[j] += baseVertices[j];
+					}
+					vertex += supplied;
+					deform.SetFrame(i, time, vertices);
 				}
-				var times = input.Times; var values = input.Values; var curveTypes = input.CurveTypes.Span; var curveParams = input.CurveParams;
-				int width = timeline switch { RotateTimeline or PathConstraintPositionTimeline => 1, TranslateTimeline or PathConstraintMixTimeline => 2, TransformConstraintTimeline => 4, _ => 0 };
-				if (values.Count != count * width) throw new InvalidDataException($"Animation timeline {kind} carries {values.Count} values for {count} frames.");
-				if (timeline is CurveTimeline && curveTypes.Length != Math.Max(count - 1, 0)) throw new InvalidDataException($"Animation timeline {kind} carries {curveTypes.Length} curves for {count} frames.");
-				if (timeline is AttachmentTimeline && (input.Names.Count != count || input.NamesAbsent.Count != count)) throw new InvalidDataException("Attachment timeline names do not match its frames.");
-				if (timeline is DeformTimeline && (input.Counts.Count != count || input.Integers.Count != count)) throw new InvalidDataException("Deform timeline offsets do not match its frames.");
-				float[]? baseVertices = null; int[]? deformBones = null; int parameter = 0, vertex = 0;
-				for (int i = 0; i < count; i++)
+				else
 				{
-					float time = times[i];
-					if (timeline is AttachmentTimeline attachment) attachment.SetFrame(i, time, input.NamesAbsent[i] ? null! : input.Names[i]);
-					else if (timeline is DeformTimeline deform)
+					int o = i * width;
+					switch (timeline)
 					{
-						if (baseVertices is null)
-						{
-							var path = (PathAttachment)data.Skins.Items[index].GetAttachment(input.DeformSlot, input.DeformAttachment);
-							baseVertices = (float[])RuntimeBinding.Get(path, "vertices")!; deformBones = (int[]?)RuntimeBinding.Get(path, "bones");
-						}
-						int supplied = input.Counts[i];
-						var vertices = supplied == 0 ? deformBones is null ? baseVertices : new float[baseVertices.Length / 3 * 2] : new float[deformBones is null ? baseVertices.Length : baseVertices.Length / 3 * 2];
-						if (supplied != 0)
-						{
-							int start = input.Integers[i]; for (int k = 0; k < supplied; k++) vertices[start++] = input.Vertices[vertex + k] * 0.5f;
-							if (deformBones is null) for (int j = 0; j < vertices.Length; j++) vertices[j] += baseVertices[j];
-						}
-						vertex += supplied;
-						deform.SetFrame(i, time, vertices);
+						case RotateTimeline rotate: rotate.SetFrame(i, time, values[o] * scale); break;
+						case TranslateTimeline translate: translate.SetFrame(i, time, values[o] * scale, values[o + 1] * scale); break;
+						case TransformConstraintTimeline transform: transform.SetFrame(i, time, values[o] * scale, values[o + 1] * scale, values[o + 2] * scale, values[o + 3] * scale); break;
+						case PathConstraintPositionTimeline position: position.SetFrame(i, time, values[o] * scale); break;
+						case PathConstraintMixTimeline mix: mix.SetFrame(i, time, values[o] * scale, values[o + 1] * scale); break;
+						default: throw new InvalidDataException("Animation timeline " + kind + " has no frame reader.");
 					}
-					else
-					{
-						int o = i * width;
-						switch (timeline)
-						{
-							case RotateTimeline rotate: rotate.SetFrame(i, time, values[o] * scale); break;
-							case TranslateTimeline translate: translate.SetFrame(i, time, values[o] * scale, values[o + 1] * scale); break;
-							case TransformConstraintTimeline transform: transform.SetFrame(i, time, values[o] * scale, values[o + 1] * scale, values[o + 2] * scale, values[o + 3] * scale); break;
-							case PathConstraintPositionTimeline position: position.SetFrame(i, time, values[o] * scale); break;
-							case PathConstraintMixTimeline mix: mix.SetFrame(i, time, values[o] * scale, values[o + 1] * scale); break;
-							default: throw new InvalidDataException("Animation timeline " + kind + " has no frame reader.");
-						}
-					}
-					if (timeline is CurveTimeline curve && i < count - 1)
-					{
-						int curveType = curveTypes[i];
-						if (curveType == 1) curve.SetStepped(i);
-						else if (curveType == 2) { curve.SetCurve(i, curveParams[parameter], curveParams[parameter + 1], curveParams[parameter + 2], curveParams[parameter + 3]); parameter += 4; }
-						else if (curveType != 0) throw new InvalidDataException("Unknown animation curve " + curveType);
-					}
+				}
+				if (timeline is CurveTimeline curve && i < count - 1)
+				{
+					int curveType = curveTypes[i];
+					if (curveType == 1) curve.SetStepped(i);
+					else if (curveType == 2) { curve.SetCurve(i, curveParams[parameter], curveParams[parameter + 1], curveParams[parameter + 2], curveParams[parameter + 3]); parameter += 4; }
+					else if (curveType != 0) throw new InvalidDataException("Unknown animation curve " + curveType);
 				}
 			}
-			result.Add(timeline);
 		}
-		return result;
+		return timeline;
 	}
 	public static void RequireUnsubscribedEvents(BattleAnimKitController controller)
 	{
