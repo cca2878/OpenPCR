@@ -95,6 +95,19 @@ public sealed partial class BattleSession : IDisposable
 		catch { faulted = true; throw; }
 		finally { busy = false; }
 	}
+	private int battleIndex;
+	/// <summary>Read the observations and mode-specific local settlement of this wave.</summary>
+	public BattleWaveResult ReadEntry()
+	{
+		var battle = ReadBattleResult();
+		if (!battle.Completed) return new(battleIndex, battle, null, null);
+		if (arenaWaveNumber != 0) return new(battleIndex, battle, ReadArenaSettlement(), null);
+		if (labyrinthOwner is null) return new(battleIndex, battle, ReadClanSettlement(), null);
+		if (!PreparedBattleResultOutput.IsLabyrinthExComplete(outputOwner)) return new(battleIndex, battle, ReadLabyrinthSettlement(), null);
+		var ex = ReadLabyrinthExSettlement();
+		return new(battleIndex, battle, ex, ex.IsFinalTeam ? null : LabyrinthExState.FromSettlement(ex));
+	}
+
 	/// <summary>Settlement of a completed clan battle or trial.</summary>
 	public ClanBattleSettlement ReadClanSettlement()
 	{

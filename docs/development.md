@@ -58,6 +58,7 @@ dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --chec
 以下测试需要 `202611101034` 的资源根：
 
 ```bash
+dotnet tests/OpenPCR.Host.Tests/bin/Release/net10.0/OpenPCR.Host.Tests.dll <resources> --library-api
 python tools/tests/test_battle_editor.py --resources <resources> --master-version 202611101034 -v
 python tools/tests/test_labyrinth_editor.py --resources <resources> -v
 dotnet run --no-build -c Release --project tests/OpenPCR.Host.Tests -- \

@@ -29,10 +29,10 @@ internal static class BattlePlanner
 
 	internal static long ReleaseTime(bool released) => released ? 1 : 3;
 
-	internal static PlannedBattle PlanClan(BattleRequest request, GrowthMasterData master)
+	internal static PlannedBattle PlanClan(ClanBattleRequest request, string masterVersion, GrowthMasterData master)
 	{
-		var clan = request.ClanBattle ?? throw new InvalidOperationException("Not a clan battle request.");
-		var battle = request.Battles[0];
+		var clan = request.ClanBattle;
+		var battle = request.Battle.Formation();
 		var map = ClanMapRow(master, clan.ClanBattleId, clan.Phase, clan.LapNum);
 		int waveGroup = map.Int("wave_group_id_" + clan.OrderNum);
 		// wave_group_data is keyed by id; drop variants repeat other wave_group_id values, a clan wave group has one row.
@@ -53,11 +53,12 @@ internal static class BattlePlanner
 			clanScene = new BattleClan(0, enemies[0], maxHp, currentHp, clan.QuadSpeed, false, clan.ClanBattleId, lap, clan.Phase, clan.OrderNum, 0, 0, false, 0, 0);
 		}
 		var scene = new BattleScene(clan.IsTrial ? 32 : 9, enemies, timeLimit, 0, battle.Seed, new[] { background }, clanScene, trialScene);
-		var support = clan.Support is { } selected ? Support(selected.UnitData) : null;
+		var support = request.Battle.Party.Support;
 		var settings = Settings(request.Settings, battle.Opening, bossInfinityHp: clan.InfinityHp, clanRehearsalMaxSpeed: clan.IsTrial ? null : clan.QuadSpeed ? 4 : 2);
-		var definition = new BattleDefinition(request.MasterVersion, battle.Party.ToArray(), clan.Support is { } s ? new BattleSupportIdentity(s.UnitId, SupportOwnerViewerId) : null,
+		var definition = new BattleDefinition(masterVersion, battle.Party.ToArray(), support is not null ? new BattleSupportIdentity(support.Id, SupportOwnerViewerId) : null,
 			scene, Account(request.Player, master), settings, Logging(request.Player));
-		return new PlannedBattle(definition, Growth(request.MasterVersion, request.Player, support), Execution(battle));
+		var catalog = new CharacterSkillCatalog(master);
+		return new PlannedBattle(definition, Growth(masterVersion, request.Player, request.Battle.Party.Characters.Select(c => c.Resolve(catalog)), support), battle.Execution());
 	}
 
 	/// <summary>
@@ -73,14 +74,14 @@ internal static class BattlePlanner
 			?? throw new InvalidDataException("Lap " + value + " is outside the map of " + clanBattleId + " phase " + phase + ".");
 	}
 
-	internal static BattleDefinition ArenaDefinition(BattleRequest request, BattleEntryInput battle, PreparedArenaRoster arena, GrowthMasterData master)
+	internal static BattleDefinition ArenaDefinition(ArenaChallenge request, string masterVersion, BattleFormation battle, PreparedArenaRoster arena, GrowthMasterData master)
 	{
 		var scene = new BattleScene((int)arena.Category, arena.Defenders.Select(unit => unit.Unique.Id).ToArray(), 90, 0, battle.Seed, new[] { arena.Background }, null, null);
-		return new(request.MasterVersion, battle.Party.ToArray(), null, scene, Account(request.Player, master),
+		return new(masterVersion, battle.Party.ToArray(), null, scene, Account(request.Player, master),
 			Settings(request.Settings, battle.Opening, false, null), Logging(request.Player));
 	}
 
-	internal static BattleExecutionInputs Execution(BattleEntryInput battle) => new(battle.Opening.Auto, battle.Opening.SetUnits.ToArray(), battle.OperationList.ToArray());
+	internal static BattleExecutionInputs Execution(BattleEntryInput battle) => battle.Round().Execution();
 
 	/// <summary>Device settings plus one battle's opening: speed 1/2/4 is speed-up off, on, on with the quadruple preference.</summary>
 	internal static BattleSettings Settings(BattleDeviceSettings device, BattleOpening opening, bool bossInfinityHp, int? clanRehearsalMaxSpeed)
@@ -88,25 +89,26 @@ internal static class BattlePlanner
 			device.AdvantageAndBreakdownBonusShows, device.MultiTargetFirst, device.TalentFormationBonusFirst, clanRehearsalMaxSpeed,
 			new BattleAutoSpeed(SystemSettingDefine.eTypeButtonState.ON, opening.Auto, false, opening.Speed > 1), device.PlayMultiTargetAppearance, opening.Speed == 4);
 
-	internal static BattleAccountEnvironment Account(BattlePlayerInput player, GrowthMasterData master)
+	internal static BattleAccountEnvironment Account(BattlePlayer player, GrowthMasterData master)
 	{
 		var release = master.Require("content_release_data", ("system_id", KnightEnhanceSystemId));
 		int questId = release.Int("quest_id"), teamLevel = release.Int("team_level");
-		bool teamReached = teamLevel <= 0 || player.UserInfo.TeamLevel >= teamLevel;
+		bool teamReached = teamLevel <= 0 || player.TeamLevel >= teamLevel;
 		if (player.Releases.KnightEnhance && !teamReached) throw new InvalidDataException("Releases.KnightEnhance needs team level " + teamLevel + ".");
 		if (!player.Releases.KnightEnhance && teamReached && questId <= 0) throw new InvalidDataException("Knight enhancement has no quest condition at this team level; Releases.KnightEnhance must be true.");
 		var quests = player.Releases.KnightEnhance && questId > 0 ? new[] { new BattleQuest(questId, 1, 0, 0, 0) } : Array.Empty<BattleQuest>();
 		// Largest cleared normal quest ID, or -1 when none are available.
 		int arrival = quests.Length > 0 && unchecked((uint)(questId - 11000000)) < 1000000u ? questId : -1;
-		var values = new BattleEnvironment(PlayerViewerId, player.Errm, 0, ReleaseTime(player.Releases.SlipDamageLogBarrier), arrival, quests);
-		return new BattleAccountEnvironment(player.UserInfo.TeamLevel, PlannedNow, values);
+		var values = new BattleEnvironment(PlayerViewerId, player.EnergyRecoveryRateMax, 0, ReleaseTime(player.Releases.SlipDamageLogBarrier), arrival, quests);
+		return new BattleAccountEnvironment(player.TeamLevel, PlannedNow, values);
 	}
 
 	/// <summary>ini_setting log types (missing types are 0) and the effective switches BattleLog.GetLogEnable derives from them.</summary>
-	internal static BattleLogging Logging(BattlePlayerInput player)
+	internal static BattleLogging Logging(BattlePlayerInput player) => Logging(BattlePlayer.FromInput(player));
+	internal static BattleLogging Logging(BattlePlayer player)
 	{
 		var types = typeof(BattleLogType).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(property => property.Name);
-		var account = types.ToDictionary(name => name, name => (long)player.IniSetting.BattleLogType.GetValueOrDefault(Snake(name)));
+		var account = types.ToDictionary(name => name, name => (long)player.LogSwitches.GetValueOrDefault(Snake(name)));
 		var effective = new Dictionary<int, bool> { [-1] = false };
 		foreach (eBattleLogType type in Enum.GetValues<eBattleLogType>())
 		{
@@ -114,25 +116,28 @@ internal static class BattlePlanner
 			string name = Pascal(type.ToString());
 			if (account.TryGetValue(name, out long value)) effective[(int)type] = value == 1;
 		}
-		return new BattleLogging(account, effective, player.IniSetting.LogBarrier.Coefficient, player.IniSetting.LogBarrier.Threshold);
+		return new BattleLogging(account, effective, player.DamageBarrier.Coefficient, player.DamageBarrier.Threshold);
 	}
 
 	internal static GrowthInputs Growth(string masterVersion, BattlePlayerInput player, RawSupportUnit? support)
-	{
-		var units = player.UnitList.ToDictionary(unit => unit.Id, Unit);
-		var inventory = (player.UserExEquip ?? Array.Empty<WireExEquipment>()).ToDictionary(item => item.SerialId,
-			item => new RawExEquipment(item.SerialId, item.ExEquipmentId, item.EnhancementPt, item.Rank, SubStatuses(item.SubStatus)));
-		return new GrowthInputs(masterVersion, player.UserInfo.TeamLevel, player.Releases.ChangeRarity, player.Releases.SkillLevelSync,
-			player.ReadStoryIds.ToArray(), units, inventory, Team(player.PrincessKnightInfo, player.UnitRoleList), null, support);
-	}
+		=> Growth(masterVersion, BattlePlayer.FromInput(player), player.UnitList.Select(Unit), support);
+
+	internal static GrowthInputs Growth(string masterVersion, BattlePlayer player, IEnumerable<RawUnit> units, RawSupportUnit? support = null)
+		=> new(masterVersion, player.TeamLevel, player.Releases.ChangeRarity, player.Releases.SkillLevelSync,
+			player.ReadStoryIds.ToArray(), units.ToDictionary(u => u.Id), player.ExInventory.ToDictionary(e => e.SerialId), player.Enhancements, null, support);
 
 	internal static RawTeamEnhance Team(WirePrincessKnight? info, WireUnitRole[] roles)
-		=> new(info is { } knight ? new RawPrincessKnight(
+	{
+		if (roles.Any(r => r is null) || info is { } k && (k.TalentLevelInfoList is null || k.TalentSkillLastEnhancedPageNodeList is null ||
+			k.TalentLevelInfoList.Any(v => v is null) || k.TalentSkillLastEnhancedPageNodeList.Any(v => v is null)))
+			throw new InvalidDataException("Missing role or knight enhancement input.");
+		return new(info is { } knight ? new RawPrincessKnight(
 				knight.TalentLevelInfoList.Select(level => new RawTalentLevel(level.TalentId, level.TotalPoint)).ToArray(),
 				knight.TalentSkillLastEnhancedPageNodeList.Select(Node).ToArray(), knight.TeamSkillLatestNode is { } latest ? Node(latest) : null) : null,
 			roles.Select(role => new RawUnitRole(role.UnitRoleId,
 				new[] { role.SlotLevel1, role.SlotLevel2, role.SlotLevel3, role.SlotLevel4 },
 				new[] { role.EnhanceLevel1, role.EnhanceLevel2, role.EnhanceLevel3, role.EnhanceLevel4 })).ToArray());
+	}
 
 	/// <summary>Client UnitData parse defaults: missing lists are empty, missing skin and unlock slots are null.</summary>
 	internal static RawUnit Unit(WireUnit unit) => new(unit.Id, unit.UnitLevel, unit.UnitRarity, unit.BattleRarity, unit.PromotionLevel, unit.ExceedStage,
@@ -174,7 +179,7 @@ internal static class BattlePlanner
 	private static RawSupportEquipSlot Light(WireLightEquipSlot slot) => new(Flag(slot.IsSlot), slot.EnhancementPt, slot.Rank);
 	private static RawExEquipSlot[] ExSlots(WireExEquipSlot[]? slots) => (slots ?? Array.Empty<WireExEquipSlot>()).Select(slot =>
 		new RawExEquipSlot(slot.SerialId, slot.ExEquipmentId, slot.EnhancementPt, SubStatuses(slot.SubStatus))).ToArray();
-	private static RawExSubStatus[] SubStatuses(WireExSubStatus[]? subs) => (subs ?? Array.Empty<WireExSubStatus>()).Select(sub => new RawExSubStatus(sub.SlotNumber, sub.Status, sub.Step, sub.IsLock is { } lockValue && Flag(lockValue) ? 1 : 0)).ToArray();
+	internal static RawExSubStatus[] SubStatuses(WireExSubStatus[]? subs) => (subs ?? Array.Empty<WireExSubStatus>()).Select(sub => new RawExSubStatus(sub.SlotNumber, sub.Status, sub.Step, sub.IsLock is { } lockValue && Flag(lockValue) ? 1 : 0)).ToArray();
 	private static RawSkill[] Skills(WireSkill[] skills) => skills.Select(skill => new RawSkill(skill.SkillId, skill.SkillLevel, skill.SlotNumber)).ToArray();
 	private static RawSkin? Skin(WireSkin? skin) => skin is null ? null : new RawSkin(skin.IconSkinId, skin.SdSkinId, skin.StillSkinId, skin.MotionId);
 	private static RawUnlockRarity6? Unlock(WireUnlockRarity6? unlock) => unlock is null ? null

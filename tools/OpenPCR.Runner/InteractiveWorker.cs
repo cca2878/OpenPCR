@@ -16,17 +16,15 @@ internal static class InteractiveWorker
 		// A request runs as a sequence; a prepared handle runs as one battle.
 		BattleSequence? sequence = null;
 		BattleSession? session = null;
-		bool labyrinth = false;
-		bool arena = false;
 		var checkpoints = new Dictionary<long, OpenPCR.Checkpoint.Checkpoint>();
-		var preparations = new Dictionary<long, (PreparedBattleInputs Inputs, BattleExecutionInputs Execution, bool Labyrinth)>();
+		var preparations = new Dictionary<long, PreparedBattle>();
 		long nextPreparation = 0;
 		long nextCheckpoint = 0;
 		void DisposeSession()
 		{
 			DropCheckpoints();
 			if (sequence is not null) sequence.Dispose(); else session?.Dispose();
-			session = null; sequence = null; labyrinth = false; arena = false;
+			session = null; sequence = null;
 		}
 		void DropCheckpoints()
 		{
@@ -36,12 +34,8 @@ internal static class InteractiveWorker
 		// A sequence moves to its next battle when the active one completed; checkpoints belong to the finished battle.
 		void AdvanceIfReady()
 		{
-			if (sequence is not null && sequence.Current.Completed && sequence.CanAdvance) { DropCheckpoints(); sequence.Advance(); }
-		}
-		void RequireOperations()
-		{
-			if (arena) throw new NotSupportedException("Arena battles do not accept player operations or UB exploration.");
-			if (labyrinth) throw new NotSupportedException("Labyrinth battles take AUTO, speed and SET in the request; player operations and UB exploration are not supported.");
+			if (sequence?.Status == BattleSequenceStatus.MissingParty) throw new InvalidDataException("GrandArena is undecided; supply the third party and its seed.");
+			if (sequence is not null && sequence.CanAdvance) { DropCheckpoints(); sequence.Advance(); }
 		}
 		void RequireNone() { if (session is not null || sequence is not null) throw new InvalidOperationException("Dispose the current session first."); }
 		BattleUpdateClock? Clock(JsonElement arguments) => arguments.TryGetProperty("clock", out var value)
@@ -49,6 +43,7 @@ internal static class InteractiveWorker
 		BattleSession RequireSession() => sequence?.Current ?? session ?? throw new InvalidOperationException("Create a session first.");
 		object Status()
 		{
+			if (sequence?.TransitionError is { } error) return new { faulted = true, index = sequence.Index, message = error.Message };
 			var current = RequireSession();
 			if (current.IsFaulted) return new { faulted = true };
 			return new
@@ -63,10 +58,9 @@ internal static class InteractiveWorker
 		}
 		BattleRunResult Result()
 		{
-			if (sequence is not null) return sequence.ReadResult();
-			var current = RequireSession(); var battle = current.ReadBattleResult();
-			object? settlement = !battle.Completed ? null : arena ? current.ReadArenaSettlement() : labyrinth ? current.ReadLabyrinthSettlement() : current.ReadClanSettlement();
-			return new(BattleRunResult.CurrentSchema, battle.Completed, new[] { new BattleRunEntry(0, battle, settlement, null) }, null);
+			if (sequence is not null) return BattleRunResult.From(sequence.ReadResult());
+			var entry = RequireSession().ReadEntry();
+			return new(BattleRunResult.CurrentSchema, entry.Battle.Completed, new[] { new BattleRunEntry(entry.Index, entry.Battle, entry.Settlement, entry.Next) }, null);
 		}
 		try
 		{
@@ -96,15 +90,8 @@ internal static class InteractiveWorker
 							string prepareResources = arguments.GetProperty("resources").GetString() ?? throw new ArgumentException("resources is required.");
 							if (toPrepare.GrandArena is not null)
 								throw new NotSupportedException("Create the Grand Arena sequence with create(request).");
-							(PreparedBattleInputs Inputs, BattleExecutionInputs Execution, bool Labyrinth) ready;
-							if (toPrepare.Arena is not null) { var wave = ArenaBattlePreparer.PrepareInputs(toPrepare, prepareResources); ready = (wave.Inputs, wave.Execution, false); }
-							else if (toPrepare.ClanBattle is not null) { var clan = BattlePreparer.Prepare(toPrepare, prepareResources); ready = (clan.Inputs, clan.Execution, false); }
-							else
-							{
-								var lab = LabyrinthBattlePreparer.Prepare(toPrepare, prepareResources);
-								if (lab.State is not null) throw new NotSupportedException("A Labyrinth EX request is a battle sequence; run it with create.");
-								ready = (lab.Inputs, lab.Execution, true);
-							}
+							var ready = BattlePreparer.Prepare(toPrepare, prepareResources);
+							if (ready is PreparedLabyrinthBattle { State: not null }) throw new NotSupportedException("A Labyrinth EX request is a battle sequence; run it with create.");
 							long preparationId = ++nextPreparation; preparations.Add(preparationId, ready);
 							result = new { preparedId = preparationId, masterVersion = ready.Inputs.Definition.MasterVersion }; break;
 						case "create":
@@ -115,13 +102,12 @@ internal static class InteractiveWorker
 								if (arguments.TryGetProperty("request", out _)) throw new ArgumentException("create takes either request or preparedId.");
 								var clock = Clock(arguments);
 								if (!preparations.Remove(preparedElement.GetInt64(), out var handle)) throw new ArgumentException("Unknown or consumed preparedId.");
-								session = BattleSession.Create(handle.Inputs, runOptions, handle.Execution, clock: clock); labyrinth = handle.Labyrinth; arena = handle.Inputs.Products.Arena is not null;
+								session = BattleSession.Create(handle, runOptions, clock: clock);
 							}
 							else
 							{
 								var toRun = BattleRequest.Parse(arguments.GetProperty("request").GetRawText());
-								sequence = BattleSequence.Start(toRun, runOptions, clock: Clock(arguments)); labyrinth = toRun.Labyrinth is not null;
-								arena = toRun.Arena is not null || toRun.GrandArena is not null;
+								sequence = BattleSequence.Start(toRun, runOptions, clock: Clock(arguments));
 							}
 							result = Status(); break;
 						case "drop-prepared":
@@ -133,8 +119,11 @@ internal static class InteractiveWorker
 							if (sequence is not null)
 							{
 								int before = sequence.Index;
-								sequence.RunToEnd();
-								if (sequence.Index != before) DropCheckpoints();
+								try
+								{
+									if (sequence.RunToEnd().Status == BattleSequenceStatus.MissingParty) throw new InvalidDataException("GrandArena is undecided; supply the third party and its seed.");
+								}
+								finally { if (sequence.Index != before) DropCheckpoints(); }
 							}
 							else RequireSession().RunToEnd();
 							result = Status(); break;
@@ -144,13 +133,12 @@ internal static class InteractiveWorker
 						case "sequence-state": result = sequence?.State ?? throw new InvalidOperationException("sequence-state requires a Labyrinth EX sequence."); break;
 						case "terminal-trace": result = RequireSession().ReadTerminalTrace(); break;
 						case "inputs": result = RequireSession().ReadPlayerInputs(); break;
-						case "begin-ub-exploration": RequireOperations(); RequireSession().BeginUbExploration(); result = RequireSession().ReadUbExploration(); break;
-						case "end-ub-exploration": RequireOperations(); RequireSession().EndUbExploration(); result = RequireSession().ReadUbExploration(); break;
+						case "begin-ub-exploration": RequireSession().BeginUbExploration(); result = RequireSession().ReadUbExploration(); break;
+						case "end-ub-exploration": RequireSession().EndUbExploration(); result = RequireSession().ReadUbExploration(); break;
 						case "ub-status": result = RequireSession().ReadUbExploration(); break;
-						case "advance-ub-decision": RequireOperations(); result = RequireSession().AdvanceToUbDecision(arguments.GetProperty("frames").GetInt32()); break;
-						case "choose-ub": RequireOperations(); result = RequireSession().ChooseUb(arguments.GetProperty("decisionId").GetInt64(), arguments.GetProperty("unitId").GetInt32()); break;
+						case "advance-ub-decision": result = RequireSession().AdvanceToUbDecision(arguments.GetProperty("frames").GetInt32()); break;
+						case "choose-ub": result = RequireSession().ChooseUb(arguments.GetProperty("decisionId").GetInt64(), arguments.GetProperty("unitId").GetInt32()); break;
 						case "replace-operations":
-							RequireOperations();
 							var operations = arguments.GetProperty("operations").Deserialize<PlayerOperation[]>(json) ?? throw new ArgumentException("operations must be an array.");
 							RequireSession().ReplaceFutureOperations(operations); result = RequireSession().ReadPlayerInputs(); break;
 						case "capture":
@@ -174,7 +162,7 @@ internal static class InteractiveWorker
 				}
 				catch (Exception exception)
 				{
-					response = new { id, ok = false, error = new { code = exception.GetType().Name, message = exception.Message, faulted = (sequence?.Current ?? session)?.IsFaulted ?? false } };
+					response = new { id, ok = false, error = new { code = exception.GetType().Name, message = exception.Message, faulted = sequence?.TransitionError is not null || (sequence?.Current ?? session)?.IsFaulted == true } };
 				}
 				protocol.WriteLine(JsonSerializer.Serialize(response, json));
 				if (shutdown) return 0;

@@ -21,30 +21,41 @@ public sealed record ArenaDefenseInput(
 
 internal static class ArenaRequestValidation
 {
-	internal static void Validate(BattleRequest request)
+	internal static ArenaDuel Import(BattleEntryInput battle, int index, bool grand, IReadOnlyDictionary<int, WireUnit> owned)
 	{
-		int count = request.Battles.Length;
-		bool grand = request.GrandArena is not null;
-		var context = (request.Arena ?? request.GrandArena)!;
-		if (context.OpponentTeamLevel <= 0 || (grand ? count is < 2 or > 3 : count != 1))
-			throw new InvalidDataException("Arena requires a positive opponent_team_level and one JJC or two to three PJJC parties.");
-		if (context.Roles is { } roles && (roles.Any(role => role is null) || roles.Select(role => role.UnitRoleId).Distinct().Count() != roles.Length))
-			throw new InvalidDataException("Arena opponent role identities must be unique.");
-		if (context.Knight is { } knight && (knight.TalentLevelInfoList is null || knight.TalentSkillLastEnhancedPageNodeList is null ||
-			knight.TalentLevelInfoList.Any(level => level is null) || knight.TalentSkillLastEnhancedPageNodeList.Any(node => node is null)))
-			throw new InvalidDataException("Arena opponent knight enhancement lists must contain valid entries.");
+		var opponent = battle.ArenaOpponent ?? throw new InvalidDataException("Arena battle is missing Opponent.");
+		if (grand ? opponent.ArenaDeck is not null || opponent.WaveNum != index + 1 || opponent.Seed != battle.Seed
+			: opponent.VersusDeck is not null || opponent.WaveNum is not null || opponent.Seed is not null)
+			throw new InvalidDataException("Wrong opponent source, wave_num or seed for this arena party.");
+		if (battle.Opening is not { Auto: true, SetUnits.Length: 0 } || battle.OperationList.Length != 0)
+			throw new InvalidDataException("Arena requires AUTO with no SET or player operations.");
+		var deck = (grand ? opponent.VersusDeck : opponent.ArenaDeck) ?? throw new InvalidDataException("Missing arena defender deck.");
+		CheckDeck(deck);
+		return new(BattleParty.FromDeck(battle.Party, owned), new BattleParty(deck.Select(BattleCharacter.FromUnit).ToArray()), battle.Seed, battle.Opening.Speed);
+	}
+
+	internal static void Validate(ArenaChallenge request)
+	{
+		int count = request.BattleCount;
+		if (request.DefenderLevel <= 0 || request is GrandArenaRequest && count is not (2 or 3))
+			throw new InvalidDataException("Arena requires an opponent team level and one JJC or two to three PJJC parties.");
+		BattlePlayer.CheckTeam(request.DefenderEnhancements);
 		var attackers = new HashSet<int>();
 		var defenders = new HashSet<int>();
 		for (int index = 0; index < count; index++)
 		{
-			var battle = request.Battles[index];
-			var opponent = battle.ArenaOpponent ?? throw new InvalidDataException("Arena battle is missing Opponent.");
-			if (grand ? opponent.ArenaDeck is not null || opponent.WaveNum != index + 1 || opponent.Seed != battle.Seed
-				: opponent.VersusDeck is not null || opponent.WaveNum is not null || opponent.Seed is not null)
-				throw new InvalidDataException("Wrong opponent source, wave_num or seed for this arena party.");
-			var deck = (grand ? opponent.VersusDeck : opponent.ArenaDeck) ?? throw new InvalidDataException("Missing arena defender deck.");
-			CheckDeck(deck);
-			if (battle.Party.Where(id => id != 0).Any(id => !attackers.Add(id)) || deck.Any(unit => !defenders.Add(unit.Id)))
+			var battle = request.DuelAt(index) ?? throw new InvalidDataException("Missing arena duel.");
+			if (battle.Attackers is null || battle.Defenders is null || battle.Defenders.SupportSlot.HasValue || !battle.Defenders.Characters.Any())
+				throw new InvalidDataException("Arena requires one to five defenders and an attack party.");
+			foreach (var c in battle.Attackers.Characters) c.Validate();
+			battle.Formation().Validate($"Arena party {index + 1}");
+			foreach (var c in battle.Defenders.Characters)
+			{
+				c.Validate();
+				if (c.ExEquipment.Length is not (0 or 3) || c.ExEquipment.Any(slot => slot.SerialId != 0))
+					throw new InvalidDataException($"Arena defender {c.Id} requires empty or three direct EX slots.");
+			}
+			if (battle.Attackers.Characters.Any(c => !attackers.Add(c.Id)) || battle.Defenders.Characters.Any(c => !defenders.Add(c.Id)))
 				throw new InvalidDataException("GrandArena repeats a unit on the same side across parties.");
 		}
 	}

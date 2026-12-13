@@ -29,7 +29,7 @@ public sealed partial class BattleSession
 	public void BeginUbExploration()
 	{
 		RequireAvailable();
-		if (arenaWaveNumber != 0) throw new NotSupportedException("Arena battles use automatic UB activation.");
+		RequirePlayerOperations();
 		if (state.UbExploration) throw new InvalidOperationException("UB exploration is already enabled.");
 		if (Completed || Exhausted) throw new InvalidOperationException("Restore an earlier checkpoint before beginning UB exploration.");
 		busy = true;
@@ -45,7 +45,7 @@ public sealed partial class BattleSession
 	/// <summary>Resume ordinary frame stepping with the current controls and an empty future input queue.</summary>
 	public void EndUbExploration()
 	{
-		RequireAvailable(); state.UbExploration = false; state.UbDecisionId = 0;
+		RequirePlayerOperations(); state.UbExploration = false; state.UbDecisionId = 0;
 		ClearUbAnchor();
 	}
 	/// <summary>Return an independent handle to the cached decision image; no new graph capture is performed.</summary>
@@ -122,6 +122,7 @@ public sealed partial class BattleSession
 	}
 	private void RequireUbExploration()
 	{
+		RequirePlayerOperations();
 		if (!state.UbExploration) throw new InvalidOperationException("Begin UB exploration first.");
 	}
 	private SavedCheckpoint CaptureUbAnchor()

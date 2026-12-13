@@ -3,6 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+if (args is [var libraryResources, "--library-api"])
+{
+	LibraryApiTests.Run(Path.GetFullPath(libraryResources));
+	return 0;
+}
 if (args is [var arenaResources, "--arena-products"])
 {
 	ArenaRequestTests.CheckPreparation(Path.GetFullPath(arenaResources));

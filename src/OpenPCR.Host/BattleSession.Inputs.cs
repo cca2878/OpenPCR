@@ -5,6 +5,14 @@ namespace OpenPCR.Host;
 
 public sealed partial class BattleSession
 {
+	/// <summary>Whether the mode supports live AUTO/SET changes and manual UB decisions.</summary>
+	public bool SupportsPlayerOperations { get { RequireAvailable(); return arenaWaveNumber == 0 && labyrinthOwner is null; } }
+
+	private void RequirePlayerOperations()
+	{
+		if (!SupportsPlayerOperations) throw new NotSupportedException("This mode does not support live player operations or UB exploration.");
+	}
+
 	/// <summary>Read the pending timeline and earliest anchors accepted at this frame boundary.</summary>
 	public PlayerInputState ReadPlayerInputs()
 	{
@@ -16,7 +24,7 @@ public sealed partial class BattleSession
 	{
 		RequireAvailable();
 		ArgumentNullException.ThrowIfNull(operations);
-		if (arenaWaveNumber != 0) throw new NotSupportedException("Arena battles do not accept player operations.");
+		RequirePlayerOperations();
 		if (state.UbExploration) throw new InvalidOperationException("Use ChooseUb, or end UB exploration before editing player controls.");
 		if (Completed || Exhausted) throw new InvalidOperationException("Restore an earlier checkpoint before editing a stopped battle.");
 		busy = true;

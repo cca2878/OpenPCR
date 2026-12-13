@@ -1,0 +1,161 @@
+using System;
+using System.IO;
+using System.Linq;
+using OpenPCR.Host;
+
+internal static class LibraryApiTests
+{
+	internal static void Run(string resources)
+	{
+		var options = new BattleRunOptions(resources, 50000);
+		BattleRequest Read(string name) => BattleRequest.Read("examples/battles/" + name + ".json");
+		var example = Read("arena");
+		var simulator = new BattleSimulator(resources, example.MasterVersion);
+		var duel = example.Battles[0];
+		var imported = (ArenaRequest)simulator.Import(example);
+		var unit = new BattleCharacter(100101, Level: 100, Rarity: 3, Rank: 1, CharacterSkills.All(100));
+		var defender = unit with { Level = 120, Bonus = imported.Opponent.Party.Slots[0]!.Bonus };
+		var opponent = new ArenaOpponent(example.Arena!.OpponentTeamLevel, new BattleParty(defender), imported.Opponent.Enhancements);
+		var arena = new ArenaRequest(imported.Player, example.Settings, new BattleParty(unit), opponent, duel.Seed, duel.Opening.Speed);
+		CheckStandardSkills(simulator, arena, unit);
+		var single = simulator.Run(arena);
+		var wire = BattleRunner.Run(example, options).Battles.Single();
+		Check(single.Settlement is { } settle && settle.Hp.SequenceEqual(((ArenaWaveSettlement)wire.Settlement!).Hp) &&
+			single.Battle.Csv == wire.Battle.Csv && single.Battle.ScriptExceptions is null, "Typed and v2 arena runs differ.");
+		Check(simulator.Run(arena, maxEngineFrames: 1).Settlement is null, "Frame budget produced a settlement.");
+
+		var changed = simulator.Run(arena with { Party = new BattleParty(unit with { Level = 50 }), Settings = arena.Settings with { FrameRate = 30 } });
+		Check(changed.Battle.Units.First(u => !u.Enemy).MaxHp < single.Battle.Units.First(u => !u.Enemy).MaxHp, "The simulator reused the previous player's stats.");
+		var arenaWave = simulator.Prepare(arena);
+		var otherVersion = new BattleSimulator(resources, "200001010000");
+		RejectDeployment(() => otherVersion.Import(example));
+		RejectDeployment(() => otherVersion.CreateSession(arenaWave).Dispose());
+		RejectDeployment(() => new BattleSimulator(Path.Combine(resources, "another-root"), simulator.MasterVersion).CreateSession(arenaWave).Dispose());
+		Check(simulator.Run(arenaWave).Battle.Csv == single.Battle.Csv, "An incompatible deployment consumed the prepared wave.");
+
+		var grand = (GrandArenaRequest)simulator.Import(Read("grand-arena"));
+		var reference = simulator.Run(grand);
+		using (var sequence = simulator.Start(grand))
+		{
+			grand.Battles[1] = grand.Battles[1] with { Attackers = new BattleParty() };
+			grand.Player.LogSwitches.Clear();
+			sequence.Current.RunToEnd();
+			Check(sequence.Status == BattleSequenceStatus.ReadyToAdvance, "Cannot advance after first wave.");
+			sequence.Advance();
+			var history = sequence.ReadResult().Battles[0];
+			history.Battle.Units[0] = history.Battle.Units[0] with { Hp = -17 };
+			((ArenaWaveSettlement)history.Settlement!).Hp[0] = new("attacker", -17, -17);
+			var result = sequence.RunToEnd();
+			Check(result.Status == BattleSequenceStatus.Completed && result.Battles.Count == reference.Battles.Count &&
+				result.Battles.Zip(reference.Battles).All(pair => pair.First.Battle.Csv == pair.Second.Battle.Csv &&
+					pair.First.Battle.Units.SequenceEqual(pair.Second.Battle.Units) &&
+					((ArenaWaveSettlement)pair.First.Settlement!).Hp.SequenceEqual(pair.Second.Settlement!.Hp)), "Caller mutation changed a wave or its history.");
+		}
+		grand = (GrandArenaRequest)simulator.Import(Read("grand-arena"));
+		var second = grand.Battles[1];
+		var tied = grand with { Battles = [grand.Battles[0], second with { Defenders = new BattleParty(second.Defenders.Slots[0]! with { Level = 1, Rarity = 1, Bonus = null }) }] };
+		var undecided = simulator.Run(tied);
+		Check(undecided.Status == BattleSequenceStatus.MissingParty && undecided.Score.AttackerWins == 1 &&
+			undecided.Score.DefenderWins == 1 && !undecided.Score.Completed, "Undecided two-party match lost its score.");
+
+		var bad = second.Defenders.Slots[0]! with { ExEquipment = [new(0, int.MaxValue, 0, null), new(0, 0, 0, null), new(0, 0, 0, null)] };
+		grand.Battles[1] = second with { Defenders = new BattleParty(bad) };
+		using (var sequence = simulator.Start(grand))
+		{
+			sequence.Current.RunToEnd();
+			try { sequence.Advance(); throw new Exception("Invalid second wave started."); }
+			catch (InvalidDataException error) when (error.Message.Contains("EX slot")) { }
+			var partial = sequence.ReadResult();
+			Check(sequence.TransitionError is InvalidDataException && sequence.Index == 1 && partial.Status == BattleSequenceStatus.Faulted &&
+				!partial.Completed && partial.Battles.Count == 1 && partial.Battles[0].Settlement is ArenaWaveSettlement, "Failed transition lost the first settlement.");
+		}
+
+		var lab = (LabyrinthRequest)simulator.Import(Read("labyrinth-normal"));
+		var prepared = simulator.Prepare(lab);
+		var operation = new PlayerOperation(PlayerOperationAnchor.BattleFrame, 200, "auto_mode", Value: true);
+		RejectControls(() => BattleSession.Create(prepared.Inputs, options, prepared.Execution with { Operations = [operation] }).Dispose());
+		using (var session = simulator.CreateSession(prepared))
+		{
+			Check(!session.SupportsPlayerOperations, "Labyrinth advertised live controls.");
+			RejectControls(() => session.ReplaceFutureOperations([operation]));
+			RejectControls(session.BeginUbExploration);
+			Check(!session.IsFaulted && session.ReadPlayerInputs().Operations.Length == 0, "Rejected controls modified a session.");
+		}
+		var ex = (LabyrinthRequest)simulator.Import(Read("labyrinth-ex"));
+		var challenge = simulator.Run(ex);
+		var next = challenge.Battles.First().Next ?? throw new Exception("Expected EX continuation.");
+		var resumed = simulator.Run(ex with { Labyrinth = ex.Labyrinth with { StartState = next } });
+		Check(challenge.Outcome is not null && resumed.Outcome is not null &&
+			resumed.Battles.First().Index == next.PartyIndex && resumed.Battles.Last().Battle.Csv == challenge.Battles.Last().Battle.Csv,
+			"EX resume did not reproduce the final party.");
+		var clan = (ClanBattleRequest)simulator.Import(Read("trial"));
+		var support = new OpenPCR.Growth.RawSupportUnit(100201, 100, 3, 0, 7, 0, 0, null, [100], [90, 80], [70], [], [], [], [], null, null);
+		var supported = clan with { Battle = clan.Battle with { Party = new BattleParty(unit).WithSupport(4, support) } };
+		var supportInput = simulator.Prepare(supported).Inputs;
+		Check(supportInput.Definition.Party.SequenceEqual(new[] { unit.Id, 0, 0, 0, 1 }) && supportInput.Products.Support?.Unique.Id == support.Id,
+			"The training support was not bound to the specified party slot.");
+		using (var session = simulator.CreateSession(simulator.Prepare(clan)))
+		{
+			Check(session.SupportsPlayerOperations, "Trial lost live player controls.");
+			using var checkpoint = session.Capture();
+			session.Step(90);
+			var first = session.ReadBattleResult();
+			session.Restore(checkpoint);
+			session.Step(90);
+			var again = session.ReadBattleResult();
+			Check(first.BattleFrame == again.BattleFrame && first.Csv == again.Csv && first.RandomState.Equals(again.RandomState), "Checkpoint replay changed.");
+		}
+		Check(simulator.Run(clan).Settlement is { TotalDamage: >= 0 }, "Typed trial settlement is missing.");
+		Console.WriteLine("Library API: typed runs, ownership, failed transition, controls, EX resume and checkpoint replay passed.");
+	}
+
+	private static void CheckStandardSkills(BattleSimulator simulator, ArenaRequest arena, BattleCharacter hiyori)
+	{
+		Elements.UnitData Prepare(BattleCharacter character) =>
+			simulator.Prepare(arena with { Party = new BattleParty(null, character) }, index: 0).Attackers.Single().Unique;
+
+		int[] main = [62, 0];
+		var perSlot = hiyori with { Skills = CharacterSkills.BySlot(81, main, [33]) };
+		main[0] = 9;
+		var prepared = Prepare(perSlot);
+		Check(prepared.UnionBurst[0].SkillId == 1001001 && prepared.UnionBurst[0].SkillLevel == 81 &&
+			prepared.MainSkill[0].SkillId == 1001002 && prepared.MainSkill[0].SkillLevel == 62 &&
+			prepared.MainSkill[1].SkillId == 1001003 && prepared.MainSkill[1].SkillLevel == 0 &&
+			prepared.ExSkill[0].SkillId == 1001501 && prepared.ExSkill[0].SkillLevel == 33, "Wrong standard slot identity or level.");
+
+		var saren = new BattleCharacter(110301, 300, 5, 30, CharacterSkills.BySlot(299, [260, 87], [98]))
+		{ UniqueEquipment = [new(131031, true, 1)] };
+		Check(Prepare(saren).MainSkill[0].SkillId == 1103012, "Missing equipped skill evolution below its RF threshold.");
+		var rf = Prepare(saren with { Skills = CharacterSkills.BySlot(299, [261, 87], [98]) });
+		Check(rf.MainSkill[0].SkillId == 1103212 && rf.MainSkill[0].SkillLevel == 261 && rf.MainSkill[1].SkillLevel == 87,
+			"Equipped RF skill did not follow its own invested level.");
+		var converted = Prepare(new BattleCharacter(105701, 100, 6, 7, CharacterSkills.BySlot(85, [55, 23], [90])));
+		Check(converted.Id == 105701 && converted.UnionBurst[0].SkillId == 1703011 && converted.UnionBurst[0].SkillLevel == 85 &&
+			converted.MainSkill[0].SkillId == 1703012 && converted.MainSkill[1].SkillId == 1703003 && converted.MainSkill[1].SkillLevel == 23,
+			"Rarity conversion lost identity or invested levels.");
+		var exact = Prepare(hiyori with { Skills = CharacterSkills.Exact([new(1001001, 73)], [new(1001003, 19, 1)], [], [new(1001501, 45, 2)]) });
+		Check(exact.MainSkill.Count == 1 && exact.MainSkill[0].SkillId == 1001003 && exact.MainSkill[0].SkillLevel == 19 && exact.MainSkill[0].SlotNumber == 1 &&
+			exact.FreeSkill.Single().SkillId == 1001501 && exact.FreeSkill[0].SkillLevel == 45 && exact.FreeSkill[0].SlotNumber == 2,
+			"Explicit selected skills lost their identity, level or slot.");
+		try { Prepare(hiyori with { Skills = CharacterSkills.BySlot(100, [75], [50]) }); }
+		catch (InvalidDataException error) when (error.Message.Contains("main_skill slot 2")) { return; }
+		throw new Exception("Accepted a missing level for a defined skill slot.");
+	}
+
+	private static void RejectDeployment(Action action)
+	{
+		try { action(); }
+		catch (InvalidDataException) { return; }
+		throw new Exception("Accepted an incompatible resource deployment.");
+	}
+	private static void RejectControls(Action action)
+	{
+		try { action(); }
+		catch (NotSupportedException) { return; }
+		throw new Exception("Labyrinth accepted in-battle player controls.");
+	}
+	private static void Check(bool condition, string message)
+	{
+		if (!condition) throw new Exception(message);
+	}
+}

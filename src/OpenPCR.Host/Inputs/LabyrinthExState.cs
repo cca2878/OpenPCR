@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Elements;
 using Elements.Data;
@@ -47,20 +46,39 @@ public sealed record LabyrinthExState(
 			Array.Empty<Dictionary<int, LabyrinthExUnitResultInput>>(), Array.Empty<eBattleClearType>(), null);
 	}
 	/// <summary>State for the next party from a completed nonfinal party's settlement.</summary>
-	private static readonly JsonSerializerOptions options = new() { IncludeFields = true };
 	public static LabyrinthExState FromSettlement(LabyrinthExBattleSettlement settlement)
 	{
 		ArgumentNullException.ThrowIfNull(settlement);
 		if (settlement.IsFinalTeam) throw new InvalidOperationException("The settled EX party is final; there is no next party.");
-		// The settlement's public members serialize to the same wire records this state reads.
-		T Copy<T>(object value) => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, options), options)!;
-		return new(settlement.PartyIndex + 1, Copy<LabyrinthExEnemyInput[]>(settlement.Enemies), Copy<LabyrinthExDeadInput[]>(settlement.AlreadyDeadEnemies),
-			Copy<LabyrinthExWaveInput[]>(settlement.Waves), Copy<Dictionary<int, LabyrinthExUnitResultInput>[]>(settlement.UnitResults),
-			settlement.ClearTypes.ToArray(), settlement.EnemyContinuation is null ? null : Copy<LabyrinthExContinuousInput[][]>(settlement.EnemyContinuation));
+		static LabyrinthExCounterInput[] Counters(IEnumerable<SkillLimitCounter> counters) =>
+			counters.Select(c => new LabyrinthExCounterInput(c.skill_id, c.counter)).ToArray();
+		return new(settlement.PartyIndex + 1,
+			settlement.Enemies.Select(e => new LabyrinthExEnemyInput(e.UnitId, e.IdentifyNum, e.Hp, e.Energy, Counters(e.SkillLimitCounter),
+				e.MaxHp, e.SavedHp, e.Level, e.Rarity, e.PromotionLevel, e.EnemyColor,
+				e.SkinData is { } skin ? new(skin.IconSkinId, skin.SdSkinId, skin.StillSkinId, skin.MotionId) : null)).ToArray(),
+			settlement.AlreadyDeadEnemies.Select(e => new LabyrinthExDeadInput(e.owner_viewer_id, e.unit_id, e.retired, e.hp, e.energy,
+				Counters(e.skill_limit_counter), e.damage, e.parts_list.Select(p => new LabyrinthExPartInput(p.parts_id, p.hp)).ToArray())).ToArray(),
+			settlement.Waves.Select(w => new LabyrinthExWaveInput(w.wave_num, w.unit_info_list.Select(u =>
+				new LabyrinthExWaveUnitInput(u.unit_id, u.owner_viewer_id, u.damage, u.is_alive)).ToArray(), w.remain_time)).ToArray(),
+			settlement.UnitResults.Select(r => r.ToDictionary(p => p.Key, p => new LabyrinthExUnitResultInput(p.Value.Hp, p.Value.MaxHp, p.Value.Energy))).ToArray(),
+			settlement.ClearTypes.ToArray(), settlement.EnemyContinuation?.Select(w => w.Select(e =>
+				new LabyrinthExContinuousInput(e.UnitId, e.IdentifyNum, e.Hp, e.Energy, Counters(e.SkillLimitCounter))).ToArray()).ToArray());
 	}
+
+	private static T[] Rows<T>(T[]? rows) => rows is null || rows.Any(row => row is null) ? throw new InvalidDataException("EX arrays and entries must be explicit.") : rows;
+
+	internal LabyrinthExState Copy() => this with
+	{
+		Enemies = Rows(Enemies).Select(e => e with { SkillLimitCounter = Rows(e.SkillLimitCounter).ToArray() }).ToArray(),
+		AlreadyDeadEnemies = Rows(AlreadyDeadEnemies).Select(e => e with { parts_list = Rows(e.parts_list).ToArray(), skill_limit_counter = Rows(e.skill_limit_counter).ToArray() }).ToArray(),
+		Waves = Rows(Waves).Select(w => w with { unit_info_list = Rows(w.unit_info_list).ToArray() }).ToArray(),
+		UnitResults = Rows(UnitResults).Select(r => new Dictionary<int, LabyrinthExUnitResultInput>(r)).ToArray(),
+		ClearTypes = Rows(ClearTypes).ToArray(),
+		EnemyContinuation = EnemyContinuation is null ? null : Rows(EnemyContinuation).Select(w => Rows(w).Select(e => e with { SkillLimitCounter = Rows(e.SkillLimitCounter).ToArray() }).ToArray()).ToArray()
+	};
+
 	internal PreparedLabyrinthExContext Prepare(IEnumerable<IEnumerable<int>> parties)
 	{
-		T[] Rows<T>(T[]? rows) => rows is null || rows.Any(row => row is null) ? throw new InvalidDataException("EX arrays and entries must be explicit.") : rows;
 		List<SkillLimitCounter> Counters(LabyrinthExCounterInput[] rows) => Rows(rows).Select(row => new SkillLimitCounter(row.skill_id, row.counter)).ToList();
 		TowerUnit Enemy(LabyrinthExEnemyInput row)
 		{

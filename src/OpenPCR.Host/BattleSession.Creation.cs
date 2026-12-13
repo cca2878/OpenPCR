@@ -28,6 +28,15 @@ public sealed partial class BattleSession
 		}
 	}
 
+	/// <summary>Create a session using the opening and operations supplied by preparation.</summary>
+	public static BattleSession Create(PreparedBattle battle, BattleRunOptions options, Action<BattleProgress> progress = null,
+		Action<System.Collections.ICollection> battleLogRows = null, BattleUpdateClock clock = null)
+	{
+		ArgumentNullException.ThrowIfNull(battle);
+		ArgumentNullException.ThrowIfNull(battle.Execution);
+		return Create(battle.Inputs, options, battle.Execution, progress, battleLogRows, clock);
+	}
+
 	/// <summary>Create a session from complete prepared products.</summary>
 	public static BattleSession Create(PreparedBattleInputs input, BattleRunOptions options, BattleExecutionInputs execution = null,
 		Action<BattleProgress> progress = null, Action<System.Collections.ICollection> battleLogRows = null, BattleUpdateClock clock = null)
@@ -40,6 +49,8 @@ public sealed partial class BattleSession
 		execution ??= arena is null ? BattleExecutionInputs.Manual() : new BattleExecutionInputs(true, Array.Empty<int>(), Array.Empty<PlayerOperation>());
 		if (options.MaxEngineFrames <= 0) throw new ArgumentOutOfRangeException(nameof(options.MaxEngineFrames));
 		execution = execution.Copy();
+		if (input.Labyrinth is not null && execution.Operations.Length != 0)
+			throw new NotSupportedException("Labyrinth does not support in-battle player operations.");
 		if (arena is not null && (!execution.Auto || execution.ReserveUnitIds.Length != 0 || execution.Operations.Length != 0))
 			throw new System.IO.InvalidDataException("Arena requires AUTO and empty SET and operation lists.");
 		if (PreparedAnimKitLoads.IsInitialized || SceneScripting.IsInitialized || ScriptingTime.IsInitialized || PreparedSceneOperations.IsInitialized || PreparedTransformInputs.IsInitialized || PreparedCoroutineOperations.IsInitialized || ManagerSingleton<ApiManager>.Instance != null || ManagerSingleton<DialogManager>.Instance != null || ManagerSingleton<MovieManager>.Instance != null || ManagerSingleton<ViewManager>.Instance != null || ManagerSingleton<SaveDataManager>.Instance != null || Singleton<TempData>.Instance != null || Singleton<ClanBattleTempData>.Instance != null || Singleton<BattleResourceManager>.Instance != null || Singleton<BattleUnitLoader>.Instance != null || SingletonMonoBehaviour<ExceptUIRoot>.Instance != null || SingletonMonoBehaviour<BattleHeaderController>.Instance != null || ManagerSingleton<MasterDataManager>.Instance != null || Singleton<UserData>.Instance != null || ManagerSingleton<ResourceManager>.Instance != null || RuntimeBinding.Get(typeof(BaseSingletonTree), "rootNode") != null) throw new InvalidOperationException("Battle requires an unowned runtime session.");
@@ -60,6 +71,7 @@ public sealed partial class BattleSession
 			}
 			var party = input.Consume(master);
 			session.arenaWaveNumber = arena?.WaveNumber ?? 0;
+			session.battleIndex = arena is null ? input.Labyrinth?.Ex?.PartyIndex ?? 0 : arena.WaveNumber - 1;
 			session.Initialize(definition, input.Products.Parameters, input.Products.Account, input.Products.Team, party, database, master,
 				execution, battleLogRows, input.Labyrinth, arena, clock ?? BattleUpdateClock.FixedRate(60));
 			return session;

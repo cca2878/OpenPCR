@@ -10,8 +10,9 @@ public sealed record BattleSettlementDamage(int UnitId, long ViewerId, long Dama
 /// <summary>Clan or trial settlement read from its finish request. Boss HP and remaining time are in BattleResult.</summary>
 /// <param name="ClanBattleId">Null for the clan-training finish protocol.</param>
 public sealed record ClanBattleSettlement(int? ClanBattleId, int Phase, int OrderNum, long TotalDamage,
-	BattleSettlementHp[] Hp, BattleSettlementDamage[] Damage)
+	BattleSettlementHp[] Hp, BattleSettlementDamage[] Damage) : BattleSettlement
 {
+	internal override BattleSettlement Copy() => this with { Hp = (BattleSettlementHp[])Hp.Clone(), Damage = (BattleSettlementDamage[])Damage.Clone() };
 	/// <summary>The original clan finish request (null for a trial), for replay comparisons.</summary>
 	internal object? ClanRequest { get; init; }
 	/// <summary>The finish request's battle log ID, for replay comparisons.</summary>

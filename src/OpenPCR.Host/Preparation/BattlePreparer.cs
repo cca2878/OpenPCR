@@ -9,16 +9,31 @@ namespace OpenPCR.Host;
 /// <summary>Raw growth preparation, completed before Native Awake/Init. Every invocation returns fresh products.</summary>
 public static class BattlePreparer
 {
-	/// <summary>Prepare a v2 clan or training-ground battle; returns the products and the starting execution inputs.</summary>
-	public static (PreparedBattleInputs Inputs, BattleExecutionInputs Execution) Prepare(BattleRequest request, string resources)
+	/// <summary>Prepare the first battle to play, including an explicitly resumed EX party.</summary>
+	public static PreparedBattle Prepare(BattleRequest request, string resources)
 	{
-		ArgumentNullException.ThrowIfNull(request); request.Validate();
-		if (request.ClanBattle is null) throw new System.IO.InvalidDataException("Not a clan battle request.");
+		ArgumentNullException.ThrowIfNull(request);
+		return new BattleSimulator(resources, request.MasterVersion).Prepare(request.ToScenario());
+	}
+	internal static PreparedBattle Prepare(BattleScenario request, BattleSimulator simulator)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		return request switch
+		{
+			ArenaChallenge arena => ArenaBattlePreparer.Prepare(arena, simulator),
+			LabyrinthRequest lab => LabyrinthBattlePreparer.Prepare(lab, simulator),
+			ClanBattleRequest clan => Prepare(clan, simulator),
+			_ => throw new NotSupportedException("Unknown battle scenario.")
+		};
+	}
+	private static PreparedBattle Prepare(ClanBattleRequest request, BattleSimulator simulator)
+	{
+		request.Validate();
 		using (BattleSession.BeginPreparation())
 		{
-			using var database = new ResourceDatabases(resources, request.MasterVersion);
-			var plan = BattlePlanner.PlanClan(request, new GrowthMasterData(database.Master));
-			return (Prepare(plan, database), plan.Execution);
+			using var database = simulator.OpenDatabases();
+			var plan = BattlePlanner.PlanClan(request, database.MasterVersion, new GrowthMasterData(database.Master));
+			return new(Prepare(plan, database), plan.Execution);
 		}
 	}
 	internal static PreparedBattleInputs Prepare(PlannedBattle plan, ResourceDatabases resources)
@@ -46,6 +61,6 @@ public static class BattlePreparer
 		var team = new OpenPCR.BattleInputs.PreparedTeamGrowth(calculator.CalculateTeam(), calculator.CalculateTeam(true));
 		var products = new PreparedBattleProducts(definition.MasterVersion, owned, support, enemies, limited, team, account, parameters);
 		resources.RequireUnitPrefabs(products);
-		return new(definition, products);
+		return new(definition, products) { ResourceRoot = resources.Root };
 	}
 }

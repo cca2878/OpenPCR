@@ -19,62 +19,78 @@ OpenPCR 的主要用法是嵌入调用方自己的程序：搜索出刀轴、批
 
 目标框架为 .NET 10。主要类型在命名空间 `OpenPCR.Host`。运行时需要一个资源根，见 [资源准备](resources.md)。
 
-## 运行整份请求
+## 运行整场
+
+C# 调用方用 `new BattleSimulator(resources, masterVersion)` 绑定只读资源根和主数据版本。一个环境可连续运行多份请求，各请求独立提供玩家数据和设备设置。每局默认最多运行 50,000 个宿主帧，可在调用时用 `maxEngineFrames` 指定。
+
+| 请求 | 单局／整场 | 运行结果 |
+| --- | --- | --- |
+| `ClanBattleRequest` | 会战或训练场，包含玩法参数和一个 `BattleRound` | `BattleReport<ClanBattleSettlement>`，结算含总伤害 |
+| `ArenaRequest` | 己方编成、完整的 `ArenaOpponent`、seed 和速度 | `BattleReport<ArenaWaveSettlement>`，结算含双方 HP 和伤害 |
+| `GrandArenaRequest` | 同一个对手的 2～3 个有序 `ArenaDuel` | `GrandArenaResult`，含逐局结算、当前比分和整场状态 |
+| `LabyrinthRequest` | 关卡和有序编成，EX 可指定续战状态 | `LabyrinthChallengeResult`，含普通或 EX 逐队结算、续战输入及最终结算 |
+
+例如，给定账号和设备设置，可以直接构造一场镜像 JJC：
 
 ```csharp
 using OpenPCR.Host;
 
-var request = BattleRequest.Read("examples/battles/trial.json");     // 或 BattleRequest.Parse(json)
-var options = new BattleRunOptions("/data/openpcr-resources", 20000); // 资源根、每场的宿主帧预算
-BattleRunResult result = BattleRunner.Run(request, options);
-Console.WriteLine(result.Battles[0].Battle.Result);
+var simulator = new BattleSimulator(resources, masterVersion);
+var hiyori = new BattleCharacter(100101, Level: 100, Rarity: 3, Rank: 7,
+    Skills: CharacterSkills.BySlot(unionBurst: 100, main: [98, 95], ex: [90]));
+var opponent = new ArenaOpponent(TeamLevel: 120, Party: new BattleParty(
+    hiyori with { Level = 120, Skills = CharacterSkills.All(100) }));
+var request = new ArenaRequest(player, settings, new BattleParty(hiyori), opponent, seed, Speed: 2);
+var result = simulator.Run(request);
+if (result.Settlement is { } wave)
+    Console.WriteLine($"{wave.Result}, 剩余 {wave.RemainTime} 毫秒");
 ```
 
-`BattleRunResult` 的字段见 [战斗结果](results.md)。`Run` 还接受进度回调 `Action<BattleProgress>`，每 60 个宿主帧调用一次。
+`BattlePlayer` 提供账号等级、开放开关、日志设置、剧情、队伍强化和 EX 库存。普通队伍直接接收 `BattleCharacter`，按传入顺序排入五格，空位可用 null 表示。常规技能按部署的 `unit_skill_data`、星级、专武和等级解析。要统一设置等级可用 `CharacterSkills.All(n)`；逐槽设等级用 `BySlot`，0 表示该槽未学。带自由技能或已知技能身份的服务器记录可经 `BattleCharacter.FromUnit` 导入。
+
+PJJC 的 `ArenaDuel` 分别接收双方的 `BattleParty`、seed 和速度，对手等级和强化在 `GrandArenaRequest` 中给一次。两队打平且缺少第三队时，整场状态为 `MissingParty`，比分为 1:1。黎明界在 `LabyrinthContext.Roster` 声明包括未出战成员在内的玩法持有名单，各 `LabyrinthRound` 按 ID 选择其中角色。
+
+v2 文件用 `BattleRequest.Read(path)` 或 `BattleRequest.Parse(json)` 读取。用 `simulator.Import(document)` 校验文档声明的主数据版本并取得玩法请求。`BattleRunner.Run(document, options)` 仍可直接执行 v2 文档。序列结果可用 `BattleRunResult.From(sequence.ReadResult())` 转为 [v2 整场结果](results.md)。
 
 ## 逐场控制
 
 `BattleSequence` 按请求逐场运行；黎明界 EX 每队一场，公主竞技场打到任一侧两胜：
 
 ```csharp
-using var sequence = BattleSequence.Start(request, options);
+using var sequence = simulator.Start(request);
 sequence.Current.Step(400);         // 当前场推进至多 400 个宿主帧
 if (sequence.CanAdvance) sequence.Advance();   // 当前队已结束，整场未决
-BattleRunResult result = sequence.RunToEnd();
+BattleSequenceResult result = sequence.RunToEnd();
 ```
 
-`Current` 是当前场的 `BattleSession`。切到下一队时，上一队的会话和检查点被释放。
+`Start` 固定调用时的输入，`ReadResult()` 返回可独立使用的结果。状态包含 `Running`、`ReadyToAdvance`、`Completed`、`FrameLimitReached`、`MissingParty` 和 `Faulted`。切局会释放上一局的会话和检查点；下一局创建失败时会抛出原始异常。此时 `Index` 指向失败局，`TransitionError` 保留原因，`ReadResult()` 仍可取回已完成的局。`Current` 只在有活动局时可用。
 
 ## 单场会话
 
 需要逐帧控制一场战斗时，先准备，再创建会话：
 
 ```csharp
-var (inputs, execution) = BattlePreparer.Prepare(request, options.Resources);   // 公会战、训练场
-// 竞技场指定单局可用 ArenaBattlePreparer.PrepareInputs(request, options.Resources, index)
-// 黎明界普通／困难：var prepared = LabyrinthBattlePreparer.Prepare(request, options.Resources);
-//                  然后使用 prepared.Inputs、prepared.Execution
-using var session = BattleSession.Create(inputs, options, execution);
+var prepared = simulator.Prepare(request);
+using var session = simulator.CreateSession(prepared);
 
 session.Step(600);
 BattleProgress progress = session.Progress;   // EngineFrame、BattleFrame、TimeRemaining、Result
 session.RunToEnd();                           // 运行到结束或用完帧预算
 if (session.Completed)
 {
-    BattleResult battle = session.ReadBattleResult();
-    ClanBattleSettlement settlement = session.ReadClanSettlement();   // 黎明界用 ReadLabyrinthSettlement()
+    BattleWaveResult entry = session.ReadEntry();   // 本局的结果、玩法结算和可用的 EX 续战状态
 }
 ```
 
-竞技场单局用 `ReadArenaSettlement()` 读取结算。准备产品只能创建一次会话；再次运行同一局需重新准备。
+`Prepare` 返回单局产品及本局的执行设置。默认准备第一局或 EX 指定的续战队；竞技场也可调用 `simulator.Prepare(request, index)` 指定一局。一次性跑完这局可用 `simulator.Run(prepared)`。使用相同的资源根和版本消费准备产品。产品只能消费一次，重复运行须重新准备。
 
-`Exhausted` 表示已用完帧预算。准备阶段完成养成计算和资源检查；请求或资源有问题时在这里报错，不会等到建场。
+`Exhausted` 表示已用完帧预算。准备阶段完成养成计算和资源检查，创建会话时还会检查产品与当前部署及运行环境的兼容性。
 
 `BattleSession.Create` 的可选参数：
 
 | 参数 | 说明 |
 | --- | --- |
-| `execution` | 开场 AUTO、开场 SET 和战斗中操作；`BattleExecutionInputs.Manual()` 表示手动、无 SET、无操作 |
+| `execution` | 高级产品注入入口 `Create(inputs, options, execution)` 的显式操作计划；`simulator.CreateSession(prepared)` 使用准备时的计划 |
 | `progress` | 进度回调 |
 | `battleLogRows` | 战斗日志集合的观察回调，用于在战斗进行中读取日志 |
 | `clock` | 宿主 Update 时钟，默认每秒 60 次。按指定的时间序列重放某次运行时使用，格式见 [battle-clock.schema.json](schemas/battle-clock.schema.json) |
@@ -148,4 +164,4 @@ session.EndUbExploration();
 - 准备只能在没有活动会话时进行；准备出的产品只能用来创建一次会话。
 - 资源文件在进程运行期间必须保持不变；更新资源前先结束使用它的进程。
 - 会话结束（`Dispose`）后，进程内的随机数状态恢复到会话开始前。
-- 黎明界没有战斗中操作，也不能使用 UB 决策探索。
+- `SupportsPlayerOperations` 标识玩法是否支持修改场内操作和 UB 探索。会战与训练场支持这些操作；竞技场和黎明界使用请求中的开场设置。

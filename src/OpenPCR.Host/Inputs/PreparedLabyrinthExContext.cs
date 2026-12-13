@@ -85,9 +85,28 @@ public sealed class PreparedLabyrinthExContext
 	}
 }
 
-public sealed record LabyrinthExFinishRequest(int QuestId, TowerWaveResultInfo[] Waves, DungeonQueryUnit[] Enemies, int AutoClear);
+public sealed record LabyrinthExFinishRequest(int QuestId, TowerWaveResultInfo[] Waves, DungeonQueryUnit[] Enemies, int AutoClear) : BattleOutcome;
 public sealed record LabyrinthExUnitResult(long Hp, long MaxHp, double Energy);
 public sealed record LabyrinthExContinuousUnit(int UnitId, int IdentifyNum, long Hp, int Energy, SkillLimitCounter[] SkillLimitCounter);
 public sealed record LabyrinthExBattleSettlement(string Schema, int PartyIndex, bool IsFinalTeam, LabyrinthExFinishRequest? FinishRequest,
 	TowerUnit[] Enemies, DungeonQueryUnit[] AlreadyDeadEnemies, TowerWaveResultInfo[] Waves, IReadOnlyDictionary<int, LabyrinthExUnitResult>[] UnitResults,
-	eBattleClearType[] ClearTypes, LabyrinthExContinuousUnit[][]? EnemyContinuation);
+	eBattleClearType[] ClearTypes, LabyrinthExContinuousUnit[][]? EnemyContinuation) : LabyrinthSettlement
+{
+	internal override BattleSettlement Copy() => this with
+	{
+		Enemies = Enemies.Select(PreparedLabyrinthExContext.Clone).ToArray(),
+		AlreadyDeadEnemies = AlreadyDeadEnemies.Select(PreparedLabyrinthExContext.Clone).ToArray(),
+		Waves = Waves.Select(PreparedLabyrinthExContext.Clone).ToArray(),
+		UnitResults = UnitResults.Select(row => (IReadOnlyDictionary<int, LabyrinthExUnitResult>)new Dictionary<int, LabyrinthExUnitResult>(row)).ToArray(),
+		ClearTypes = ClearTypes.ToArray(),
+		EnemyContinuation = EnemyContinuation?.Select(w => w.Select(e => e with
+		{
+			SkillLimitCounter = PreparedLabyrinthExContext.Clone(e.SkillLimitCounter).ToArray()
+		}).ToArray()).ToArray(),
+		FinishRequest = FinishRequest is { } finish ? finish with
+		{
+			Waves = finish.Waves.Select(PreparedLabyrinthExContext.Clone).ToArray(),
+			Enemies = finish.Enemies.Select(PreparedLabyrinthExContext.Clone).ToArray()
+		} : null
+	};
+}

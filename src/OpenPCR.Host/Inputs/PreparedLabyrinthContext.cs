@@ -61,4 +61,7 @@ public sealed class PreparedLabyrinthContext
 	}
 }
 
-public sealed record LabyrinthBattleSettlement(string Schema, int QuestId, int RemainTime, int AutoClear, BattleSettlementHp[] Hp);
+public sealed record LabyrinthBattleSettlement(string Schema, int QuestId, int RemainTime, int AutoClear, BattleSettlementHp[] Hp) : LabyrinthSettlement
+{
+	internal override BattleSettlement Copy() => this with { Hp = Hp.ToArray() };
+}

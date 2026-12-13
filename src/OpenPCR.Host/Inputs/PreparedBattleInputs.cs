@@ -13,6 +13,7 @@ namespace OpenPCR.Host;
 public sealed class PreparedBattleInputs
 {
 	private readonly BattleDefinition definition;
+	internal string? ResourceRoot { get; init; }
 	public BattleDefinition Definition => definition.Copy();
 	public PreparedBattleProducts Products { get; }
 	public PreparedLabyrinthContext? Labyrinth { get; }

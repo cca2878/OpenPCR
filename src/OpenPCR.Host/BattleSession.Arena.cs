@@ -13,8 +13,11 @@ namespace OpenPCR.Host;
 public sealed record ArenaUnitHp(string Side, int UnitId, long Hp);
 public sealed record ArenaUnitDamage(string Side, int UnitId, long Damage, int Rarity);
 public sealed record ArenaWaveSettlement(int WaveNumber, [property: JsonConverter(typeof(JsonStringEnumConverter<eBattleResult>))] eBattleResult Result,
-	int RemainTime, ArenaUnitHp[] Hp, ArenaUnitDamage[] Damage);
-public sealed record ArenaSeriesOutcome(int AttackerWins, int DefenderWins);
+	int RemainTime, ArenaUnitHp[] Hp, ArenaUnitDamage[] Damage) : BattleSettlement
+{
+	internal override BattleSettlement Copy() => this with { Hp = Hp.ToArray(), Damage = Damage.ToArray() };
+}
+public sealed record ArenaSeriesOutcome(int AttackerWins, int DefenderWins) : BattleOutcome;
 
 public sealed partial class BattleSession
 {

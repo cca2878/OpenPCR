@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 
 namespace OpenPCR.Host;
@@ -17,12 +16,14 @@ internal sealed class ResourceDatabases : IDisposable
 	public PrefabInputs Prefabs { get; }
 	public MasterInputs MasterData { get; }
 
+	internal static bool IsMasterVersion(string? version) => version is { Length: 12 } && version.All(char.IsAsciiDigit);
+
 	public ResourceDatabases(string resourceRoot, string masterVersion)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(resourceRoot);
-		if (masterVersion is null || !Regex.IsMatch(masterVersion, @"\A[0-9]{12}\z"))
+		if (!IsMasterVersion(masterVersion))
 			throw new ArgumentException("Specify the twelve-digit masterdata deployment version.", nameof(masterVersion));
-		Root = Path.GetFullPath(resourceRoot); MasterVersion = masterVersion;
+		Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(resourceRoot)); MasterVersion = masterVersion;
 		Master = OpenMaster(Path.Combine(Root, "masterdata", masterVersion + "_unhashed.db"));
 		try
 		{

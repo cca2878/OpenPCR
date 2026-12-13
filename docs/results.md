@@ -1,6 +1,6 @@
 # 战斗结果
 
-一份请求的运行结果是 `openpcr-battle-result/v2`。Runner 的 `run` 把它写到 stdout，Worker 的 `result` 命令和 C# 的 `BattleRunner.Run`、`BattleSequence.ReadResult()` 返回同一结构。
+一份请求的运行结果是 `openpcr-battle-result/v2`。Runner 的 `run` 把它写到 stdout，Worker 的 `result` 命令和 C# 的 `BattleRunner.Run(BattleRequest, ...)` 返回同一结构。库序列的结果通过 `BattleRunResult.From(sequence.ReadResult())` 转为这个文档。
 
 ```jsonc
 {
