@@ -10,7 +10,10 @@ internal static class BattlePreparationWorkerTests
 	internal static void Run(string resources, string runner, string example)
 	{
 		var request = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(example));
-		var invalidNode = JsonNode.Parse(request.GetRawText())!; invalidNode["Battles"]![0]!["Opening"]!["SetUnits"] = new JsonArray(999999);
+		// The worker reads v3 and v2 requests; the invalid copy sets an opening SET unit outside the party in either shape.
+		var invalidNode = JsonNode.Parse(request.GetRawText())!;
+		var opening = invalidNode["Schema"]!.GetValue<string>() == BattleDocument.CurrentSchema ? invalidNode["Scenario"]!["Battle"]!["Opening"]! : invalidNode["Battles"]![0]!["Opening"]!;
+		opening["SetUnits"] = new JsonArray(999999);
 		var invalid = JsonSerializer.Deserialize<JsonElement>(invalidNode.ToJsonString());
 		var start = new ProcessStartInfo("dotnet") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
 		start.ArgumentList.Add(runner); start.ArgumentList.Add("worker");

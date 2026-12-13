@@ -1,57 +1,96 @@
 {
-  "Schema": "openpcr-battle/v2",
+  "Schema": "openpcr-battle/v3",
   "MasterVersion": "202611101034",
-  "Player": {
-    "user_info": {
-      "team_level": 100
-    },
-    "unit_list": [
-      {
-        "id": 100101,
-        "unit_rarity": 3,
-        "unit_level": 100,
-        "promotion_level": 1,
-        "union_burst": [
-          {
-            "skill_id": 1001001,
-            "skill_level": 100,
-            "slot_number": 0
-          }
-        ],
-        "main_skill": [
-          {
-            "skill_id": 1001002,
-            "skill_level": 100,
-            "slot_number": 0
+  "Scenario": {
+    "Mode": "Labyrinth",
+    "Labyrinth": {
+      "QuestId": 770110101,
+      "Difficulty": 1,
+      "AlphaRupee": 0,
+      "Roster": [
+        {
+          "Character": {
+            "Id": 100101,
+            "Level": 100,
+            "Rarity": 3,
+            "Rank": 1,
+            "Skills": {
+              "Kind": "Exact",
+              "UnionBurst": [
+                {
+                  "SkillId": 1001001,
+                  "SkillLevel": 100,
+                  "SlotNumber": 0
+                }
+              ],
+              "Main": [
+                {
+                  "SkillId": 1001002,
+                  "SkillLevel": 100,
+                  "SlotNumber": 0
+                },
+                {
+                  "SkillId": 1001003,
+                  "SkillLevel": 100,
+                  "SlotNumber": 1
+                }
+              ],
+              "Ex": [
+                {
+                  "SkillId": 1001501,
+                  "SkillLevel": 100,
+                  "SlotNumber": 0
+                }
+              ],
+              "Free": []
+            },
+            "BattleRarity": 0,
+            "ExceedStage": 0,
+            "ResistStatusId": 0,
+            "ResistVariationId": 0,
+            "Equipment": [],
+            "UniqueEquipment": [],
+            "ExEquipment": [],
+            "ClanExEquipment": []
           },
-          {
-            "skill_id": 1001003,
-            "skill_level": 100,
-            "slot_number": 1
-          }
+          "Source": "Player"
+        }
+      ],
+      "Relics": [],
+      "EnhanceNodes": [],
+      "OtherOwned": []
+    },
+    "Battles": [
+      {
+        "Party": [
+          100101,
+          0,
+          0,
+          0,
+          0
         ],
-        "ex_skill": [
-          {
-            "skill_id": 1001501,
-            "skill_level": 100,
-            "slot_number": 0
-          }
-        ],
-        "free_skill": [],
-        "equip_slot": [],
-        "battle_rarity": 0,
-        "exceed_stage": 0,
-        "unique_equip_slot": [],
-        "ex_equip_slot": [],
-        "cb_ex_equip_slot": [],
-        "resist_status_id": 0,
-        "resist_variation_id": 0
+        "Opening": {
+          "Auto": false,
+          "Speed": 1,
+          "SetUnits": []
+        },
+        "Seed": 12345
       }
     ],
-    "read_story_ids": [],
-    "unit_role_list": [],
-    "ini_setting": {
-      "battle_log_type": {
+    "Player": {
+      "TeamLevel": 100,
+      "Releases": {
+        "ChangeRarity": true,
+        "SkillLevelSync": false,
+        "SlipDamageLogBarrier": false,
+        "KnightEnhance": false
+      },
+      "EnergyRecoveryRateMax": 100,
+      "DamageBarrier": {
+        "Coefficient": 10000000,
+        "Threshold": 10000000
+      },
+      "LogSwitches": {
         "miss": 1,
         "set_damage": 1,
         "set_abnormal": 1,
@@ -69,57 +108,21 @@
         "suspend_count": 1,
         "suspend": 1
       },
-      "log_barrier": {
-        "coefficient": 10000000,
-        "threshold": 10000000
-      }
-    },
-    "errm": 100,
-    "Releases": {
-      "ChangeRarity": true,
-      "SkillLevelSync": false,
-      "SlipDamageLogBarrier": false,
-      "KnightEnhance": false
-    },
-    "user_ex_equip": []
-  },
-  "Settings": {
-    "FrameRate": 30,
-    "ApplyOtherUserSkins": false,
-    "ResetSkillReserveEveryTime": false,
-    "AdvantageAndBreakdownBonusShows": false,
-    "MultiTargetFirst": false,
-    "TalentFormationBonusFirst": false,
-    "PlayMultiTargetAppearance": false
-  },
-  "Battles": [
-    {
-      "Party": [
-        100101,
-        0,
-        0,
-        0,
-        0
-      ],
-      "Opening": {
-        "Auto": false,
-        "Speed": 1,
-        "SetUnits": []
+      "ReadStoryIds": [],
+      "Enhancements": {
+        "PrincessKnight": null,
+        "Roles": []
       },
-      "Seed": 12345
+      "ExInventory": []
+    },
+    "Settings": {
+      "FrameRate": 30,
+      "ApplyOtherUserSkins": false,
+      "ResetSkillReserveEveryTime": false,
+      "AdvantageAndBreakdownBonusShows": false,
+      "MultiTargetFirst": false,
+      "TalentFormationBonusFirst": false,
+      "PlayMultiTargetAppearance": false
     }
-  ],
-  "Labyrinth": {
-    "quest_id": 770110101,
-    "difficulty": 1,
-    "alpha_rupee": 0,
-    "unit_list": [
-      {
-        "unit_id": 100101,
-        "unit_type": 1
-      }
-    ],
-    "relic_list": [],
-    "labyrinth_enhance_node_list": []
   }
 }

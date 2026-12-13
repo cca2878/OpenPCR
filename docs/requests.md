@@ -1,13 +1,84 @@
 # 战斗请求
 
-所有玩法使用同一种请求 `openpcr-battle/v2`。一份请求描述一个战斗序列：公会战、训练场、普通竞技场和黎明界普通／困难关卡是一场；公主竞技场和黎明界 EX 按队依次运行。结果格式见 [战斗结果](results.md)。
+请求有两个版本，读取入口按根对象的 `Schema` 区分：
 
-## 结构
+| 版本 | 形状 | 状态 |
+| --- | --- | --- |
+| `openpcr-battle/v3` | C# 请求类型的序列化：字段名是成员名，`Scenario.Mode` 选择玩法 | 当前格式 |
+| `openpcr-battle/v2` | 一份通用文档，账号和玩法段沿用服务器字段名 | 继续可读；`OpenPCR.Runner upgrade <file>` 转为 v3 |
+
+一份请求描述一个战斗序列：公会战、训练场、普通竞技场和黎明界普通／困难关卡是一场；公主竞技场和黎明界 EX 按队依次运行。结果的版本与请求相同，见 [战斗结果](results.md)。
+
+PvE 敌人由玩法的场景 ID 从 masterdata 推导；PvP 对手由调用方提供。除公会战可设置不超过当期标准时限的时限（补偿刀／模拟战）外，请求不能覆盖玩法时限和背景。只用于结算关联的值（`battle_log_id`、`viewer_id`、`enter_id` 等）不是输入。
+
+## v3
+
+```jsonc
+{
+  "Schema": "openpcr-battle/v3",
+  "MasterVersion": "202611101034",   // 资源版本号，对应 <resources>/masterdata_<版本>.db 与 prefab_<版本>.db
+  "Scenario": {
+    "Mode": "ClanBattle",            // ClanBattle、Arena、GrandArena、Labyrinth
+    "Player": { },                   // BattlePlayer：账号范围的输入
+    "Settings": { },                 // BattleDeviceSettings：设备本地设置
+    "ClanBattle": { "ClanBattleId": 1092, "Phase": 1, "OrderNum": 2, "Mode": "Trial" },
+    "Battle": { "Party": { "Slots": [ { }, null, null, null, null ] }, "Opening": { "Auto": false, "Speed": 1, "SetUnits": [] }, "Seed": 12345 }
+  }
+}
+```
+
+`Scenario` 是 C# 的 `BattleScenario`，各玩法的字段就是对应类型的成员：
+
+| Mode | C# 类型 | 玩法字段 |
+| --- | --- | --- |
+| `ClanBattle` | `ClanBattleRequest` | `ClanBattle`（期次、阶段、BOSS 序号、`Mode`：`Clan` 或 `Trial`，以及 `LapNum`、`BossHp`、`LimitTime`、`QuadSpeed`、`InfinityHp`）；`Battle`：`Party`、`Opening`、`Seed`、可选 `Operations`；可选 `Map`：本期会战地图，省略时取部署的 masterdata |
+| `Arena` | `ArenaRequest` | `Party`；`Opponent`：`TeamLevel`、`Party`、可选 `Enhancements`；`Seed`；`Speed` |
+| `GrandArena` | `GrandArenaRequest` | `OpponentTeamLevel`；`Battles`：2～3 个 `{Attackers, Defenders, Seed, Speed}`；可选 `OpponentEnhancements` |
+| `Labyrinth` | `LabyrinthRequest` | `Labyrinth`：`QuestId`、`Difficulty`、`AlphaRupee`、`Roster`、`Relics`、`EnhanceNodes`、可选 `OtherOwned`、`StartState`；`Battles`：1～3 个 `{Party, Opening, Seed}`，`Party` 是 `Roster` 中的角色 ID |
+
+- 任意对象出现未知字段、重复键或缺少必需字段时请求被拒绝。没有默认值的成员必须写出，可空的写 `null`；有默认值的成员可以省略。
+- 枚举写名字，例如 `"Trial"`、`"Npc"`、`"MANUAL"`。
+- 竞技场没有开场设置：每局强制 AUTO、无 SET 和战斗中操作，只写 `Seed` 和 `Speed`。
+- 各字段的取值范围和玩法规则与 [v2](#v2) 的对应字段相同。
+
+### 角色与队伍
+
+`Party` 是 `BattleParty`：`Slots` 按编队顺序最多 5 格，`null` 是空位。训练场支援写在空格上：`SupportSlot`（从 0 起）与 `Support`（支援角色的轻量数据）一起给出。
+
+角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`Skills` 有两种：
+
+```jsonc
+{ "Kind": "Levels", "UnionBurst": 100, "Main": [98, 95], "Ex": [90] }   // 按槽的等级；省略 Main、Ex 时各槽都用 UnionBurst 的等级，0 表示未学
+{ "Kind": "Exact", "UnionBurst": [{ "SkillId": 1001001, "SkillLevel": 100, "SlotNumber": 0 }], "Main": [ ], "Ex": [ ] }   // 指定技能 ID
+```
+
+`Levels` 按部署的 `unit_skill_data`、星级、专武和等级解析技能；服务器数据带有技能身份，转换时使用 `Exact`。两种都可带 `Free`（自由技能）。
+
+### 与 v2 的对应
+
+| v2 | v3 |
+| --- | --- |
+| `Player.user_info.team_level`、`errm` | `Player.TeamLevel`、`EnergyRecoveryRateMax` |
+| `Player.ini_setting.log_barrier`、`battle_log_type` | `Player.DamageBarrier`、`LogSwitches` |
+| `Player.read_story_ids`、`user_ex_equip` | `Player.ReadStoryIds`、`ExInventory` |
+| `Player.princess_knight_info`、`unit_role_list` | `Player.Enhancements`：`PrincessKnight`、`Roles` |
+| `Player.unit_list` 与 `Battles[i].Party` 中的 ID | 角色直接写在 `Party.Slots` |
+| `ClanBattle.support` 与 `Party` 中的 1 | `Party.SupportSlot` 与 `Party.Support` |
+| `ClanBattle.kind`、`boss_hp`、`limit_time` | `ClanBattle.Mode`、`BossHp`、`LimitTime` |
+| `Labyrinth.unit_list` | `Labyrinth.Roster`：`{Character, Source}`，`Source` 为 `Player` 或 `Npc` |
+| `Labyrinth.relic_list`、`labyrinth_enhance_node_list`、`start_state` | `Labyrinth.Relics`、`EnhanceNodes`、`StartState` |
+| `Arena`／`GrandArena` 的 `opponent_team_level`、`versus_*` 与每局 `Opponent` | `Opponent`；`OpponentTeamLevel`、`OpponentEnhancements` 与每局 `Defenders` |
+
+`upgrade` 输出与 v2 请求运行结果相同的 v3 文档。从游戏服务器的响应生成 `Player`、角色、黎明界上下文和对手，见 [嵌入使用](embedding.md#从服务器响应生成输入) 和 [Runner](tools/runner.md#import)。
+
+完整示例见 [examples/battles](../examples/battles/)，JSON Schema 见 [battle-document.schema.json](schemas/battle-document.schema.json)。
+
+## v2
 
 ```jsonc
 {
   "Schema": "openpcr-battle/v2",
-  "MasterVersion": "202611101034",   // 资源版本号，对应 <resources>/masterdata_<版本>.db 与 prefab_<版本>.db
+  "MasterVersion": "202611101034",
   "Player":   { },                   // 己方账号：养成与功能开关
   "Settings": { },                   // 设备本地设置，整份请求共用
   "Battles":  [ { "Party": [100101, 0, 0, 0, 0], "Opening": { "Auto": false, "Speed": 1, "SetUnits": [] }, "Seed": 12345 } ],
@@ -15,13 +86,11 @@
 }
 ```
 
-`Player` 和各玩法段的游戏字段沿用服务器字段名（snake_case）；服务器形状的对象只读下文列出的字段，其余字段被忽略。根对象、`Settings`、`Battles[i]`、`Opening`、`Releases` 是 OpenPCR 自己的对象（PascalCase），出现未知字段时拒绝。任意层的重复键都被拒绝。
+`Player` 和各玩法段的游戏字段沿用服务器字段名（snake_case）；服务器形状的对象只读下文列出的字段，其余字段被忽略。根对象、`Settings`、`Battles[i]`、`Opening`、`Releases` 是 OpenPCR 自己的对象（PascalCase），出现未知字段时拒绝。任意层的重复键都被拒绝。公会战（`kind: "clan"`）用 `limit_time` 设置时限。
 
-PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用方提供。除公会战（`kind: "clan"`）可设置不超过当期标准时限的 `limit_time`（补偿刀/模拟战）外，请求不能覆盖玩法时限和背景。只用于结算关联的值（`battle_log_id`、`viewer_id`、`enter_id` 等）不是输入。
+v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见 [battle-request.schema.json](schemas/battle-request.schema.json)。
 
-完整示例见 [examples/battles](../examples/battles/)，JSON Schema 见 [schemas](schemas/)。
-
-## Player
+### Player
 
 | 字段 | 必需 | 来源 | 说明 |
 | --- | --- | --- | --- |
@@ -49,7 +118,7 @@ PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用�
 
 `unit_param`、`power` 等服务器计算的属性不读取；OpenPCR 从养成字段和 masterdata 重新计算。
 
-## Releases
+### Releases
 
 四项功能是否已开放，由调用方根据服务器响应得出布尔值：
 
@@ -62,7 +131,7 @@ PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用�
 
 服务器时间取响应的 `data_headers.servertime`。`KnightEnhance` 还要求玩家等级达到开放等级，二者矛盾时请求被拒绝。
 
-## Settings
+### Settings
 
 设备本地设置，没有对应的服务器字段。除 `PlayMultiTargetAppearance` 外都必须写出。
 
@@ -74,7 +143,7 @@ PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用�
 | `AdvantageAndBreakdownBonusShows`、`MultiTargetFirst`、`TalentFormationBonusFirst` | 战斗设置页的对应开关 |
 | `PlayMultiTargetAppearance` | 本场是否播放多目标登场动画，缺省为 false |
 
-## Battles
+### Battles
 
 | 字段 | 必需 | 说明 |
 | --- | --- | --- |
@@ -92,7 +161,7 @@ PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用�
 - 竞技场按处理器规定的 30 帧运行。其它玩法在四倍速生效时按 30 帧运行，否则按 `Settings.FrameRate`。
 - 允许 SET 的玩法用 `SetUnits` 指定开场就开启 SET 的角色；竞技场必须为空。
 
-## ClanBattle
+### ClanBattle
 
 公会战和训练场。
 
@@ -109,15 +178,15 @@ PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用�
 
 公会战的正式战与模拟战在战斗中没有区别，请求统一按普通地图建场。公会战不支持借人。
 
-## Labyrinth
+### Labyrinth
 
 见 [黎明界](labyrinth.md)。
 
-## 竞技场
+### 竞技场
 
 `BattleRunner.Run`、Runner 的 `run` 或 Worker 的 `create(request)` 使用各自的竞技场处理器运行。只准备第 `index` 局（从 0 起）的双方角色、队伍强化与场景参数，可调用 `ArenaBattlePreparer.Prepare(request, resources, index)`。`ArenaBattlePreparer.PrepareInputs(request, resources, index)` 返回可直接交给 `BattleSession.Create` 的完整单局产品和执行设置。
 
-`BattleEditor validate` 准备所有已提供的队伍，并按部署版本核对双方实际装备的 EX ID。
+`runner validate` 准备所有已提供的队伍，并按部署版本核对双方实际装备的 EX ID。
 
 | 玩法段 | Battles | 每局 Opponent |
 | --- | --- | --- |
@@ -134,4 +203,4 @@ PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用�
 
 ## 校验
 
-[battle-request.schema.json](schemas/battle-request.schema.json) 由读取请求的代码生成，可用于编辑器补全和预检查。masterdata 引用和字段之间的一致性由 OpenPCR 读取请求时检查；`BattleEditor validate` 会进一步完成整个准备阶段，见 [BattleEditor](tools/battle-editor.md)。
+两份 schema 都由读取请求的代码生成，可用于编辑器补全和预检查。masterdata 引用和字段之间的一致性由 OpenPCR 读取请求时检查；`runner validate` 进一步完成准备阶段，见 [Runner](tools/runner.md#validate)。

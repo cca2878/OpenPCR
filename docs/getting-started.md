@@ -10,15 +10,14 @@
 dotnet build OpenPCR.slnx -c Release
 ```
 
-三个命令行工具的输出位置：
+两个命令行工具的输出位置：
 
 ```bash
 runner()    { dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll "$@"; }
-editor()    { dotnet tools/OpenPCR.BattleEditor/bin/Release/net10.0/OpenPCR.BattleEditor.dll "$@"; }
 extractor() { dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor.dll "$@"; }
 ```
 
-在当前 shell 中定义这三个函数后，下文直接使用 `runner`、`editor`、`extractor`。每个工具都支持 `--help`。
+在当前 shell 中定义这两个函数后，下文直接使用 `runner`、`extractor`。两个工具都支持 `--help`。
 
 ## 2. 准备资源
 
@@ -43,7 +42,7 @@ extractor sync --resources /data/openpcr-resources --version 202611101034 \
 
 ```bash
 extractor status --resources /data/openpcr-resources --version 202611101034
-editor catalog --resources /data/openpcr-resources --master-version 202611101034 --kind units --limit 3
+runner validate --resources /data/openpcr-resources --request examples/battles/trial.json
 ```
 
 ## 3. 运行示例
@@ -59,30 +58,32 @@ stderr 每 60 帧输出一行进度，stdout 是结果 JSON，`--csv-dir` 把每
 
 ```jsonc
 {
-  "Completed": true,
+  "Schema": "openpcr-battle-result/v3",
+  "Mode": "ClanBattle",
+  "Status": "Completed",
   "Battles": [{
     "Battle": { "Result": "LOSE", "TimeRemaining": 71.2, "Units": [ /* 各单位终态 */ ] },
-    "Settlement": { "TotalDamage": 6319, "Damage": [ /* 各角色伤害 */ ] }
+    "Settlement": { "Kind": "ClanBattle", "TotalDamage": 6319, "Damage": [ /* 各角色伤害 */ ] }
   }]
 }
 ```
 
-各字段见 [战斗结果](results.md)。退出码 0 表示完成，1 表示请求或资源有误（stderr 说明原因），3 表示某场用完了帧预算。
+各字段见 [战斗结果](results.md)。退出码 0 表示完成，1 表示请求或资源有误（stderr 说明原因），3 表示某场用完了帧预算。Runner 的全部命令见 [Runner](tools/runner.md)。
 
 ## 4. 换成自己的数据
 
-最快的方式是用 BattleEditor 的预设生成请求，再修改养成和场景：
+请求是 C# 请求类型的 JSON。复制一份示例，修改 `Scenario` 里的角色、编成和场景，先检查再运行：
 
 ```bash
-editor create --resources /data/openpcr-resources --master-version 202611101034 \
-  --preset trial-basic --units 100101,100201 --battle-id 1092 --phase 1 --order 2 \
-  --output /tmp/battle.json
-editor unit-edit --input /tmp/battle.json --resources /data/openpcr-resources --output /tmp/battle.json \
-  --id 100101 --level 100 --rarity 5 --rank 25 --equipment all
+cp examples/battles/trial.json /tmp/battle.json
+# 编辑 /tmp/battle.json：Scenario.Battle.Party.Slots 中的角色、Scenario.ClanBattle 的期次和 BOSS 等
+runner validate --resources /data/openpcr-resources --request /tmp/battle.json
 runner run --resources /data/openpcr-resources --request /tmp/battle.json --max-engine-frames 20000
 ```
 
-要复现自己账号的真实战斗，养成数据应直接取自服务器响应：`Player` 段沿用 `load/index` 的字段名，把响应中的对应字段放进去，再补上由调用方得出的 `Releases` 开关。字段来源见 [战斗请求](requests.md)，黎明界见 [黎明界](labyrinth.md)。
+字段见 [战斗请求](requests.md#v3)。在 C# 中可以直接构造同样的对象，见 [嵌入使用](embedding.md)。
+
+要复现自己账号的真实战斗，养成数据应直接取自服务器响应：`runner import account` 从 `load/index` 和 `home/index` 生成 `Player` 和持有角色，黎明界、竞技场对手和训练场支援也有对应的种类，见 [Runner](tools/runner.md#import)。
 
 ## 5. 下一步
 

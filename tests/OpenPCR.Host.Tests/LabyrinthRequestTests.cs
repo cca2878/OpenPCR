@@ -11,7 +11,7 @@ internal static class LabyrinthRequestTests
 {
 	internal static void Run(Action<bool, string> check)
 	{
-		string json = BattleRequest.Read(Path.Combine("examples", "battles", "labyrinth-normal.json")).ToJson();
+		string json = BattleRequest.Read(Path.Combine("tests", "data", "v2", "labyrinth-normal.json")).ToJson();
 		var source = JsonNode.Parse(json)!.AsObject();
 		int id = source["Battles"]![0]!["Party"]![0]!.GetValue<int>();
 		source["Battles"]![0]!["Opening"] = new JsonObject { ["Auto"] = true, ["Speed"] = 4, ["SetUnits"] = new JsonArray(id) };
@@ -67,7 +67,7 @@ internal static class LabyrinthRequestTests
 		check(BattlePlanner.Bonus(BattleRequest.Parse(npc.ToJsonString()).Labyrinth!.UnitList[0].UnitData!.BonusParam) is { Atk: 12, HrecRate: 3, Hp: 0 }, "NPC bonus fields were not read by their server names.");
 		// EX start state keeps int64 HP and skill counters; missing required state fields are rejected.
 		long hp = 9007199254740993L;
-		var ex = JsonNode.Parse(File.ReadAllText(Path.Combine("examples", "battles", "labyrinth-ex.json")))!;
+		var ex = JsonNode.Parse(File.ReadAllText(Path.Combine("tests", "data", "v2", "labyrinth-ex.json")))!;
 		var counters = new[] { new LabyrinthExCounterInput(123, 7) };
 		int enemy = 401010101;
 		var state = new LabyrinthExState(1,
@@ -81,7 +81,7 @@ internal static class LabyrinthRequestTests
 			"EX start state lost int64 HP, skill counters or prior results.");
 		ex["Labyrinth"]!["start_state"]!["UnitResults"]![0]![id.ToString()]!.AsObject().Remove("Hp");
 		Reject(ex.ToJsonString(), "Missing EX prior HP silently became zero.");
-		var four = JsonNode.Parse(File.ReadAllText(Path.Combine("examples", "battles", "labyrinth-ex.json")))!;
+		var four = JsonNode.Parse(File.ReadAllText(Path.Combine("tests", "data", "v2", "labyrinth-ex.json")))!;
 		four["Battles"]!.AsArray().Add(four["Battles"]![0]!.DeepClone());
 		Reject(four.ToJsonString(), "More than three EX parties were accepted.");
 	}

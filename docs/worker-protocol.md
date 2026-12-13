@@ -20,7 +20,7 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 ```
 
 - `id` 是字符串或数字，原样返回；请求与响应的对应由客户端负责。无法解析的消息返回 `id` 为 null 的错误。
-- `command` 和参数名区分大小写。参数放在 `arguments` 对象里；`request` 参数是完整的请求对象，不是文件路径。
+- `command` 和参数名区分大小写。参数放在 `arguments` 对象里；`request` 参数是完整的请求对象（v3 或 v2，按 `Schema` 区分），不是文件路径。
 - 任意层的重复键都被拒绝。
 - `error.code` 是错误类型名，`message` 用于诊断。`faulted` 为 true 时会话已不可用，先 `dispose` 再重新创建。
 
@@ -43,9 +43,9 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 | `status` | | `{faulted, progress, completed, exhausted, index, runCompleted}`：当前场的进度、是否结束、是否用完预算、当前场序号、整个序列是否结束 |
 | `step` | `frames`（正整数） | 推进至多指定的宿主帧数，返回状态。黎明界 EX／公主竞技场在本局已结束、整场未决时先切到下一队 |
 | `run` | | 运行到序列结束或当前场用完预算，返回状态 |
-| `result` | | 整份请求的 [战斗结果](results.md)；序列未结束时 `Completed` 为 false |
+| `result` | | 整份请求的 [战斗结果](results.md)，版本与请求相同；序列未结束时 v3 的 `Status` 不是 `Completed`，v2 的 `Completed` 为 false |
 | `battle-result` | | 当前场的 `Battle` 部分，含日志和随机数状态 |
-| `sequence-state` | | 黎明界 EX 当前队开始时的状态（`LabyrinthExState`） |
+| `sequence-state` | | 黎明界 EX 当前队开始时的状态（`LabyrinthExState`），字段名随请求版本 |
 | `terminal-trace` | | 当前场结束流程中各事件发生时的帧号、波次和剩余时间，用于判断结算在哪一帧产生 |
 | `inputs` | | 当前允许的目标角色、可写入的最早时点和尚未执行的操作 |
 | `replace-operations` | `operations`（完整的未来操作数组） | 整体替换尚未执行的操作，返回更新后的 `inputs` |

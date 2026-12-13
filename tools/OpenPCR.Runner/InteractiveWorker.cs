@@ -81,7 +81,7 @@ internal static class InteractiveWorker
 		// A request argument is a v3 document or a v2 request.
 		(BattleScenario Scenario, string MasterVersion, bool V3) ReadRequest(JsonElement value)
 		{
-			if (BattleDocument.Declares(value))
+			if (RequestCommands.IsV3(value))
 			{
 				var document = BattleDocument.Parse(value.GetRawText());
 				return (document.Scenario, document.MasterVersion, true);

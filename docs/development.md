@@ -14,7 +14,7 @@
 | `src/OpenPCR.BattleInputs` | 准备阶段生成、交给战斗使用的数据 |
 | `src/OpenPCR.Checkpoint` | 对象图的捕获与恢复 |
 | `src/OpenPCR.Host` | 请求解析、准备流程、资源装配和战斗会话；对外的 C# 接口 |
-| `tools/` | Runner、BattleEditor、PrefabExtractor，以及源码检查分析器 OpenPCR.Transcription |
+| `tools/` | Runner、PrefabExtractor，以及源码检查分析器 OpenPCR.Transcription |
 | `tests/` | 各项目的测试，均为控制台程序 |
 
 一场战斗分两个阶段：准备阶段从请求计算出全部参数，运行阶段只读取准备好的数据推进战斗，不再回到养成计算。
@@ -44,8 +44,6 @@ dotnet run --no-build -c Release --project tests/OpenPCR.Host.Tests
 dotnet run --no-build -c Release --project tests/OpenPCR.Growth.Tests
 dotnet run --no-build -c Release --project tests/OpenPCR.PrefabExtractor.Tests
 dotnet run --no-build -c Release --project tests/OpenPCR.Bindings.Tests
-python tools/tests/test_battle_editor.py -v
-python tools/tests/test_labyrinth_editor.py -v
 python tools/tests/test_runner_cli.py -v
 dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --check docs/schemas
 ```
@@ -59,8 +57,6 @@ dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --chec
 
 ```bash
 dotnet tests/OpenPCR.Host.Tests/bin/Release/net10.0/OpenPCR.Host.Tests.dll <resources> --library-api
-python tools/tests/test_battle_editor.py --resources <resources> --master-version 202611101034 -v
-python tools/tests/test_labyrinth_editor.py --resources <resources> -v
 dotnet run --no-build -c Release --project tests/OpenPCR.Host.Tests -- \
   <resources> --preparation-worker tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll \
   examples/battles/trial.json
@@ -68,7 +64,7 @@ python examples/worker_session.py --runner tools/OpenPCR.Runner/bin/Release/net1
   --resources <resources> --request examples/battles/trial.json --max-engine-frames 5000
 ```
 
-编辑器测试覆盖创建、编辑、拒绝和输出文件的实际运行；Worker 回归覆盖准备、建场、非法请求和检查点恢复前后的结果一致性。
+Worker 回归覆盖准备、建场、非法请求和检查点恢复前后的结果一致性；把请求换成 `tests/data/v2/trial.json` 可检查 v2 路径。
 
 ### 验证优化版
 

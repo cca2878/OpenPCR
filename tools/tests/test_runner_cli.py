@@ -60,6 +60,49 @@ class RunnerCliTests(unittest.TestCase):
                     self.assertIn(expected, result.stderr)
                     self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
 
+    def test_validate_and_import_command_lines_exit_2(self):
+        for args in (('validate',), ('validate', '--request', EXAMPLE), ('validate', '--resources', 'r', '--request', EXAMPLE, '--extra', '1'),
+                     ('import',), ('import', 'bogus', '--load', 'x'), ('import', 'account', '--load', 'x'),
+                     ('import', 'seeds', '--battle-start', 'a', '--boss-battle-start', 'b'), ('import', 'arena', '--search', 'x', '--viewer-id', 'many')):
+            with self.subTest(args=args):
+                result = self.invoke(*args)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('OpenPCR.Runner', result.stderr)
+
+    def test_import_rejects_responses_exit_1(self):
+        with tempfile.TemporaryDirectory(prefix='openpcr-runner-import-') as directory:
+            root = Path(directory)
+            error = root / 'error.json'
+            error.write_text(json.dumps({'data_headers': {'servertime': 1}, 'data': {'server_error': {'status': 3}}}))
+            bare = root / 'bare.json'
+            bare.write_text(json.dumps({'user_info': {'team_level': 1}, 'unit_list': [], 'read_story_ids': [], 'unit_role_list': [],
+                                        'ini_setting': {'battle_log_type': {}, 'log_barrier': {'coefficient': 1, 'threshold': 1}}, 'errm': 0}))
+            home = root / 'home.json'
+            home.write_text(json.dumps({'data': {'quest_list': []}, 'data_headers': {'servertime': 1}}))
+            cases = (
+                (('account', '--load', root / 'absent.json', '--home', home), 'absent.json'),
+                (('account', '--load', error, '--home', home), 'server answered with an error'),
+                (('account', '--load', bare, '--home', home), 'servertime'),
+                (('seeds', '--battle-start', home), 'seed'),
+            )
+            for args, expected in cases:
+                with self.subTest(expected=expected):
+                    result = self.invoke('import', *args)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertEqual(result.stdout, '')
+                    self.assertIn(expected, result.stderr)
+            explicit = self.invoke('import', 'account', '--load', bare, '--home', home, '--server-time', '5')
+            self.assertEqual(explicit.returncode, 0, explicit.stderr)
+            self.assertEqual(json.loads(explicit.stdout)['ServerTime'], 5)
+
+    def test_upgrade_writes_the_example_from_its_v2_request(self):
+        result = self.invoke('upgrade', REPO / 'tests/data/v2/trial.json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, EXAMPLE.read_text())
+        rewritten = self.invoke('upgrade', EXAMPLE)
+        self.assertEqual(rewritten.stdout, EXAMPLE.read_text())
+
 
 if __name__ == '__main__':
     unittest.main()

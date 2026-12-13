@@ -59,7 +59,7 @@ internal static class BattleClockInputTests
 		Reject("{\"Schema\":\"openpcr-battle-clock/v1\"," + json.TrimStart()[1..]);
 		Reject(json.Replace("\"Count\": 9007199254740993", "\"Count\": 9007199254740993, \"Count\": 9007199254740993", StringComparison.Ordinal));
 		// A v2 example's account values, assembled without masterdata (no content-release lookup is needed for the clock).
-		var example = BattleRequest.Read(Path.Combine("examples", "battles", "trial.json"));
+		var example = BattleRequest.Read(Path.Combine("tests", "data", "v2", "trial.json"));
 		var account0 = new BattleAccountEnvironment(example.Player.UserInfo.TeamLevel, BattlePlanner.PlannedNow,
 			new BattleEnvironment(BattlePlanner.PlayerViewerId, example.Player.Errm, 0, BattlePlanner.ReleaseTime(example.Player.Releases.SlipDamageLogBarrier), -1, System.Array.Empty<BattleQuest>()));
 		var definition = new BattleDefinition(example.MasterVersion, example.Battles[0].Party, null,

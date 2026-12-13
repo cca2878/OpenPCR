@@ -12,8 +12,8 @@ internal static class ArenaRequestTests
 {
 	internal static void Run(Action<bool, string> check)
 	{
-		var single = BattleRequest.Read("examples/battles/arena.json");
-		var grand = BattleRequest.Read("examples/battles/grand-arena.json");
+		var single = BattleRequest.Read("tests/data/v2/arena.json");
+		var grand = BattleRequest.Read("tests/data/v2/grand-arena.json");
 		check(single.Arena is not null && BattleRequest.Parse(grand.ToJson()).Battles[2].ArenaOpponent!.WaveNum == 3, "Arena requests lost mode/wave identity.");
 		void Reject(Action action, string reason)
 		{
@@ -56,7 +56,7 @@ internal static class ArenaRequestTests
 	{
 		foreach (string name in new[] { "arena", "grand-arena" })
 		{
-			var request = BattleRequest.Read("examples/battles/" + name + ".json");
+			var request = BattleRequest.Read("tests/data/v2/" + name + ".json");
 			CheckUnknownEquipment(request, resources);
 			if (request.GrandArena is not null && ArenaBattlePreparer.PrepareNext(request, resources, new[] { eBattleResult.WIN, eBattleResult.TIME_OVER })?.WaveNumber != 3)
 				throw new InvalidDataException("PJJC did not select the third wave from a tied score.");
@@ -77,7 +77,7 @@ internal static class ArenaRequestTests
 					throw new InvalidDataException("Arena products alias another side or request.");
 			}
 		}
-		var document = JsonNode.Parse(BattleRequest.Read("examples/battles/arena.json").ToJson())!;
+		var document = JsonNode.Parse(BattleRequest.Read("tests/data/v2/arena.json").ToJson())!;
 		var baseline = ArenaBattlePreparer.Prepare(BattleRequest.Parse(document.ToJsonString()), resources);
 		var single = BattleRequest.Parse(document.ToJsonString());
 		Dictionary<UnitRoleDefine.eRoleParamType, int> Role(int first)

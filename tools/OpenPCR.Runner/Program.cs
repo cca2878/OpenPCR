@@ -13,8 +13,21 @@ OpenPCR.Runner - runs openpcr-battle/v3 and v2 requests.
       or v2), stderr the progress.
       --csv-dir writes battle-<index>.csv for each battle.
       Exit 0 = completed, 1 = failed, 3 = a battle used up its frame budget.
+  validate --resources <root> --request <battle.json>
+      Reads a v3 or v2 request and prepares each arena wave, otherwise the first battle, without running.
   upgrade <battle.json>
       Writes the v2 request as an openpcr-battle/v3 document to stdout; a v3 document is validated and rewritten.
+  import <kind> <options> [--output <file>]
+      Converts game server responses to an openpcr-battle/v3 request part (stdout or --output). A response file is
+      {data_headers, data}, a recorded exchange with a response, or the data alone.
+      account     --load <load_index> --home <home_index> [--server-time <unix>] [--units <id,...>]
+      labyrinth   --load <load_index> --home <home_index> --top <labyrinth_top> --resume <labyrinth_resume>
+                  [--server-time <unix>] [--quest-id <id>]
+      seeds       --battle-start <file> | --boss-battle-start <file>
+      arena       --search <arena_info or arena_search> --viewer-id <id> [--start <arena_start>]
+      grand-arena --start <grand_arena_start>
+      support     --list <support_unit_list> --unit-id <id> [--owner-viewer-id <id>]
+      Release switches are judged at the load/index servertime; data alone needs --server-time.
   worker
       JSON Lines on stdin/stdout.
   schema --write|--check <directory>
@@ -26,8 +39,10 @@ if (args[0] == "help" || args.Contains("--help")) { Console.WriteLine(usage); re
 if (args.Length == 1 && args[0] == "worker") return InteractiveWorker.Serve();
 if (args[0] == "run") return Run(args[1..]);
 if (args.Length == 2 && args[0] == "upgrade") return Upgrade(args[1]);
+if (args[0] == "validate") return Summary(() => RequestCommands.Validate(new Options(args[1..])));
+if (args[0] == "import" && args.Length >= 2) return Part(() => { var options = new Options(args[2..]); string? output = options.Take("output"); return (RequestCommands.Import(args[1], options), output); });
 if (args.Length == 3 && args[0] == "schema" && args[1] is "--write" or "--check") return Schemas(args[1] == "--write", args[2]);
-return Invalid(args[0] is "worker" or "schema" or "upgrade" ? "Unexpected arguments for " + args[0] : "Unknown command: " + args[0]);
+return Invalid(args[0] is "worker" or "schema" or "upgrade" or "import" ? "Unexpected arguments for " + args[0] : "Unknown command: " + args[0]);
 
 static int Invalid(string message)
 {
@@ -72,10 +87,44 @@ static int Run(string[] args)
 	catch (Exception exception) { Console.Error.WriteLine(exception); return 1; }
 }
 
+// validate writes its summary; import writes the request part, to stdout or the output file.
+static int Summary(Func<object> run)
+{
+	try
+	{
+		Console.WriteLine(JsonSerializer.Serialize(run(), new JsonSerializerOptions { WriteIndented = true }));
+		return 0;
+	}
+	catch (UsageException exception) { return Invalid(exception.Message); }
+	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
+	{
+		Console.Error.WriteLine(exception.Message); return 1;
+	}
+}
+
+static int Part(Func<(object Part, string? Output)> run)
+{
+	try
+	{
+		var (part, output) = run();
+		string json = JsonSerializer.Serialize(part, BattleDocument.SerializerOptions);
+		if (output is null) { Console.WriteLine(json); return 0; }
+		string target = Path.GetFullPath(output), temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+		try { File.WriteAllText(temporary, json + "\n"); File.Move(temporary, target, overwrite: true); }
+		finally { if (File.Exists(temporary)) File.Delete(temporary); }
+		return 0;
+	}
+	catch (UsageException exception) { return Invalid(exception.Message); }
+	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException)
+	{
+		Console.Error.WriteLine(exception.Message); return 1;
+	}
+}
+
 static bool IsV3(string text)
 {
 	using var document = JsonDocument.Parse(text);
-	return BattleDocument.Declares(document.RootElement);
+	return RequestCommands.IsV3(document.RootElement);
 }
 
 static void WriteCsv(Dictionary<string, string> values, IEnumerable<(int Index, string Csv)> battles)

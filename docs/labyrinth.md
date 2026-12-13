@@ -1,6 +1,8 @@
 # 黎明界
 
-黎明界使用 [战斗请求](requests.md) 的 `Labyrinth` 段；`Player`、`Settings`、`Battles` 的写法与其它玩法相同。
+黎明界的 v3 请求是 `Mode: "Labyrinth"`，字段与下文 v2 的对应关系见 [战斗请求](requests.md#与-v2-的对应)；本页按 v2 的写法说明字段来源和 EX 规则。v3 的 `Labyrinth.StartState` 与结果中的 `Next` 使用成员名，v2 的 `start_state` 沿用服务器字段名。从 `labyrinth/top`、`labyrinth/resume` 直接生成上下文见 [嵌入使用](embedding.md#从服务器响应生成输入)。
+
+v2 请求使用 [战斗请求](requests.md) 的 `Labyrinth` 段；`Player`、`Settings`、`Battles` 的写法与其它玩法相同。
 
 - 普通和困难关卡：`Battles` 恰好一项，一份请求描述一场战斗。
 - EX 关卡：`Battles` 为一到三项，一份请求描述整场 EX 挑战，OpenPCR 在同一进程里逐队运行，队与队之间的交接按客户端规则完成。
@@ -49,24 +51,22 @@ EX 按开局输入、各队编成和 seed 逐队运行：
 
 ## 最小请求
 
-用 [BattleEditor](tools/battle-editor.md) 的预设可以生成基础请求，所列角色声明为持有的 USER 角色：
-
-```bash
-editor create --resources /data/openpcr-resources --master-version 202611101034 --preset labyrinth-basic \
-  --units 100101,100201 --quest-id 770110101 --difficulty 2 --output labyrinth.json
-```
-
-手写时，`Labyrinth` 段如下：
+v3 请求的 `Labyrinth` 与 `Battles` 如下，`Roster` 中的角色直接写出养成，`Source` 区分持有角色和 NPC：
 
 ```json
 "Labyrinth": {
-  "quest_id": 770110101, "difficulty": 1, "alpha_rupee": 0,
-  "unit_list": [{ "unit_id": 100101, "unit_type": 1 }],
-  "relic_list": [], "labyrinth_enhance_node_list": []
-}
+  "QuestId": 770110101, "Difficulty": 1, "AlphaRupee": 0,
+  "Roster": [
+    { "Source": "Player", "Character": { "Id": 100101, "Level": 100, "Rarity": 3, "Rank": 1, "Skills": { "Kind": "Levels", "UnionBurst": 100 } } }
+  ],
+  "Relics": [], "EnhanceNodes": []
+},
+"Battles": [
+  { "Party": [100101, 0, 0, 0, 0], "Opening": { "Auto": false, "Speed": 1, "SetUnits": [] }, "Seed": 12345 }
+]
 ```
 
-EX 请求把 `quest_id` 换成 EX 关卡，并按队列出 `Battles`：
+EX 请求把 `QuestId` 换成 EX 关卡，并按队列出 `Battles`：
 
 ```json
 "Battles": [
@@ -76,14 +76,14 @@ EX 请求把 `quest_id` 换成 EX 关卡，并按队列出 `Battles`：
 ]
 ```
 
-完整请求见 [labyrinth-normal.json](../examples/battles/labyrinth-normal.json) 和 [labyrinth-ex.json](../examples/battles/labyrinth-ex.json)。EX 示例的第 0 队落败后由第 1 队接战，第 2 队为空，整场结束。
+完整请求见 [labyrinth-normal.json](../examples/battles/labyrinth-normal.json) 和 [labyrinth-ex.json](../examples/battles/labyrinth-ex.json)。EX 示例的第 0 队落败后由第 1 队接战，第 2 队为空，整场结束。v2 写法见 [tests/data/v2](../tests/data/v2/) 中的同名请求。
 
 ## 结果
 
 运行方式与其它玩法相同。结果的公共部分见 [战斗结果](results.md)，黎明界特有的部分：
 
-- 普通／困难关卡：`Battles[0].Settlement` 为 `openpcr-labyrinth-settlement/v2`，包含 `QuestId`、`RemainTime`（毫秒）、`AutoClear`、己方 `Hp` 列表。
-- EX：每队一项，`Settlement` 为 `openpcr-labyrinth-ex-settlement/v2`，包含队号、是否最终队和敌我状态；`Next` 是下一队的开始状态。整场结束后，`Outcome` 是整场的最终结算：`QuestId`、`Waves`、`Enemies`、`AutoClear`。
+- 普通／困难关卡：`Battles[0].Settlement` 为 `openpcr-labyrinth-settlement/v2`（v3 结果中 `Kind` 为 `Labyrinth`），包含 `QuestId`、`RemainTime`（毫秒）、`AutoClear`、己方 `Hp` 列表。
+- EX：每队一项，`Settlement` 为 `openpcr-labyrinth-ex-settlement/v2`（v3 结果中 `Kind` 为 `LabyrinthEx`），包含队号、是否最终队和敌我状态；`Next` 是下一队的开始状态。整场结束后，`Outcome` 是整场的最终结算：`QuestId`、`Waves`、`Enemies`、`AutoClear`。
 - 某队用完帧预算时，该队 `Completed` 为 false，序列停在该队。
 
 Worker 的 `prepare` 只接受单场请求，整场 EX 用 `create` 直接创建；C# 中用 `BattleSequence` 运行整场 EX，见 [嵌入使用](embedding.md)。

@@ -17,11 +17,17 @@ internal static class BattleDocumentTests
 			check(rejected, reason);
 		}
 
-		foreach (string path in Directory.GetFiles(Path.Combine("examples", "battles"), "*.json").Order(StringComparer.Ordinal))
+		// The examples are the v3 upgrades of the v2 test requests, written as Runner upgrade writes them.
+		var v2Paths = Directory.GetFiles(Path.Combine("tests", "data", "v2"), "*.json").Order(StringComparer.Ordinal).ToArray();
+		check(v2Paths.Select(Path.GetFileName).SequenceEqual(Directory.GetFiles(Path.Combine("examples", "battles"), "*.json").Order(StringComparer.Ordinal).Select(Path.GetFileName)),
+			"Every v2 test request needs its v3 example.");
+		foreach (string path in v2Paths)
 		{
 			var v2 = BattleRequest.Read(path);
+			string example = File.ReadAllText(Path.Combine("examples", "battles", Path.GetFileName(path)));
 			string json = v2.Upgrade().ToJson();
-			var document = BattleDocument.Parse(json);
+			check(example == json + "\n", "Example is not the upgrade of its v2 request: " + path);
+			var document = BattleDocument.Parse(example);
 			check(document.ToJson() == json, "v3 document does not round-trip: " + path);
 			check(BattleDocument.ModeOf(document.Scenario) == JsonNode.Parse(json)!["Scenario"]!["Mode"]!.GetValue<string>(), "Mode differs from the scenario type: " + path);
 			check(document.Scenario.GetType() == new BattleSimulator(".", v2.MasterVersion).Import(v2).GetType(), "Upgrade changed the scenario type: " + path);
@@ -30,7 +36,7 @@ internal static class BattleDocumentTests
 		// The library forms serialize to their own kinds.
 		var hiyori = new BattleCharacter(100101, 100, 3, 7, CharacterSkills.All(100));
 		var mapped = new BattleCharacter(100201, 100, 3, 7, CharacterSkills.BySlot(100, [98, 95], [90]));
-		var trial = JsonNode.Parse(BattleRequest.Read(Path.Combine("examples", "battles", "trial.json")).Upgrade().ToJson())!;
+		var trial = JsonNode.Parse(File.ReadAllText(Path.Combine("examples", "battles", "trial.json")))!;
 		var scenario = BattleDocument.Parse(trial.ToJsonString()).Scenario as ClanBattleRequest ?? throw new InvalidDataException("trial is not a clan scenario");
 		var built = BattleDocument.Create("202611101034", scenario with { Battle = scenario.Battle with { Party = new BattleParty(hiyori, mapped) } });
 		var node = JsonNode.Parse(built.ToJson())!;
@@ -82,7 +88,7 @@ internal static class BattleDocumentTests
 		Reject(clan.Replace("\"MaxHp\"", "\"max_hp\"").Replace("\"CurrentHp\"", "\"current_hp\""), "v2 boss_hp field names accepted in v3.");
 
 		// The arena scenario has no opening: AUTO and SET follow from the mode.
-		var arena = JsonNode.Parse(BattleRequest.Read(Path.Combine("examples", "battles", "arena.json")).Upgrade().ToJson())!;
+		var arena = JsonNode.Parse(File.ReadAllText(Path.Combine("examples", "battles", "arena.json")))!;
 		check(Scene(arena)["Opening"] is null && Scene(arena)["Seed"] is not null, "Arena scenario must carry Seed and Speed only.");
 		var withOpening = arena.DeepClone();
 		Scene(withOpening)["Opening"] = new JsonObject { ["Auto"] = false, ["Speed"] = 1, ["SetUnits"] = new JsonArray() };

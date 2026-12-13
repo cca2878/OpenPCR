@@ -50,7 +50,31 @@ if (result.Settlement is { } wave)
 
 PJJC 的 `ArenaDuel` 分别接收双方的 `BattleParty`、seed 和速度，对手等级和强化在 `GrandArenaRequest` 中给一次。两队打平且缺少第三队时，整场状态为 `MissingParty`，比分为 1:1。黎明界在 `LabyrinthContext.Roster` 声明包括未出战成员在内的玩法持有名单，各 `LabyrinthRound` 按 ID 选择其中角色。
 
-v2 文件用 `BattleRequest.Read(path)` 或 `BattleRequest.Parse(json)` 读取。用 `simulator.Import(document)` 校验文档声明的主数据版本并取得玩法请求。`BattleRunner.Run(document, options)` 仍可直接执行 v2 文档。序列结果可用 `BattleRunResult.From(sequence.ReadResult())` 转为 [v2 整场结果](results.md)。
+请求文件是这些类型的 JSON：v3 文档用 `BattleDocument.Read(path)` 或 `BattleDocument.Parse(json)` 读取，`BattleDocument.Create(masterVersion, request).ToJson()` 写出。用 `simulator.Import(document)` 校验文档声明的主数据版本并取得玩法请求；`BattleRunner.Run(document, options)` 直接执行文档并返回 [v3 整场结果](results.md#v3)，序列结果可用 `BattleResultDocument.From(request, sequence.ReadResult())` 转换。v2 文件用 `BattleRequest.Read` 读取，`Upgrade()` 转为 v3 文档，`simulator.Import` 和 `BattleRunner.Run` 同样接受 v2 文档。
+
+## 从服务器响应生成输入
+
+`src/OpenPCR.ServerImport` 把游戏服务器的响应转换为请求的组成部分：账号输入、持有角色、黎明界上下文、各队 seed、竞技场对手和训练场支援。它不参与准备和运行；编成、开场设置和设备设置由调用方决定。
+
+```csharp
+using OpenPCR.ServerImport;
+
+var account = ServerAccount.Read(ServerResponse.Read("load_index.json"), ServerResponse.Read("home_index.json"));
+var context = ServerLabyrinth.Context(account, ServerResponse.Read("labyrinth_top.json"), ServerResponse.Read("labyrinth_resume.json"));
+int seed = ServerLabyrinth.Seed(ServerResponse.Read("labyrinth_battle_start.json"));
+var request = new LabyrinthRequest(ServerLabyrinth.Player(account, context), settings, context,
+    [new LabyrinthRound([100101, 100201, 0, 0, 0], new BattleOpening(false, 1, []), seed)]);
+```
+
+| 类型 | 输入的响应 | 结果 |
+| --- | --- | --- |
+| `ServerResponse` | 一份响应：`{data_headers, data}`、记录了 `response` 的交换，或只有 `data` | `Data` 与 `data_headers.servertime` |
+| `ServerAccount` | `load/index`、`home/index` | `Player` 与 `Units`；`PlayerFor(characters)` 只保留这些角色装备的 EX 装备 |
+| `ServerLabyrinth` | `labyrinth/top`、`labyrinth/resume`、`battle_start`、`boss_battle_start` | `LabyrinthContext`、本场 seed、EX 各队的 `LabyrinthRound` |
+| `ServerArena` | `arena/info` 或 `arena/search`、`arena/start`、`grand_arena/start` | `ArenaOpponent` 与 seed；公主竞技场的对手等级、强化和各局 |
+| `ServerTrial` | 训练场支援列表 | `RawSupportUnit`，用于 `BattleParty.WithSupport` |
+
+功能开关按 `load/index` 的 servertime 判定，也可以显式传入时间；只有 `data` 的响应没有 servertime，必须显式传入。黎明界的关卡默认取 `labyrinth/resume` 的 `status.quest_id`，不在关卡上时由调用方给出。EX 的 `seed_list` 按顺序对应非空编队。同一角色被多名成员出借时，按出借者的 viewer ID 选择支援。命令行用法见 [Runner](tools/runner.md#import)。
 
 ## 核对持有角色的战力
 

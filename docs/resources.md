@@ -46,14 +46,13 @@ OpenPCR 要求 `masterdata_<版本>.db` 与 `prefab_<版本>.db` 使用同一资
 
 ```bash
 extractor status --resources /data/openpcr-resources --version 202611101034
-editor catalog --resources /data/openpcr-resources --master-version 202611101034 --kind units --limit 5
-editor validate --resources /data/openpcr-resources --input examples/battles/trial.json
+runner validate --resources /data/openpcr-resources --request examples/battles/trial.json
 ```
 
 - `status` 显示 prefab 库的 schema、记录的资源版本和各类资源的数量，当前版本的 OpenPCR 能使用时退出码为 0。
 - `catalog` 能列出角色，说明 masterdata 可读。
 - `validate` 完成整个准备阶段：解析请求、计算养成、检查场景所需的 masterdata 行和单位资源。通过后再用 Runner 运行完整战斗。
 
-`editor` 和 `extractor` 的定义见 [BattleEditor](tools/battle-editor.md) 和 [PrefabExtractor](tools/prefab-extractor.md)。
+`runner` 和 `extractor` 的定义见 [Runner](tools/runner.md) 和 [PrefabExtractor](tools/prefab-extractor.md)。
 
 进程运行期间不要替换资源文件；更新资源前先结束正在使用它的 Runner、Worker 或程序。

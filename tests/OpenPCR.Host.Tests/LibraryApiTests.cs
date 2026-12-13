@@ -11,7 +11,7 @@ internal static class LibraryApiTests
 	internal static void Run(string resources)
 	{
 		var options = new BattleRunOptions(resources, 50000);
-		BattleRequest Read(string name) => BattleRequest.Read("examples/battles/" + name + ".json");
+		BattleRequest Read(string name) => BattleRequest.Read("tests/data/v2/" + name + ".json");
 		var example = Read("arena");
 		MasterSessionIsolationTests.Run(resources, example.MasterVersion);
 		var simulator = new BattleSimulator(resources, example.MasterVersion);

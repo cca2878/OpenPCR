@@ -23,7 +23,7 @@ extractor status --resources /data/openpcr-resources --version 202611101034
 
 | 选项 | 说明 |
 | --- | --- |
-| `--resources ROOT` | 资源根目录，与 Runner、BattleEditor 的同名选项相同，见 [资源准备](../resources.md) |
+| `--resources ROOT` | 资源根目录，与 Runner 的同名选项相同，见 [资源准备](../resources.md) |
 | `--version VERSION` | 资源版本号，由调用者指定；工具不查询线上最新版 |
 | `--server HTTPS_URL` | 资源服务器地址，没有预设值；省略时不联网 |
 | `--cache DIR` | manifest 与 bundle 的缓存目录，默认 `ROOT/cache` |

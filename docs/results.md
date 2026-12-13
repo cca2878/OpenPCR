@@ -1,6 +1,30 @@
 # 战斗结果
 
-一份请求的运行结果是 `openpcr-battle-result/v2`。Runner 的 `run` 把它写到 stdout，Worker 的 `result` 命令和 C# 的 `BattleRunner.Run(BattleRequest, ...)` 返回同一结构。库序列的结果通过 `BattleRunResult.From(sequence.ReadResult())` 转为这个文档。
+结果的版本与请求相同：v3 请求得到 `openpcr-battle-result/v3`，v2 请求得到 `openpcr-battle-result/v2`。Runner 的 `run` 把结果写到 stdout，Worker 的 `result` 命令返回同一结构。下文的 [Battle](#battle)、[Settlement](#settlement) 和帧预算等说明两个版本共用。
+
+## v3
+
+```jsonc
+{
+  "Schema": "openpcr-battle-result/v3",
+  "Mode": "GrandArena",              // 与请求的 Scenario.Mode 相同
+  "Status": "Completed",             // Running、ReadyToAdvance、Completed、FrameLimitReached、MissingParty、Faulted
+  "Battles": [ { "Index": 0, "Battle": { }, "Settlement": { "Kind": "Arena" }, "Next": null } ],
+  "Outcome": { "Kind": "ArenaSeries", "AttackerWins": 2, "DefenderWins": 0 }
+}
+```
+
+C# 的 `BattleRunner.Run(BattleDocument, ...)` 返回 `BattleResultDocument`，`ToJson()` 写出这个文档；库序列的结果用 `BattleResultDocument.From(scenario, sequence.ReadResult())` 转换。
+
+- `Status` 是整个序列的状态。`FrameLimitReached` 表示某场用完帧预算；公主竞技场两局 1:1 而未提供第三队时为 `MissingParty`，结果照常写出。
+- `Settlement` 和 `Outcome` 用 `Kind` 标明类型：结算为 `ClanBattle`、`Arena`、`Labyrinth`（普通／困难）或 `LabyrinthEx`，整场结局为 `ArenaSeries` 或 `LabyrinthExFinish`。结算内不再嵌套自己的版本号。
+- 枚举写名字，例如 `ClearTypes` 为 `"MANUAL"`。`Next` 的字段名与请求的 `Labyrinth.StartState` 相同，可以直接作为下一份请求的起始状态。
+
+Runner 的退出码：0 序列完成，3 某场用完帧预算，1 其它状态和错误。
+
+## v2
+
+一份 v2 请求的运行结果是 `openpcr-battle-result/v2`。C# 的 `BattleRunner.Run(BattleRequest, ...)` 返回同一结构，库序列的结果通过 `BattleRunResult.From(sequence.ReadResult())` 转为这个文档。
 
 ```jsonc
 {
@@ -11,7 +35,7 @@
 }
 ```
 
-`Battles` 每场一项。`Next` 只用于黎明界 EX，见 [黎明界](labyrinth.md#结果)。
+`Battles` 每场一项。`Next` 只用于黎明界 EX，见 [黎明界](labyrinth.md#结果)。v2 结果的枚举写数字，`Next` 内层沿用服务器字段名。
 
 ## Battle
 

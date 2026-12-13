@@ -10,7 +10,7 @@ internal static class PlayerWireTests
 {
 	internal static void Run(Action<bool, string> check)
 	{
-		string json = BattleRequest.Read(Path.Combine("examples", "battles", "trial.json")).ToJson();
+		string json = BattleRequest.Read(Path.Combine("tests", "data", "v2", "trial.json")).ToJson();
 		JsonNode Source() => JsonNode.Parse(json)!;
 		void Reject(JsonNode value, string message)
 		{
