@@ -129,8 +129,9 @@ public sealed partial class BattleSession : IDisposable
 		var players = scene.Support is null ? scene.Owned : scene.Owned.Append(scene.Support).ToList();
 		// PartsData resolves the indexed enemy_m_parts child row, independently of the parent unit product.
 		var partIds = labyrinth is null ? Array.Empty<int>() : md.EnemyPartLookupIds(scene.Enemies.Select(unit => (int)unit.Unique.Id).Concat(parameterProducts.ResourceUnitIds));
+		var arenaBattleIds = arena is null ? Enumerable.Empty<int>() : arena.Attackers.Concat(arena.Defenders).Select(unit => unit.BattleUnitId);
 		md.PrepareEnemyLookupMisses(players.Concat(scene.Enemies).Select(u => (int)u.Unique.Id).Concat(scene.Limited.Keys.Select(key => key.Id)).Concat(parameterProducts.ResourceUnitIds)
-			.Concat(labyrinth is null ? Array.Empty<int>() : labyrinth.Units.Select(unit => (int)unit.Unique.Id)).Concat(partIds), allowLabyrinth: labyrinth is not null);
+			.Concat(labyrinth is null ? Array.Empty<int>() : labyrinth.Units.Select(unit => (int)unit.Unique.Id)).Concat(partIds).Concat(arenaBattleIds), allowLabyrinth: labyrinth is not null);
 		var settings = Own(new BattleSettingsBinding(definition.Settings, definition.Scene.Trial?.InfinityHpModeKey ?? 0));
 		var env = new BattleEnvironmentInputs(definition.Account.TeamLevel, definition.Account.Values.ViewerId, definition.Account.Values.EnergyRecoveryRateMax, definition.Account.Values.CurrentClanBattleMode);
 		var account = env.BindAccount();
