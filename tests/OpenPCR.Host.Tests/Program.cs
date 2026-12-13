@@ -3,6 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+if (args is [var arenaResources, "--arena-products"])
+{
+	ArenaRequestTests.CheckPreparation(Path.GetFullPath(arenaResources));
+	return 0;
+}
 if (args.Length == 4 && args[1] == "--preparation-worker")
 {
 	BattlePreparationWorkerTests.Run(Path.GetFullPath(args[0]), Path.GetFullPath(args[2]), Path.GetFullPath(args[3]));
@@ -32,6 +37,7 @@ var suites = new (string Name, Action Run)[]
 	("SlowEffectInput", () => SlowEffectInputTests.Run(Check)),
 	("MultiTargetAppearance", () => MultiTargetAppearanceTests.Run(Check)),
 	("LabyrinthRequest", () => LabyrinthRequestTests.Run(Check)),
+	("ArenaRequest", () => ArenaRequestTests.Run(Check)),
 	("PlayerWire", () => PlayerWireTests.Run(Check)),
 	("CheckpointLayout", () => CheckpointLayoutTests.Run(Check)),
 	("ResourceDeployment", () => ResourceDeploymentTests.Run(Check)),

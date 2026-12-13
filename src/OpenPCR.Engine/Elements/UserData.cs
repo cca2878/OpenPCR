@@ -79,6 +79,7 @@ namespace Elements
 
 		public bool IsReleaseChangeRarityFlag { get; set; }
 		public ArenaParameters ArenaParameters { get; private set; }
+		public GrandArenaParameters GrandArenaParameters { get; private set; }
 
 		[global::OpenPCR.Migration("033b5ae8-c5ed-4753-ac60-36dff59e0ac4")]
 		public UserData()
@@ -101,8 +102,10 @@ namespace Elements
 		[global::OpenPCR.Migration("db5bc3b0-e864-4e58-aa39-6f85d232250b")]
 		public int[] FindPartyUnitIdArray(ePartyType _partyType)
 		{
-			if (_partyType == ePartyType.CLAN_BATTLE || _partyType == ePartyType.TRIAL_BATTLE || unchecked((uint)((int)_partyType - 131)) <= 3u)
+			if (_partyType == ePartyType.ARENA || _partyType == ePartyType.CLAN_BATTLE || _partyType == ePartyType.TRIAL_BATTLE || unchecked((uint)((int)_partyType - 131)) <= 3u)
 				return partyDictionary[_partyType];
+			if (_partyType >= ePartyType.GRAND_ARENA_1 && _partyType <= ePartyType.GRAND_ARENA_3 && partyDictionary.TryGetValue(_partyType, out var attackParty))
+				return attackParty;
 
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.UserData::FindPartyUnitIdArray(Elements.ePartyType):System.Int32[]");
 		}

@@ -4,7 +4,7 @@ namespace OpenPCR.Host;
 
 public static class BattleRunner
 {
-	/// <summary>Run every battle of a v2 request: one battle, or each Labyrinth EX party in turn.</summary>
+	/// <summary>Run the battles needed to decide a v2 request, subject to its per-battle frame budget.</summary>
 	public static BattleRunResult Run(BattleRequest request, BattleRunOptions options, Action<BattleProgress>? progress = null, BattleUpdateClock? clock = null)
 		=> BattleSequence.Run(request, options, progress, clock);
 	/// <summary>Run one battle from explicit prepared products.</summary>

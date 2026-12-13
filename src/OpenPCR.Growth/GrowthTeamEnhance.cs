@@ -59,6 +59,7 @@ public sealed partial class GrowthCalculator
 			if (info.SlotLevels.Count != 4 || info.EnhanceLevels.Count != 4) throw new InvalidDataException("Unit role requires four slot and enhance levels: " + role);
 			for (int slot = 1; slot <= 4; slot++)
 			{
+				if (info.EnhanceLevels[slot - 1] == -1) continue;
 				int masteryId = master.Require("unit_role_mastery_id", ("unit_role_id", role), ("slot_id", slot)).Int("mastery_id");
 				var row = master.Require("unit_role_mastery_enhance_data", ("mastery_id", masteryId), ("slot_level", info.SlotLevels[slot - 1]), ("enhance_level", info.EnhanceLevels[slot - 1]));
 				for (int i = 1; i <= 2; i++)

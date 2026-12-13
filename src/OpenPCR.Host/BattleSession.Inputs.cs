@@ -16,6 +16,7 @@ public sealed partial class BattleSession
 	{
 		RequireAvailable();
 		ArgumentNullException.ThrowIfNull(operations);
+		if (arenaWaveNumber != 0) throw new NotSupportedException("Arena battles do not accept player operations.");
 		if (state.UbExploration) throw new InvalidOperationException("Use ChooseUb, or end UB exploration before editing player controls.");
 		if (Completed || Exhausted) throw new InvalidOperationException("Restore an earlier checkpoint before editing a stopped battle.");
 		busy = true;

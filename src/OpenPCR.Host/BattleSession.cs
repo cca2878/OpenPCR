@@ -108,14 +108,11 @@ public sealed partial class BattleSession : IDisposable
 		return new("openpcr-labyrinth-settlement/v2", finish.QuestId, finish.RemainTime, finish.AutoClear,
 			((UnitHpInfo[])finish.Units).Select(unit => new BattleSettlementHp(unit.unit_id, unit.viewer_id, unit.hp)).ToArray());
 	}
-	private void Initialize(BattleDefinition definition, PreparedBattleProducts products, PreparedPartyInputs scene,
-		ResourceDatabases db, RuntimeMasterData md, BattleExecutionInputs execution, Action<System.Collections.ICollection> battleLogRows, PreparedLabyrinthContext labyrinth, BattleUpdateClock clock)
+	private void Initialize(BattleDefinition definition, PreparedParameterProducts parameterProducts, PreparedAccountGrowth accountGrowth, PreparedTeamGrowth teamGrowth, PreparedPartyInputs scene,
+		ResourceDatabases db, RuntimeMasterData md, BattleExecutionInputs execution, Action<System.Collections.ICollection> battleLogRows, PreparedLabyrinthContext labyrinth, PreparedArenaRoster arena, BattleUpdateClock clock)
 	{
 		const BindingFlags flags = RuntimeBinding.Members;
 		void Set(object o, string n, object v) => RuntimeBinding.Set(o, n, v);
-		var parameterProducts = products.Parameters;
-		var accountGrowth = products.Account;
-		var teamGrowth = products.Team;
 		var players = scene.Support is null ? scene.Owned : scene.Owned.Append(scene.Support).ToList();
 		// PartsData resolves the indexed enemy_m_parts child row, independently of the parent unit product.
 		var partIds = labyrinth is null ? Array.Empty<int>() : md.EnemyPartLookupIds(scene.Enemies.Select(unit => (int)unit.Unique.Id).Concat(parameterProducts.ResourceUnitIds));
@@ -142,14 +139,16 @@ public sealed partial class BattleSession : IDisposable
 		Set(account, "partyDictionary", new Dictionary<ePartyType, int[]> { { scene.PartyType, scene.Deck } });
 		var sceneEnemies = scene.Enemies.Select(u => u.CreateParameter(md)).ToList();
 		var stage = Own(new BattleStageBinding(definition.Scene, sceneEnemies, teamGrowth));
-		if (stage.Stage.CurrentBattleCategory != eBattleCategory.TRIAL_CLAN_BATTLE && stage.Stage.CurrentBattleCategory != eBattleCategory.CLAN_BATTLE && !((stage.Stage.CurrentBattleCategory is eBattleCategory.LABYRINTH or eBattleCategory.LABYRINTH_EX) && labyrinth is not null)) throw new NotSupportedException("Unsupported prepared battle category.");
+		if (arena is not null) BindArenaStage(account, stage.Temp, definition, arena);
+		else if (stage.Stage.CurrentBattleCategory != eBattleCategory.TRIAL_CLAN_BATTLE && stage.Stage.CurrentBattleCategory != eBattleCategory.CLAN_BATTLE && !((stage.Stage.CurrentBattleCategory is eBattleCategory.LABYRINTH or eBattleCategory.LABYRINTH_EX) && labyrinth is not null)) throw new NotSupportedException("Unsupported prepared battle category.");
 		if (labyrinth is not null) labyrinthOwner = labyrinth.Bind(md, stage.Temp);
 		// Party selection navigation input: the clan and training party screens select these party types.
 		stage.Temp.SelectedPartyType = scene.PartyType;
 		var clan = Own(stage.Stage.CurrentBattleCategory == eBattleCategory.CLAN_BATTLE ? new ClanBattleBinding(definition.Scene.Clan, account) : null);
 		// Receives offline finish products without starting the network client.
 		outputOwner = (ApiManager)RuntimeHelpers.GetUninitializedObject(typeof(ApiManager));
-		if (labyrinth?.Ex is not null) PreparedBattleResultOutput.BindLabyrinthEx(outputOwner);
+		if (arena is not null) PreparedBattleResultOutput.BindArena(outputOwner);
+		else if (labyrinth?.Ex is not null) PreparedBattleResultOutput.BindLabyrinthEx(outputOwner);
 		else PreparedBattleResultOutput.Bind(outputOwner);
 		RuntimeBinding.Instance(typeof(ManagerSingleton<>), typeof(ApiManager), outputOwner);
 		// Native BattleManager field initializers read the manager singletons at construction.
@@ -217,6 +216,7 @@ public sealed partial class BattleSession : IDisposable
 			tree.AddNode(node, typeof(GiveValueAdditiveForLabyrinthAction));
 		}
 		else if (clan is not null) tree.AddNode(node, typeof(ClanBattleProcessor));
+		else if (arena is not null) tree.AddNode(node, arena.Category == eBattleCategory.ARENA ? typeof(ArenaBattleProcessor) : typeof(GrandArenaBattleProcessor));
 		else
 		{
 			tree.AddNode(node, typeof(TrialBattleProcessor));
@@ -307,6 +307,7 @@ public sealed partial class BattleSession : IDisposable
 		Set(ui, "buttonLayoutGrid", UiComponent((UIGrid)RuntimeHelpers.GetUninitializedObject(typeof(UIGrid))));
 		Set(ui, "fullScreenFade", UiComponent(new FullScreenFade()));
 		Set(ui, "skillReserveExecuteEffectBaseObj", UiObject());
+		if (arena is not null) Set(ui, "skillModeButtonEffect", UiObject());
 		Set(viewManager, "curUIRoot", UiComponent((UIRoot)RuntimeHelpers.GetUninitializedObject(typeof(UIRoot))));
 		var view = (ViewBattle)RuntimeHelpers.GetUninitializedObject(typeof(ViewBattle));
 		var transformEffect = new TransformEffectCtrl();
@@ -485,12 +486,13 @@ public sealed partial class BattleSession : IDisposable
 		},
 			(id, index) =>
 			{
-				if (id != (int)eBundleId.SPINE_SD_NORMAL || index <= 0 || index > int.MaxValue)
+				if (id is not ((int)eBundleId.SPINE_SD_NORMAL or (int)eBundleId.SPINE_SD_SHADOW) || index <= 0 || index > int.MaxValue)
 					throw new NotSupportedException("Unprepared animation bundle lookup: " + id + ":" + index);
 				// Skin availability is read from the extracted deployment table.
 				using var lookup = db.Prefab.CreateCommand();
 				lookup.CommandText = "SELECT 1 FROM unit_spine_data WHERE skin_key=$skin";
-				lookup.Parameters.AddWithValue("$skin", index.ToString("D6", System.Globalization.CultureInfo.InvariantCulture));
+				string prefix = id == (int)eBundleId.SPINE_SD_SHADOW ? "shadow_" : "";
+				lookup.Parameters.AddWithValue("$skin", prefix + index.ToString("D6", System.Globalization.CultureInfo.InvariantCulture));
 				return lookup.ExecuteScalar() is not null;
 			});
 		foreach (var name in new[] { "RunSmokeLPrefab", "RunSmokeRPrefab" }
@@ -619,8 +621,7 @@ public sealed partial class BattleSession : IDisposable
 		bm.Init(view);
 		// Match UnitUiCtrl's rarity-six identity conversion and prepare operations before startup checkpoints.
 		state.PlayerInputs = new BattlePlayerInputs(stage.Stage.BattleTimeLimit,
-			players.Select(unit => UnitUtility.GetConversionUnit(unit.Unique.Id,
-				ReferenceEquals(unit, scene.Support) ? unit.Unique.UnitRarity : unit.Limited.UnitRarity)).ToArray(), execution);
+			players.Select(unit => UnitUtility.GetConversionUnit(unit.Unique.Id, unit.DeckRarity)).ToArray(), execution);
 		ubBridge = new UbBattleManager(this, bm, state.PlayerInputs.Read().PlayerUnitIds);
 		RuntimeBinding.Set(RuntimeBinding.Get(bm, "battleUnionBurstController"), "battleManager", ubBridge);
 		Action updateManager = () => RuntimeBinding.Call(bm, "Update");
@@ -650,7 +651,8 @@ public sealed partial class BattleSession : IDisposable
 			state.PlayerInputs.UpdateBoundary(bm);
 		};
 		readProgress = () => new(state.EngineFrame, (int)bm.FrameCount, bm.TimeLimit, bm.BattleResult.ToString());
-		isCompleted = () => PreparedBattleResultOutput.Read(outputOwner) is not null || PreparedBattleResultOutput.ReadLabyrinth(outputOwner) is not null || PreparedBattleResultOutput.IsLabyrinthExComplete(outputOwner);
+		isCompleted = arena is not null ? () => PreparedBattleResultOutput.ReadArena(outputOwner) is not null :
+			() => PreparedBattleResultOutput.Read(outputOwner) is not null || PreparedBattleResultOutput.ReadLabyrinth(outputOwner) is not null || PreparedBattleResultOutput.IsLabyrinthExComplete(outputOwner);
 		readResult = () =>
 		{
 

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using OpenPCR.Growth;
-using OpenPCR.Runtime.Impl;
 
 namespace OpenPCR.Host;
 
@@ -26,8 +25,7 @@ public static class LabyrinthBattlePreparer
 	{
 		ArgumentNullException.ThrowIfNull(request); request.Validate();
 		var context = request.Labyrinth ?? throw new InvalidDataException("Not a Labyrinth request.");
-		var random = ScriptingRandom.Current;
-		try
+		using (BattleSession.BeginPreparation())
 		{
 			using var database = new ResourceDatabases(resources, request.MasterVersion);
 			var masterRows = new GrowthMasterData(database.Master);
@@ -74,6 +72,5 @@ public static class LabyrinthBattlePreparer
 			var labyrinth = new PreparedLabyrinthContext(context.QuestId, 0, 0, mode.Runtime, units.Values, mode.Reinforcement, mode.RelicPassive, ex, account.Values);
 			return new(new(definition, products, labyrinth), BattlePlanner.Execution(battle), isEx ? state : null);
 		}
-		finally { ScriptingRandom.Current = random; }
 	}
 }

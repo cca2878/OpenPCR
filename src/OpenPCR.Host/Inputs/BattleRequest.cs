@@ -22,6 +22,9 @@ public sealed record BattleRequest(
 	LabyrinthInput? Labyrinth = null)
 {
 	public const string CurrentSchema = "openpcr-battle/v2";
+	public ArenaInput? Arena { get; init; }
+	public ArenaInput? GrandArena { get; init; }
+	internal bool IsArena => Arena is not null || GrandArena is not null;
 	public static BattleRequest Read(string path) => Parse(File.ReadAllText(path));
 	public static BattleRequest Parse(string json)
 	{
@@ -46,10 +49,25 @@ public sealed record BattleRequest(
 		if (Schema != CurrentSchema) throw new InvalidDataException("Unsupported battle request schema: " + Schema);
 		if (string.IsNullOrEmpty(MasterVersion) || MasterVersion.Length != 12 || MasterVersion.Any(c => c is < '0' or > '9')) throw new InvalidDataException("MasterVersion must be twelve digits.");
 		if (Player is null || Settings is null || Battles is null || Battles.Any(battle => battle is null)) throw new InvalidDataException("Player, Settings and Battles are required.");
-		if ((ClanBattle is null) == (Labyrinth is null)) throw new InvalidDataException("Exactly one mode section (ClanBattle or Labyrinth) is required.");
+		if ((ClanBattle is null ? 0 : 1) + (Labyrinth is null ? 0 : 1) + (Arena is null ? 0 : 1) + (GrandArena is null ? 0 : 1) != 1)
+			throw new InvalidDataException("Exactly one mode section (ClanBattle, Labyrinth, Arena or GrandArena) is required.");
 		Player.Validate();
 		Settings.Validate();
-		foreach (var battle in Battles) battle.Validate();
+		foreach (var battle in Battles)
+		{
+			battle.Validate();
+			if (!IsArena && battle.Opponent is { ValueKind: not JsonValueKind.Null }) throw new InvalidDataException("Opponent is only valid for arena modes.");
+		}
+		if (IsArena)
+		{
+			foreach (var battle in Battles)
+			{
+				ValidateParty(battle, "Arena party", false, false, Player.UnitList.Select(unit => unit.Id));
+				if (!battle.Opening.Auto || battle.OperationList.Length != 0 || battle.Opening.SetUnits.Length != 0)
+					throw new InvalidDataException("Arena battles require AUTO with no player operations or SET reservations.");
+			}
+			ArenaRequestValidation.Validate(this);
+		}
 		if (ClanBattle is { } clan)
 		{
 			clan.Validate();
@@ -146,13 +164,25 @@ public sealed record BattleEntryInput(
 	[property: JsonRequired] BattleOpening Opening,
 	[property: JsonRequired] int Seed,
 	PlayerOperation[]? Operations = null,
-	JsonElement? Opponent = null)
+	[property: JsonIgnore] JsonElement? Opponent = null)
 {
+	[JsonConstructor]
+	private BattleEntryInput(int[] party, BattleOpening opening, int seed, PlayerOperation[]? operations = null, ArenaDefenseInput? arenaOpponent = null)
+		: this(party, opening, seed, operations, (JsonElement?)null)
+	{
+		ArenaOpponent = arenaOpponent;
+	}
+
+	[JsonPropertyName("Opponent")]
+	public ArenaDefenseInput? ArenaOpponent
+	{
+		get => Opponent is { ValueKind: not JsonValueKind.Null } value ? value.Deserialize<ArenaDefenseInput>(BattleRequest.JsonOptions()) : null;
+		init => Opponent = value is null ? null : JsonSerializer.SerializeToElement(value, BattleRequest.JsonOptions());
+	}
 	internal PlayerOperation[] OperationList => Operations ?? Array.Empty<PlayerOperation>();
 	internal void Validate()
 	{
 		if (Party is null || Opening is null || OperationList.Any(operation => operation is null)) throw new InvalidDataException("A battle requires Party and Opening.");
-		if (Opponent is { ValueKind: not JsonValueKind.Null }) throw new NotSupportedException("Opponent is reserved for arena modes.");
 		Opening.Validate();
 	}
 }

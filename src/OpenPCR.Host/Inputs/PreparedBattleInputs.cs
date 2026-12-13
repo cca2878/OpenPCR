@@ -21,7 +21,7 @@ public sealed class PreparedBattleInputs
 	public PreparedBattleInputs(BattleDefinition definition, PreparedBattleProducts products, PreparedLabyrinthContext? labyrinth)
 	{
 		ArgumentNullException.ThrowIfNull(definition); ArgumentNullException.ThrowIfNull(products);
-		definition.Validate(labyrinth is not null); products.Validate(definition);
+		definition.Validate(labyrinth is not null, products.Arena); products.Validate(definition);
 		if ((definition.Scene.Category is 59 or 60) != (labyrinth is not null) || (definition.Scene.Category == 60) != (labyrinth?.Ex is not null)) throw new InvalidDataException("Labyrinth context/category mismatch.");
 		if (labyrinth?.Ex is { } ex && !definition.Party.SequenceEqual(ex.Parties[ex.PartyIndex])) throw new InvalidDataException("EX selected party differs from its explicit party index.");
 		if (labyrinth?.Ex is { } enemyContext && !enemyContext.MatchesEnemyWave(definition.Scene.EnemyIds)) throw new InvalidDataException("EX enemy records differ from the explicit enemy-wave order.");
@@ -32,18 +32,24 @@ public sealed class PreparedBattleInputs
 	{
 		Products.Validate(definition, master);
 		Products.Claim();
-		return new(definition.Scene.Category == 60 ? (ePartyType)(132 + Labyrinth!.Ex!.PartyIndex) : definition.Scene.Category == 59 ? ePartyType.LABYRINTH : definition.Scene.Category == 9 ? ePartyType.CLAN_BATTLE : ePartyType.TRIAL_BATTLE, definition.Party.ToArray(),
-			Products.Owned, Products.Support, definition.Support?.OwnerViewerId ?? 0,
-			Products.Limited.ToDictionary(p => (p.UniqueId, p.Support), p => (p.Data, p.Inputs)), Products.Enemies, ResourceRequest());
-	}
-	private BattleResourceRequest ResourceRequest()
-	{
-		var players = Products.Support is null ? Products.Owned : Products.Owned.Append(Products.Support);
-		int playerCount = Products.Owned.Count + (Products.Support is null ? 0 : 1);
-		var requests = players.Concat(Products.Enemies).Select((unit, index) => new UnitResourceRequest(index < playerCount ? "player" : "enemy", index,
+		var arena = Products.Arena;
+		var owned = arena is null ? Products.Owned.Select(unit => new SessionPartyUnit(unit)).ToArray() : arena.Attackers.Select(unit => new SessionPartyUnit(unit)).ToArray();
+		var enemies = arena is null ? Products.Enemies.Select(unit => new SessionPartyUnit(unit)).ToArray() : arena.Defenders.Select(unit => new SessionPartyUnit(unit)).ToArray();
+		var support = Products.Support is null ? null : new SessionPartyUnit(Products.Support);
+		var partyType = arena?.PartyType ?? definition.Scene.Category switch
+		{
+			60 => (ePartyType)(132 + Labyrinth!.Ex!.PartyIndex),
+			59 => ePartyType.LABYRINTH,
+			9 => ePartyType.CLAN_BATTLE,
+			_ => ePartyType.TRIAL_BATTLE
+		};
+		var players = support is null ? owned : owned.Append(support);
+		int playerCount = owned.Length + (support is null ? 0 : 1);
+		var requests = players.Concat(enemies).Select((unit, index) => new UnitResourceRequest(index < playerCount ? "player" : "enemy", index,
 			unit.Unique.Id, unit.PrefabId, unit.Unique.UnionBurst.Concat(unit.Unique.MainSkill).Concat(unit.Unique.ExSkill).Concat(unit.Unique.FreeSkill)
 				.Where(skill => (int)skill.SkillLevel > 0).Select(skill => (int)skill.SkillId).ToArray())).ToArray();
-		return new(definition.MasterVersion, requests);
+		return new(partyType, definition.Party.ToArray(), owned, support, definition.Support?.OwnerViewerId ?? 0,
+			Products.Limited.ToDictionary(p => (p.UniqueId, p.Support), p => (p.Data, p.Inputs)), enemies, new(definition.MasterVersion, requests));
 	}
 }
 
@@ -51,6 +57,7 @@ public sealed class PreparedBattleInputs
 public sealed class PreparedBattleProducts
 {
 	private int claimed;
+	public PreparedArenaRoster? Arena { get; }
 	public string MasterVersion { get; }
 	public IReadOnlyList<PreparedUnit> Owned { get; }
 	public PreparedUnit? Support { get; }
@@ -67,6 +74,11 @@ public sealed class PreparedBattleProducts
 		MasterVersion = masterVersion; Owned = Array.AsReadOnly(owned.ToArray()); Support = support;
 		Enemies = Array.AsReadOnly(enemies.ToArray()); Limited = Array.AsReadOnly(limited.ToArray()); Team = team; Account = account; Parameters = parameters;
 	}
+	public PreparedBattleProducts(string masterVersion, PreparedArenaRoster arena, PreparedTeamGrowth team, PreparedAccountGrowth account, PreparedParameterProducts parameters)
+		: this(masterVersion, Array.Empty<PreparedUnit>(), null, Array.Empty<PreparedUnit>(), Array.Empty<PreparedLimitedUnit>(), team, account, parameters)
+	{
+		Arena = arena ?? throw new ArgumentNullException(nameof(arena));
+	}
 	internal void Claim()
 	{
 		if (Interlocked.CompareExchange(ref claimed, 1, 0) != 0) throw new InvalidOperationException("Prepared products have already transferred to a session; prepare fresh products for another session.");
@@ -75,6 +87,15 @@ public sealed class PreparedBattleProducts
 	{
 		if (Volatile.Read(ref claimed) != 0) throw new InvalidOperationException("Prepared products have already transferred to a session.");
 		if (MasterVersion != definition.MasterVersion) throw new InvalidDataException("Prepared product/scene masterdata versions differ.");
+		foreach (var team in new[] { Team.Unit, Team.Enemy })
+		{
+			if (team is null) continue;
+			if (RuntimeBinding.Get(team, "talentLevelParameter") is not Dictionary<int, int> ||
+				RuntimeBinding.Get(team, "knightEnhanceBuffParameter") is not Dictionary<int, Dictionary<eParamType, int>> knight || knight.Values.Any(value => value is null) ||
+				RuntimeBinding.Get(team, "roleBuffParameter") is not Dictionary<int, Dictionary<UnitRoleDefine.eRoleParamType, int>> role || role.Values.Any(value => value is null))
+				throw new InvalidDataException("A non-null prepared team requires all three complete enhancement dictionaries.");
+		}
+		if (Arena is not null) { Arena.Validate(definition, master); return; }
 		if (Owned.Any(p => p is null) || Enemies.Any(p => p is null) || Limited.Any(p => p is null)) throw new InvalidDataException("Prepared product entries cannot be null.");
 		foreach (var product in Owned.Concat(Support is null ? Array.Empty<PreparedUnit>() : new[] { Support }).Concat(Enemies))
 		{
@@ -86,14 +107,6 @@ public sealed class PreparedBattleProducts
 		if ((Support is null) != (definition.Support is null) || Support is not null && ((int)Support.Unique.Id != definition.Support!.UnitId || !Support.IsClanSupportOrReplay)) throw new InvalidDataException("Prepared support identity/flag differs from the scene.");
 		var players = Support is null ? Owned : Owned.Append(Support);
 
-		foreach (var team in new[] { Team.Unit, Team.Enemy })
-		{
-			if (team is null) continue;
-			if (RuntimeBinding.Get(team, "talentLevelParameter") is not Dictionary<int, int> ||
-				RuntimeBinding.Get(team, "knightEnhanceBuffParameter") is not Dictionary<int, Dictionary<eParamType, int>> knight || knight.Values.Any(value => value is null) ||
-				RuntimeBinding.Get(team, "roleBuffParameter") is not Dictionary<int, Dictionary<UnitRoleDefine.eRoleParamType, int>> role || role.Values.Any(value => value is null))
-				throw new InvalidDataException("A non-null prepared team requires all three complete enhancement dictionaries.");
-		}
 		var refreshes = new Dictionary<(int, bool), PreparedLimitedUnit>();
 		foreach (var product in Limited)
 		{
@@ -119,5 +132,28 @@ public sealed class PreparedBattleProducts
 }
 
 public sealed record PreparedLimitedUnit(int UniqueId, bool Support, UnitData Data, PreparedUnitInputs Inputs);
-internal sealed record PreparedPartyInputs(ePartyType PartyType, int[] Deck, IReadOnlyList<PreparedUnit> Owned, PreparedUnit? Support, long SupportOwner,
-	IReadOnlyDictionary<(int Id, bool Support), (UnitData Limited, PreparedUnitInputs Inputs)> Limited, IReadOnlyList<PreparedUnit> Enemies, BattleResourceRequest Resources);
+internal sealed record PreparedPartyInputs(ePartyType PartyType, int[] Deck, IReadOnlyList<SessionPartyUnit> Owned, SessionPartyUnit? Support, long SupportOwner,
+	IReadOnlyDictionary<(int Id, bool Support), (UnitData Limited, PreparedUnitInputs Inputs)> Limited, IReadOnlyList<SessionPartyUnit> Enemies, BattleResourceRequest Resources);
+
+internal sealed class SessionPartyUnit
+{
+	private readonly PreparedUnit? pve;
+	public UnitData Unique { get; }
+	public PreparedUnitInputs UniqueInputs { get; }
+	public int PrefabId { get; }
+	public int DeckRarity => pve is { IsClanSupportOrReplay: false } ? pve.Limited.UnitRarity : Unique.UnitRarity;
+	public SessionPartyUnit(PreparedUnit product)
+	{
+		pve = product; PrefabId = product.PrefabId; Unique = product.Unique; UniqueInputs = product.UniqueInputs;
+	}
+	public SessionPartyUnit(PreparedArenaUnit product)
+	{
+		PrefabId = product.PrefabId; Unique = product.Unique; UniqueInputs = product.Inputs;
+	}
+	public UnitParameter CreateParameter(RuntimeMasterData master)
+	{
+		if (pve is not null) return pve.CreateParameter(master);
+		PreparedUnitInputBinding.Bind(Unique, UniqueInputs);
+		return new UnitParameter(Unique.CreateCopyData());
+	}
+}

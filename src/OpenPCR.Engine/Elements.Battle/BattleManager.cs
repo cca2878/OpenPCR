@@ -3703,6 +3703,8 @@ namespace Elements.Battle
 		{
 			Screen.sleepTimeout = -1;
 			int category = (int)BattleCategory;
+			if (BattleCategory == eBattleCategory.ARENA) return new ArenaBattleProcessor(this);
+			if (BattleCategory == eBattleCategory.GRAND_ARENA) return new GrandArenaBattleProcessor(this);
 			if (category == 9) return new ClanBattleProcessor(this);
 			if (category == 32) return new TrialBattleProcessor(this, eBattleCategory.TRIAL_CLAN_BATTLE);
 			if (category == 59) return new LabyrinthBattleProcessor(this, singletonTree.Get<LabyrinthTempData>());

@@ -56,7 +56,7 @@ static int Run(string[] args)
 		return result.Completed ? 0 : 3;
 	}
 	// A rejected request or deployment is explained by its message. Anything else is a defect and keeps its stack trace.
-	catch (Exception exception) when (exception is InvalidDataException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
+	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
 	{
 		Console.Error.WriteLine(exception.Message); return 1;
 	}

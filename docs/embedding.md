@@ -34,12 +34,12 @@ Console.WriteLine(result.Battles[0].Battle.Result);
 
 ## 逐场控制
 
-`BattleSequence` 按请求逐场运行，黎明界 EX 每队一场：
+`BattleSequence` 按请求逐场运行；黎明界 EX 每队一场，公主竞技场打到任一侧两胜：
 
 ```csharp
 using var sequence = BattleSequence.Start(request, options);
 sequence.Current.Step(400);         // 当前场推进至多 400 个宿主帧
-if (sequence.CanAdvance) sequence.Advance();   // EX：当前队已结束且还有下一队
+if (sequence.CanAdvance) sequence.Advance();   // 当前队已结束，整场未决
 BattleRunResult result = sequence.RunToEnd();
 ```
 
@@ -51,6 +51,7 @@ BattleRunResult result = sequence.RunToEnd();
 
 ```csharp
 var (inputs, execution) = BattlePreparer.Prepare(request, options.Resources);   // 公会战、训练场
+// 竞技场指定单局可用 ArenaBattlePreparer.PrepareInputs(request, options.Resources, index)
 // 黎明界普通／困难：var prepared = LabyrinthBattlePreparer.Prepare(request, options.Resources);
 //                  然后使用 prepared.Inputs、prepared.Execution
 using var session = BattleSession.Create(inputs, options, execution);
@@ -64,6 +65,8 @@ if (session.Completed)
     ClanBattleSettlement settlement = session.ReadClanSettlement();   // 黎明界用 ReadLabyrinthSettlement()
 }
 ```
+
+竞技场单局用 `ReadArenaSettlement()` 读取结算。准备产品只能创建一次会话；再次运行同一局需重新准备。
 
 `Exhausted` 表示已用完帧预算。准备阶段完成养成计算和资源检查；请求或资源有问题时在这里报错，不会等到建场。
 

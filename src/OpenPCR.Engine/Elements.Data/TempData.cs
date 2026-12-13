@@ -7,6 +7,16 @@ namespace Elements.Data
 {
 	public class TempData : global::Elements.Singleton<global::Elements.Data.TempData>
 	{
+		public class DamageTpReduceData
+		{
+			public int TeamLevel;
+			public int EnemyTeamLevel;
+			public List<int> TeamLevelForEachParty;
+			[global::OpenPCR.Migration("c40beae8-60cd-4983-b950-33b1d877c383")]
+			public DamageTpReduceData() { TeamLevelForEachParty = new List<int>(); }
+		}
+
+		public DamageTpReduceData DamageTpModifier;
 
 		public System.Collections.Generic.List<SupportUnitSetting> SupportUnitSettingList { get; set; }
 		public global::System.Collections.Generic.List<Elements.SupportUnitStatus> SupportFriendList { get; set; }

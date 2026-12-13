@@ -58,7 +58,7 @@ internal sealed class SceneDocument
 		if (ids.Length is < 1 or > 5) throw new ArgumentException("Party requires 1..5 comma-separated slots; 0 is empty, 1 selects the training-ground support.");
 		if (IsLabyrinth && ids.Contains(1)) throw new ArgumentException("Labyrinth parties use declared USER/NPC IDs; the support marker 1 is unavailable.");
 		Battle(battle)["Party"] = Slots(ids);
-		if (!IsLabyrinth && !ids.Contains(1)) document["ClanBattle"]!.AsObject().Remove("support");
+		if (document["ClanBattle"] is JsonObject clan && !ids.Contains(1)) clan.Remove("support");
 	}
 	private static readonly string[] Removed = { "enemies", "background", "seconds", "battle-log-id", "now", "skill-sync-at", "enter-id", "block-id", "owned-units", "party", "ex", "ex-log-ids" };
 	private static void RejectRemoved(Arguments args)
@@ -108,7 +108,7 @@ internal sealed class SceneDocument
 			var party = Battle(args.Integer("battle") ?? args.Integer("ex-party"))["Party"]!.AsArray();
 			for (int i = 0; i < party.Count; i++) if (party[i]!.GetValue<int>() == id) party[i] = 0;
 			party[slot - 1] = id;
-			if (!IsLabyrinth && !party.Any(p => p!.GetValue<int>() == 1)) Clan().Remove("support");
+			if (document["ClanBattle"] is JsonObject clan && !party.Any(p => p!.GetValue<int>() == 1)) clan.Remove("support");
 		}
 	}
 	internal void EditLabyrinth(Arguments args)
@@ -314,11 +314,19 @@ internal sealed class SceneDocument
 			}).ToArray()
 		},
 		ClanBattle = document["ClanBattle"],
-		Labyrinth = document["Labyrinth"]
+		Labyrinth = document["Labyrinth"],
+		Arena = document["Arena"],
+		GrandArena = document["GrandArena"]
 	};
 	internal object Validate(string resources)
 	{
 		var request = BattleRequest.Parse(document.ToJsonString());
+		if (request.IsArena)
+		{
+			var waves = Enumerable.Range(0, request.Battles.Length).Select(index => ArenaBattlePreparer.Prepare(request, resources, index))
+				.Select(wave => new { wave.WaveNumber, wave.SystemId, Attackers = wave.Attackers.Count, Defenders = wave.Defenders.Count }).ToArray();
+			return new { Stage = "arena-prepared", Waves = waves };
+		}
 		if (request.Labyrinth is not null) return PreparedSummary(LabyrinthBattlePreparer.Prepare(request, resources).Inputs.Products);
 		return PreparedSummary(BattlePreparer.Prepare(request, resources).Inputs.Products);
 	}

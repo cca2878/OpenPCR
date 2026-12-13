@@ -29,6 +29,7 @@ public sealed partial class BattleSession
 	public void BeginUbExploration()
 	{
 		RequireAvailable();
+		if (arenaWaveNumber != 0) throw new NotSupportedException("Arena battles use automatic UB activation.");
 		if (state.UbExploration) throw new InvalidOperationException("UB exploration is already enabled.");
 		if (Completed || Exhausted) throw new InvalidOperationException("Restore an earlier checkpoint before beginning UB exploration.");
 		busy = true;

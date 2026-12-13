@@ -29,7 +29,7 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 | command | arguments | 结果 |
 | --- | --- | --- |
 | `create` | `request` 或 `preparedId`（二选一）；`options`；可选 `clock` | 给 `request` 时准备并创建整个序列；给 `preparedId` 时用已准备的产品建场。返回状态 |
-| `prepare` | `request`；`resources`（资源根） | 准备一场战斗，返回 `preparedId`、`masterVersion`。黎明界 EX 是多场序列，不能 `prepare` |
+| `prepare` | `request`；`resources`（资源根） | 准备一场战斗，返回 `preparedId`、`masterVersion`。普通竞技场可使用单场句柄；公主竞技场及黎明界 EX 使用 `create(request)` |
 | `drop-prepared` | `preparedId` | 释放未使用的准备结果 |
 
 `options` 形如 `{"Resources":"/data/openpcr-resources","MaxEngineFrames":20000}`。`clock` 是完整的 [Update 时钟](schemas/battle-clock.schema.json) 对象，省略时为每秒 60 次。
@@ -41,7 +41,7 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 | command | arguments | 结果 |
 | --- | --- | --- |
 | `status` | | `{faulted, progress, completed, exhausted, index, runCompleted}`：当前场的进度、是否结束、是否用完预算、当前场序号、整个序列是否结束 |
-| `step` | `frames`（正整数） | 推进至多指定的宿主帧数，返回状态。EX 当前队已结束时先切到下一队 |
+| `step` | `frames`（正整数） | 推进至多指定的宿主帧数，返回状态。黎明界 EX／公主竞技场在本局已结束、整场未决时先切到下一队 |
 | `run` | | 运行到序列结束或当前场用完预算，返回状态 |
 | `result` | | 整份请求的 [战斗结果](results.md)；序列未结束时 `Completed` 为 false |
 | `battle-result` | | 当前场的 `Battle` 部分，含日志和随机数状态 |
@@ -61,7 +61,7 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 {"Anchor":"BattleClock","At":600,"Kind":"manual_ub","UnitId":100101,"Value":false}
 ```
 
-黎明界 EX 切到下一队时，之前的检查点全部释放。黎明界的会话不接受 `replace-operations` 和 UB 探索命令。
+黎明界 EX 或公主竞技场切到下一队时，之前的检查点全部释放。黎明界和竞技场会话不接受 `replace-operations` 和 UB 探索命令。
 
 ## UB 决策探索
 

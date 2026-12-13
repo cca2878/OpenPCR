@@ -10,14 +10,17 @@ namespace OpenPCR.Host;
 public sealed record BattleDefinition(string MasterVersion, int[] Party, BattleSupportIdentity? Support, BattleScene Scene,
 	BattleAccountEnvironment Account, BattleSettings Settings, BattleLogging Logging)
 {
-	internal void Validate(bool preparedLabyrinth = false)
+	internal void Validate(bool preparedLabyrinth = false, PreparedArenaRoster? arena = null)
 	{
 		if (string.IsNullOrEmpty(MasterVersion) || MasterVersion.Length != 12 || MasterVersion.Any(c => c is < '0' or > '9')) throw new InvalidDataException("MasterVersion must be twelve digits.");
 		if (Scene is null || Account is null || Account.Values is null || Settings is null || Logging is null) throw new InvalidDataException("Battle input groups cannot be null.");
 		if (Party is null || Party.Length != 5 || Party.All(id => id == 0) || Party.Any(id => id < 0) || Party.Where(id => id != 0).Distinct().Count() != Party.Count(id => id != 0)) throw new InvalidDataException("Party requires five slots, one to five distinct units; 0 is empty and 1 selects support.");
 		if (Party.Contains(1) != (Support is not null)) throw new InvalidDataException("Support and party marker 1 must be supplied together.");
 		if (Support is { } support && (support.OwnerViewerId <= 0 || support.UnitId <= 1 || Party.Contains(support.UnitId))) throw new InvalidDataException("Invalid support identity or duplicate owned/support unit.");
-		if (Scene.Category is not (9 or 32) && !(preparedLabyrinth && Scene.Category is 59 or 60) || Scene.EnemyIds is null || Scene.EnemyIds.Length == 0 || Scene.EnemyIds.Any(id => id <= 0)) throw new NotSupportedException("Unsupported category or empty enemy wave; Labyrinth requires explicit prepared mode inputs.");
+		if ((Scene.Category is 3 or 7) != (arena is not null) || arena is not null && (preparedLabyrinth || Scene.Category != (int)arena.Category))
+			throw new InvalidDataException("Arena scene and prepared roster category must match.");
+		bool supportedCategory = Scene.Category is 9 or 32 || preparedLabyrinth && Scene.Category is 59 or 60 || arena is not null;
+		if (!supportedCategory || Scene.EnemyIds is null || Scene.EnemyIds.Length == 0 || Scene.EnemyIds.Any(id => id <= 0)) throw new NotSupportedException("Unsupported category or empty enemy wave.");
 		if (!float.IsFinite(Scene.TimeLimit) || Scene.TimeLimit <= 0) throw new InvalidDataException("TimeLimit must be a finite positive number of seconds.");
 		if (Scene.Backgrounds is null || Scene.Backgrounds.Length != 1 || Scene.Backgrounds[0] <= 0) throw new InvalidDataException("A single wave requires one explicit positive background ID.");
 		if (Scene.Category == 9)
@@ -30,6 +33,9 @@ public sealed record BattleDefinition(string MasterVersion, int[] Party, BattleS
 		if (Settings.FrameRate is not (30 or 60) || Settings.ClanRehearsalMaxSpeed is not (null or 2 or 4)) throw new NotSupportedException("Supported FPS is 30/60 and clan rehearsal max speed is 2/4.");
 		if (Scene.Category == 9 && Settings.ClanRehearsalMaxSpeed is null) throw new InvalidDataException("Category 9 requires ClanRehearsalMaxSpeed.");
 		if (Settings.AutoSpeed is null || Settings.AutoSpeed.ButtonState is not (Elements.SystemSettingDefine.eTypeButtonState.OFF or Elements.SystemSettingDefine.eTypeButtonState.ON)) throw new InvalidDataException("AutoSpeed requires a valid explicit button state.");
+		if (arena is not null && (Scene.TimeLimit != 90 || Scene.Backgrounds[0] != arena.Background || Scene.Trial is not null || Scene.Clan is not null ||
+			Support is not null || !Settings.AutoSpeed.IsAuto || Settings.AutoSpeed.IsAllSet || Settings.BossInfinityHp || Settings.ClanRehearsalMaxSpeed is not null ||
+			Account.Values.ViewerId is <= 0 or 2)) throw new InvalidDataException("Invalid arena scene, sides or opening settings.");
 		if (Account.Values.Quests is null || Account.Values.Quests.Any(q => q is null) || Account.Values.Quests.Select(q => q.QuestId).Distinct().Count() != Account.Values.Quests.Length) throw new InvalidDataException("Quests must be explicit and unique.");
 		if (Logging.AccountSwitches is null || Logging.EffectiveSwitches is null) throw new InvalidDataException("Both account and effective logging switches must be explicit.");
 		var logNames = typeof(Elements.BattleLogType).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(p => p.Name).ToArray();

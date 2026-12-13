@@ -73,6 +73,13 @@ internal static class BattlePlanner
 			?? throw new InvalidDataException("Lap " + value + " is outside the map of " + clanBattleId + " phase " + phase + ".");
 	}
 
+	internal static BattleDefinition ArenaDefinition(BattleRequest request, BattleEntryInput battle, PreparedArenaRoster arena, GrowthMasterData master)
+	{
+		var scene = new BattleScene((int)arena.Category, arena.Defenders.Select(unit => unit.Unique.Id).ToArray(), 90, 0, battle.Seed, new[] { arena.Background }, null, null);
+		return new(request.MasterVersion, battle.Party.ToArray(), null, scene, Account(request.Player, master),
+			Settings(request.Settings, battle.Opening, false, null), Logging(request.Player));
+	}
+
 	internal static BattleExecutionInputs Execution(BattleEntryInput battle) => new(battle.Opening.Auto, battle.Opening.SetUnits.ToArray(), battle.OperationList.ToArray());
 
 	/// <summary>Device settings plus one battle's opening: speed 1/2/4 is speed-up off, on, on with the quadruple preference.</summary>
@@ -115,15 +122,17 @@ internal static class BattlePlanner
 		var units = player.UnitList.ToDictionary(unit => unit.Id, Unit);
 		var inventory = (player.UserExEquip ?? Array.Empty<WireExEquipment>()).ToDictionary(item => item.SerialId,
 			item => new RawExEquipment(item.SerialId, item.ExEquipmentId, item.EnhancementPt, item.Rank, SubStatuses(item.SubStatus)));
-		var team = new RawTeamEnhance(player.PrincessKnightInfo is { } knight ? new RawPrincessKnight(
+		return new GrowthInputs(masterVersion, player.UserInfo.TeamLevel, player.Releases.ChangeRarity, player.Releases.SkillLevelSync,
+			player.ReadStoryIds.ToArray(), units, inventory, Team(player.PrincessKnightInfo, player.UnitRoleList), null, support);
+	}
+
+	internal static RawTeamEnhance Team(WirePrincessKnight? info, WireUnitRole[] roles)
+		=> new(info is { } knight ? new RawPrincessKnight(
 				knight.TalentLevelInfoList.Select(level => new RawTalentLevel(level.TalentId, level.TotalPoint)).ToArray(),
 				knight.TalentSkillLastEnhancedPageNodeList.Select(Node).ToArray(), knight.TeamSkillLatestNode is { } latest ? Node(latest) : null) : null,
-			player.UnitRoleList.Select(role => new RawUnitRole(role.UnitRoleId,
+			roles.Select(role => new RawUnitRole(role.UnitRoleId,
 				new[] { role.SlotLevel1, role.SlotLevel2, role.SlotLevel3, role.SlotLevel4 },
 				new[] { role.EnhanceLevel1, role.EnhanceLevel2, role.EnhanceLevel3, role.EnhanceLevel4 })).ToArray());
-		return new GrowthInputs(masterVersion, player.UserInfo.TeamLevel, player.Releases.ChangeRarity, player.Releases.SkillLevelSync,
-			player.ReadStoryIds.ToArray(), units, inventory, team, null, support);
-	}
 
 	/// <summary>Client UnitData parse defaults: missing lists are empty, missing skin and unlock slots are null.</summary>
 	internal static RawUnit Unit(WireUnit unit) => new(unit.Id, unit.UnitLevel, unit.UnitRarity, unit.BattleRarity, unit.PromotionLevel, unit.ExceedStage,

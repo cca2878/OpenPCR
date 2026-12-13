@@ -18,8 +18,8 @@ public static class InputSchemas
 	public static IReadOnlyDictionary<string, JsonNode> Export() => new SortedDictionary<string, JsonNode>(StringComparer.Ordinal)
 	{
 		["battle-request.schema.json"] = Schema<BattleRequest>(BattleRequest.JsonOptions(), BattleRequest.CurrentSchema,
-			"Battle request: the player side, device settings, the battle sequence and exactly one mode section (ClanBattle or Labyrinth). "
-			+ "Enemies, time limit and background are derived from the mode section and masterdata."),
+			"Battle request: the player side, device settings, the battle sequence and exactly one mode section (ClanBattle, Labyrinth, Arena or GrandArena). "
+			+ "Arena and GrandArena use supplied opponent decks; scene rules select the time limit and background."),
 		["battle-clock.schema.json"] = Schema<BattleClockInput>(BattleClockInput.Options(), BattleClockInput.CurrentSchema,
 			"Optional explicit Unity update clock."),
 	};

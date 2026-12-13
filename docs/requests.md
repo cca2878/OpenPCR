@@ -1,6 +1,6 @@
 # 战斗请求
 
-所有玩法使用同一种请求 `openpcr-battle/v2`。一份请求描述一个战斗序列：公会战、训练场和黎明界普通／困难关卡是一场，黎明界 EX 是至多三队的整场挑战。结果格式见 [战斗结果](results.md)，黎明界特有的字段见 [黎明界](labyrinth.md)。
+所有玩法使用同一种请求 `openpcr-battle/v2`。一份请求描述一个战斗序列：公会战、训练场、普通竞技场和黎明界普通／困难关卡是一场；公主竞技场和黎明界 EX 按队依次运行。结果格式见 [战斗结果](results.md)。
 
 ## 结构
 
@@ -11,13 +11,13 @@
   "Player":   { },                   // 己方账号：养成与功能开关
   "Settings": { },                   // 设备本地设置，整份请求共用
   "Battles":  [ { "Party": [100101, 0, 0, 0, 0], "Opening": { "Auto": false, "Speed": 1, "SetUnits": [] }, "Seed": 12345 } ],
-  "ClanBattle": { }                  // 或 "Labyrinth": { }，二者恰好一个
+  "ClanBattle": { }                  // ClanBattle、Labyrinth、Arena、GrandArena 恰好一个
 }
 ```
 
-`Player`、`ClanBattle`、`Labyrinth` 及其成员沿用游戏服务器响应的字段名（snake_case），可以把抓到的响应对象直接放进对应位置；OpenPCR 只读取下文列出的字段，其余字段被忽略。根对象、`Settings`、`Battles[i]`、`Opening`、`Releases` 是 OpenPCR 自己的对象（PascalCase），出现未知字段时拒绝。任意层的重复键都被拒绝。
+`Player` 和各玩法段的游戏字段沿用服务器字段名（snake_case）；服务器形状的对象只读下文列出的字段，其余字段被忽略。根对象、`Settings`、`Battles[i]`、`Opening`、`Releases` 是 OpenPCR 自己的对象（PascalCase），出现未知字段时拒绝。任意层的重复键都被拒绝。
 
-敌人、时限和背景由玩法段的场景 ID 从 masterdata 推导，请求不能覆盖。只出现在结算请求里的值（`battle_log_id`、`viewer_id`、`enter_id` 等）不是输入。
+PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用方提供。请求不能覆盖玩法时限和背景。只用于结算关联的值（`battle_log_id`、`viewer_id`、`enter_id` 等）不是输入。
 
 完整示例见 [examples/battles](../examples/battles/)，JSON Schema 见 [schemas](schemas/)。
 
@@ -78,18 +78,19 @@
 
 | 字段 | 必需 | 说明 |
 | --- | --- | --- |
-| `Party` | 是 | 5 格角色 ID，0 为空位。公会战、训练场填 `Player.unit_list` 中的角色，训练场支援格填 1；黎明界填 `Labyrinth.unit_list` 中的角色 |
+| `Party` | 是 | 5 格角色 ID，0 为空位。公会战、训练场和竞技场填 `Player.unit_list` 中的角色，训练场支援格填 1；黎明界填 `Labyrinth.unit_list` 中的角色 |
 | `Opening` | 是 | `{Auto, Speed, SetUnits}`：开场 AUTO、速度、开场开启 SET 的本队角色 |
 | `Seed` | 是 | 本场 seed，取服务器开战响应下发的值 |
 | `Operations` | 否 | 战斗中的操作，仅公会战和训练场；格式见 [战斗中操作](embedding.md#战斗中操作) |
+| `Opponent` | 仅 PvP | 本局防守队；普通竞技场与公主竞技场的来源不同，见下文 |
 
 至少一格非空（黎明界 EX 的第 1、2 队可以全空，表示不出战）。
 
 开场设置的含义：
 
 - `Speed` 为 1 不加速，2 加速，4 选择四倍速。四倍速只在允许时生效：黎明界允许，公会战按 `quad_speed`，训练场不允许。
-- 四倍速生效时本场按 30 帧运行，否则按 `Settings.FrameRate`。
-- UB SET 模式始终开启；`SetUnits` 是开场就开启 SET 的角色。
+- 竞技场按处理器规定的 30 帧运行。其它玩法在四倍速生效时按 30 帧运行，否则按 `Settings.FrameRate`。
+- 允许 SET 的玩法用 `SetUnits` 指定开场就开启 SET 的角色；竞技场必须为空。
 
 ## ClanBattle
 
@@ -110,6 +111,25 @@
 ## Labyrinth
 
 见 [黎明界](labyrinth.md)。
+
+## 竞技场
+
+`BattleRunner.Run`、Runner 的 `run` 或 Worker 的 `create(request)` 使用各自的竞技场处理器运行。只准备第 `index` 局（从 0 起）的双方角色、队伍强化与场景参数，可调用 `ArenaBattlePreparer.Prepare(request, resources, index)`。`ArenaBattlePreparer.PrepareInputs(request, resources, index)` 返回可直接交给 `BattleSession.Create` 的完整单局产品和执行设置。
+
+`BattleEditor validate` 准备所有已提供的队伍，并按部署版本核对双方实际装备的 EX ID。
+
+| 玩法段 | Battles | 每局 Opponent |
+| --- | --- | --- |
+| `Arena` | 1 局 | `arena_deck`：选中对手的完整角色数组，不是排名页的展示角色 |
+| `GrandArena` | 2～3 局 | 对应开战响应的 `wave_info_list` 条目，使用 `wave_num`、`seed`、`vs_user_arena_deck`。按 1 起始局号放入对应的 Battles，seed 必须与该局一致 |
+
+玩法段均需 `opponent_team_level`；可直接提供 `versus_princess_knight_info` 和 `versus_unit_role_list`。己方队伍取 `Player.unit_list`，出战 EX 装备的序列号必须能在 `Player.user_ex_equip` 中解析。防守方使用对手随角色提供的剧情加成与直接 EX 装备 ID，不需要对方账号历史，也不使用己方库存或会战限级。
+
+两边可以上同一角色，养成和实例独立；PJJC 同一侧跨队不得重复角色。每局强制 AUTO、无 SET 或战斗中操作，处理器为 30 FPS、90 秒。PJJC 每局独立建场，不继承 HP、TP 或 RNG；先得两胜结束，超时计守方胜。两局打成 1:1 而未提供第三队时，没有整场胜负。
+
+按已有逐局结果选择下一队时可用 `PrepareNext(request, resources, completedWaves)`：已决胜返回 null，1:1 缺少第三队时报错。直接准备指定局不需要此前各局的状态。
+
+准备示例：[普通竞技场](../examples/battles/arena.json)、[公主竞技场](../examples/battles/grand-arena.json)。
 
 ## 校验
 

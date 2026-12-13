@@ -10,6 +10,7 @@ public static class PreparedBattleResultOutput
 	public sealed record Observation(int UpdateIndex, int BattleFrame, int Wave, int GameState, int Result, int MiliLimitTime);
 	public sealed record ObservedBoundary(string Kind, Observation Point);
 	public sealed record LabyrinthFinish(int EnterId, int BlockId, int QuestId, int RemainTime, object Units, int AutoClear);
+	public sealed record ArenaWaveFinish(int Result, int RemainTime, long AttackerId, long DefenderId, object Hp, object Damage, int AttackerDamageCount);
 	public sealed record LabyrinthExFinish(int EnterId, int BlockId, int QuestId, object Waves, object Enemies, int AutoClear);
 	public abstract record Finish(int Phase, int OrderNum, int BattleLogId, object Units, long TotalDamage);
 	public sealed record TrialFinish(int ClanBattleId, int Phase, int OrderNum, int BattleLogId, object Units, long TotalDamage) : Finish(Phase, OrderNum, BattleLogId, Units, TotalDamage);
@@ -22,6 +23,8 @@ public static class PreparedBattleResultOutput
 		internal Finish? Finish;
 		internal LabyrinthFinish? Labyrinth;
 		internal LabyrinthExFinish? LabyrinthEx;
+		internal bool IsArena;
+		internal ArenaWaveFinish? Arena;
 		internal bool IsLabyrinthEx;
 		internal bool ExSendRequested;
 		internal bool ExFinishReturned;
@@ -34,6 +37,19 @@ public static class PreparedBattleResultOutput
 	private static readonly ConditionalWeakTable<object, Session> sessions = new();
 	public static void Bind(object owner) { ArgumentNullException.ThrowIfNull(owner); sessions.Add(owner, new Session()); }
 	public static void BindLabyrinthEx(object owner) { ArgumentNullException.ThrowIfNull(owner); sessions.Add(owner, new Session { IsLabyrinthEx = true }); }
+	public static void BindArena(object owner) { ArgumentNullException.ThrowIfNull(owner); sessions.Add(owner, new Session { IsArena = true }); }
+	public static void CaptureArena(object owner, ArenaWaveFinish wave)
+	{
+		if (!sessions.TryGetValue(owner, out var session) || !session.IsArena || session.Completed) throw new InvalidOperationException("Unbound or duplicate arena wave.");
+		ArgumentNullException.ThrowIfNull(wave);
+		ArgumentNullException.ThrowIfNull(wave.Hp);
+		ArgumentNullException.ThrowIfNull(wave.Damage);
+		var observation = Observe(session, "arena-wave-settled");
+		session.Arena = wave;
+		session.Completed = true;
+		Record(session, observation);
+	}
+	public static ArenaWaveFinish? ReadArena(object owner) => sessions.TryGetValue(owner, out var session) && session.Completed ? session.Arena : null;
 	public static bool IsBound(object? owner) => owner is not null && sessions.TryGetValue(owner, out _);
 	/// <summary>Bind a read-only sampler before output starts. Sampling does not advance the battle or complete a send.</summary>
 	public static void BindObservationSource(object owner, Func<Observation> source)
@@ -80,7 +96,7 @@ public static class PreparedBattleResultOutput
 	public static void CaptureLabyrinth(object owner, LabyrinthFinish finish, Delegate? responseCallback)
 	{
 		if (!sessions.TryGetValue(owner, out var session)) throw new InvalidOperationException("Offline result output is unbound.");
-		if (session.IsLabyrinthEx || session.Finish is not null || session.Labyrinth is not null || session.Completed) throw new InvalidOperationException("Duplicate battle finish output.");
+		if (session.IsArena || session.IsLabyrinthEx || session.Finish is not null || session.Labyrinth is not null || session.Completed) throw new InvalidOperationException("Duplicate or incompatible battle finish output.");
 		ArgumentNullException.ThrowIfNull(finish); ArgumentNullException.ThrowIfNull(finish.Units);
 		var observation = Observe(session, "request-captured");
 		session.Labyrinth = finish; session.ResponseCallback = responseCallback;
@@ -89,7 +105,7 @@ public static class PreparedBattleResultOutput
 	public static void Capture(object owner, int clanBattleId, int phase, int orderNum, int battleLogId, object units, long totalDamage)
 	{
 		if (!sessions.TryGetValue(owner, out var session)) throw new InvalidOperationException("Offline result output is unbound.");
-		if (session.IsLabyrinthEx || session.Finish is not null || session.Labyrinth is not null || session.Completed) throw new InvalidOperationException("Duplicate battle finish output.");
+		if (session.IsArena || session.IsLabyrinthEx || session.Finish is not null || session.Labyrinth is not null || session.Completed) throw new InvalidOperationException("Duplicate or incompatible battle finish output.");
 		ArgumentNullException.ThrowIfNull(units);
 		var observation = Observe(session, "request-captured");
 		session.Finish = new TrialFinish(clanBattleId, phase, orderNum, battleLogId, units, totalDamage);
@@ -98,7 +114,7 @@ public static class PreparedBattleResultOutput
 	public static void CaptureClan(object owner, ClanFinish finish, Delegate? responseCallback)
 	{
 		if (!sessions.TryGetValue(owner, out var session)) throw new InvalidOperationException("Offline result output is unbound.");
-		if (session.IsLabyrinthEx || session.Finish is not null || session.Labyrinth is not null || session.Completed) throw new InvalidOperationException("Duplicate battle finish output.");
+		if (session.IsArena || session.IsLabyrinthEx || session.Finish is not null || session.Labyrinth is not null || session.Completed) throw new InvalidOperationException("Duplicate or incompatible battle finish output.");
 		ArgumentNullException.ThrowIfNull(finish);
 		ArgumentNullException.ThrowIfNull(finish.Units);
 		ArgumentNullException.ThrowIfNull(finish.Timeline);

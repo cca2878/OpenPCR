@@ -7,7 +7,7 @@
   "Schema": "openpcr-battle-result/v2",
   "Completed": true,                 // 整个序列已经结束
   "Battles": [ { "Index": 0, "Battle": { }, "Settlement": { }, "Next": null } ],
-  "Outcome": null                    // 黎明界 EX 的整场结算，其它玩法为 null
+  "Outcome": null                    // 黎明界 EX 的整场结算或公主竞技场的整场比分；其它玩法为 null
 }
 ```
 
@@ -24,7 +24,7 @@
 | `TimeRemaining` | 战斗倒计时的剩余秒数 |
 | `Units` | 开战时已在场的单位的终态 `{UnitId, Enemy, Hp, MaxHp, Energy}`，不含之后召唤出的单位 |
 | `FrameRate` | 本场实际运行的帧率 |
-| `SystemId` | 本场玩法的处理器 ID：公会战 107、训练场 909、黎明界 136 |
+| `SystemId` | 本场玩法的处理器 ID：公会战 107、训练场 909、黎明界 136、竞技场 401、公主竞技场 402 |
 | `Csv` | 战斗日志，格式与客户端生成的日志相同，按 `Player.ini_setting.battle_log_type` 开启的类型记录 |
 | `RandomState` | 读取结果时的随机数状态 |
 | `ScriptExceptions` | 战斗脚本中发生的异常，按发生顺序记录；没有异常时省略此字段，见下文 |
@@ -38,6 +38,9 @@
 | 公会战、训练场 | `ClanBattleId`、`Phase`、`OrderNum`、`TotalDamage`、`Hp[{UnitId, ViewerId, Hp}]`、`Damage[{UnitId, ViewerId, Damage, Rarity}]` |
 | 黎明界普通／困难 | `openpcr-labyrinth-settlement/v2`：`QuestId`、`RemainTime`（毫秒）、`AutoClear`、`Hp` |
 | 黎明界 EX | `openpcr-labyrinth-ex-settlement/v2`：本队的队号、是否最终队、敌我状态 |
+| 竞技场／公主竞技场 | `WaveNumber`（1 起始）、`Result`、`RemainTime`（毫秒）、逐单位 `Hp` 与 `Damage`。以 `Side`（attacker／defender）和 `UnitId` 区分镜像角色 |
+
+公主竞技场决胜后，`Outcome` 为 `{AttackerWins, DefenderWins}`。每局的数值结算止于客户端收集结果数据的位置，不模拟结果页面或服务器回执。竞技场在写入胜负前恢复本局播种前暂存的 Unity RNG。此后读取的 `RandomState` 是恢复后的宿主状态；运行途中读取则反映当时的状态。
 
 `Hp` 列表不含召唤单位。
 
@@ -59,4 +62,4 @@
 
 ## 确定性
 
-相同的请求、资源和运行设置每次产生逐字节相同的结果和日志。
+给定相同的请求、资源、运行设置和时钟，战斗日志与数值结算可重复。比较包含 `RandomState` 的完整竞技场结果时，双方还需要相同的播种前 RNG 状态。公主竞技场每局独立使用该局的 `Seed`。

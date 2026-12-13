@@ -17,6 +17,7 @@ internal static class InteractiveWorker
 		BattleSequence? sequence = null;
 		BattleSession? session = null;
 		bool labyrinth = false;
+		bool arena = false;
 		var checkpoints = new Dictionary<long, OpenPCR.Checkpoint.Checkpoint>();
 		var preparations = new Dictionary<long, (PreparedBattleInputs Inputs, BattleExecutionInputs Execution, bool Labyrinth)>();
 		long nextPreparation = 0;
@@ -25,7 +26,7 @@ internal static class InteractiveWorker
 		{
 			DropCheckpoints();
 			if (sequence is not null) sequence.Dispose(); else session?.Dispose();
-			session = null; sequence = null; labyrinth = false;
+			session = null; sequence = null; labyrinth = false; arena = false;
 		}
 		void DropCheckpoints()
 		{
@@ -39,6 +40,7 @@ internal static class InteractiveWorker
 		}
 		void RequireOperations()
 		{
+			if (arena) throw new NotSupportedException("Arena battles do not accept player operations or UB exploration.");
 			if (labyrinth) throw new NotSupportedException("Labyrinth battles take AUTO, speed and SET in the request; player operations and UB exploration are not supported.");
 		}
 		void RequireNone() { if (session is not null || sequence is not null) throw new InvalidOperationException("Dispose the current session first."); }
@@ -63,7 +65,7 @@ internal static class InteractiveWorker
 		{
 			if (sequence is not null) return sequence.ReadResult();
 			var current = RequireSession(); var battle = current.ReadBattleResult();
-			object? settlement = !battle.Completed ? null : labyrinth ? current.ReadLabyrinthSettlement() : current.ReadClanSettlement();
+			object? settlement = !battle.Completed ? null : arena ? current.ReadArenaSettlement() : labyrinth ? current.ReadLabyrinthSettlement() : current.ReadClanSettlement();
 			return new(BattleRunResult.CurrentSchema, battle.Completed, new[] { new BattleRunEntry(0, battle, settlement, null) }, null);
 		}
 		try
@@ -92,8 +94,11 @@ internal static class InteractiveWorker
 							RequireNone();
 							var toPrepare = BattleRequest.Parse(arguments.GetProperty("request").GetRawText());
 							string prepareResources = arguments.GetProperty("resources").GetString() ?? throw new ArgumentException("resources is required.");
+							if (toPrepare.GrandArena is not null)
+								throw new NotSupportedException("Create the Grand Arena sequence with create(request).");
 							(PreparedBattleInputs Inputs, BattleExecutionInputs Execution, bool Labyrinth) ready;
-							if (toPrepare.ClanBattle is not null) { var clan = BattlePreparer.Prepare(toPrepare, prepareResources); ready = (clan.Inputs, clan.Execution, false); }
+							if (toPrepare.Arena is not null) { var wave = ArenaBattlePreparer.PrepareInputs(toPrepare, prepareResources); ready = (wave.Inputs, wave.Execution, false); }
+							else if (toPrepare.ClanBattle is not null) { var clan = BattlePreparer.Prepare(toPrepare, prepareResources); ready = (clan.Inputs, clan.Execution, false); }
 							else
 							{
 								var lab = LabyrinthBattlePreparer.Prepare(toPrepare, prepareResources);
@@ -110,12 +115,13 @@ internal static class InteractiveWorker
 								if (arguments.TryGetProperty("request", out _)) throw new ArgumentException("create takes either request or preparedId.");
 								var clock = Clock(arguments);
 								if (!preparations.Remove(preparedElement.GetInt64(), out var handle)) throw new ArgumentException("Unknown or consumed preparedId.");
-								session = BattleSession.Create(handle.Inputs, runOptions, handle.Execution, clock: clock); labyrinth = handle.Labyrinth;
+								session = BattleSession.Create(handle.Inputs, runOptions, handle.Execution, clock: clock); labyrinth = handle.Labyrinth; arena = handle.Inputs.Products.Arena is not null;
 							}
 							else
 							{
 								var toRun = BattleRequest.Parse(arguments.GetProperty("request").GetRawText());
 								sequence = BattleSequence.Start(toRun, runOptions, clock: Clock(arguments)); labyrinth = toRun.Labyrinth is not null;
+								arena = toRun.Arena is not null || toRun.GrandArena is not null;
 							}
 							result = Status(); break;
 						case "drop-prepared":

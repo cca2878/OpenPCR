@@ -1,25 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace OpenPCR.Host;
 
 /// <summary>One battle of a run: its common result, the mode settlement once completed, and the next battle's start state.</summary>
-/// <param name="Settlement">Clan or training-ground settlement, Labyrinth settlement, or Labyrinth EX party settlement; null until completed.</param>
+/// <param name="Settlement">The mode's local wave settlement; null until completed.</param>
 /// <param name="Next">Start state of the next EX party; null when this battle ended the run or did not complete.</param>
 public sealed record BattleRunEntry(int Index, BattleResult Battle, object? Settlement, LabyrinthExState? Next);
 
 /// <summary>Result <c>openpcr-battle-result/v2</c> of a whole request.</summary>
 /// <param name="Completed">False when a battle exhausted its engine-frame budget before the run ended.</param>
-/// <param name="Outcome">Summary of a multi-battle run once it ended (Labyrinth EX: the final enemies, waves and clear type).</param>
+/// <param name="Outcome">Labyrinth EX final challenge data or the decided Grand Arena score; null otherwise.</param>
 public sealed record BattleRunResult(string Schema, bool Completed, IReadOnlyList<BattleRunEntry> Battles, object? Outcome)
 {
 	public const string CurrentSchema = "openpcr-battle-result/v2";
 }
 
 /// <summary>
-/// Runs a request's battle sequence in one process. A clan or category 59 Labyrinth request is one battle; a Labyrinth EX
-/// request runs party by party, each party starting from the previous party's settlement. Only one battle is active at a time;
+/// Runs a request's battle sequence in one process. Labyrinth EX carries a settlement to the next party;
+/// Grand Arena starts independent parties until one side wins twice. Only one battle is active at a time;
 /// checkpoints taken on <see cref="Current"/> are valid until <see cref="Advance"/>.
 /// </summary>
 public sealed class BattleSequence : IDisposable
@@ -61,6 +62,12 @@ public sealed class BattleSequence : IDisposable
 
 	private BattleSession Create(LabyrinthExState? state)
 	{
+		if (request.IsArena)
+		{
+			Index = finished.Count;
+			var wave = ArenaBattlePreparer.PrepareInputs(request, options.Resources, Index);
+			return BattleSession.Create(wave.Inputs, options, wave.Execution, progress, clock: clock);
+		}
 		if (request.ClanBattle is not null)
 		{
 			var (inputs, execution) = BattlePreparer.Prepare(request, options.Resources);
@@ -73,10 +80,12 @@ public sealed class BattleSequence : IDisposable
 	}
 
 	private bool IsEx => State is not null;
-	/// <summary>True when the active battle completed and another EX party follows.</summary>
-	public bool CanAdvance { get { RequireActive(); return IsEx && Current.Completed && !Current.ReadLabyrinthExSettlement().IsFinalTeam; } }
+	private ArenaMatchScore ArenaScore() => ArenaMatchScore.FromResults(request.Arena is null ? Elements.eBattleCategory.GRAND_ARENA : Elements.eBattleCategory.ARENA,
+		finished.Select(entry => ((ArenaWaveSettlement)entry.Settlement!).Result).Append(Current.ReadArenaSettlement().Result).ToArray());
+	/// <summary>True when the active battle completed without deciding its multi-party match.</summary>
+	public bool CanAdvance { get { RequireActive(); return Current.Completed && (request.IsArena ? !ArenaScore().Completed : IsEx && !Current.ReadLabyrinthExSettlement().IsFinalTeam); } }
 	/// <summary>True when the active battle completed and ended the run.</summary>
-	public bool IsComplete { get { RequireActive(); return Current.Completed && (!IsEx || Current.ReadLabyrinthExSettlement().IsFinalTeam); } }
+	public bool IsComplete { get { RequireActive(); return Current.Completed && (request.IsArena ? ArenaScore().Completed : !IsEx || Current.ReadLabyrinthExSettlement().IsFinalTeam); } }
 
 	/// <summary>The active battle's entry; the settlement is present once it completed.</summary>
 	public BattleRunEntry ReadEntry()
@@ -84,16 +93,18 @@ public sealed class BattleSequence : IDisposable
 		RequireActive();
 		var battle = Current.ReadBattleResult();
 		if (!battle.Completed) return new(Index, battle, null, null);
+		if (request.IsArena) return new(Index, battle, Current.ReadArenaSettlement(), null);
 		if (request.ClanBattle is not null) return new(Index, battle, Current.ReadClanSettlement(), null);
 		if (!IsEx) return new(Index, battle, Current.ReadLabyrinthSettlement(), null);
 		var settlement = Current.ReadLabyrinthExSettlement();
 		return new(Index, battle, settlement, settlement.IsFinalTeam ? null : LabyrinthExState.FromSettlement(settlement));
 	}
 
-	/// <summary>Finish the active EX party and create the next party's battle from its settlement.</summary>
+	/// <summary>Finish the active party and enter the next battle under the mode's carry-over rules.</summary>
 	public void Advance()
 	{
 		if (!CanAdvance) throw new InvalidOperationException("Battle " + Index + " has not completed or ended the run.");
+		if (request.IsArena && Index + 1 >= request.Battles.Length) throw new InvalidDataException("GrandArena is undecided; supply the third party and its seed.");
 		var entry = ReadEntry();
 		Current.Dispose();
 		finished.Add(entry);
@@ -120,6 +131,11 @@ public sealed class BattleSequence : IDisposable
 		var battles = finished.Append(entry).ToArray();
 		bool complete = entry.Battle.Completed && IsComplete;
 		object? outcome = complete && entry.Settlement is LabyrinthExBattleSettlement ex ? ex.FinishRequest : null;
+		if (complete && request.GrandArena is not null)
+		{
+			var score = ArenaScore();
+			outcome = new ArenaSeriesOutcome(score.AttackerWins, score.DefenderWins);
+		}
 		return new(BattleRunResult.CurrentSchema, complete, battles, outcome);
 	}
 

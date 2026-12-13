@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "openpcr-battle/v2",
-  "description": "Battle request: the player side, device settings, the battle sequence and exactly one mode section (ClanBattle or Labyrinth). Enemies, time limit and background are derived from the mode section and masterdata.",
+  "description": "Battle request: the player side, device settings, the battle sequence and exactly one mode section (ClanBattle, Labyrinth, Arena or GrandArena). Arena and GrandArena use supplied opponent decks; scene rules select the time limit and background.",
   "type": "object",
   "properties": {
     "Schema": {
@@ -616,6 +616,46 @@
             "default": null
           },
           "Opponent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "arena_deck": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/Player/properties/unit_list/items"
+                },
+                "default": null
+              },
+              "wave_num": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "default": null
+              },
+              "seed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "default": null
+              },
+              "vs_user_arena_deck": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/Player/properties/unit_list/items"
+                },
+                "default": null
+              }
+            },
             "default": null
           }
         },
@@ -1339,6 +1379,75 @@
         "labyrinth_enhance_node_list"
       ],
       "default": null
+    },
+    "Arena": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "opponent_team_level": {
+          "type": "integer"
+        },
+        "versus_unit_role_list": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/properties/Player/properties/unit_role_list/items"
+          },
+          "default": null
+        },
+        "versus_princess_knight_info": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "talent_level_info_list": {
+              "$ref": "#/properties/Player/properties/princess_knight_info/properties/talent_level_info_list"
+            },
+            "talent_skill_last_enhanced_page_node_list": {
+              "$ref": "#/properties/Player/properties/princess_knight_info/properties/talent_skill_last_enhanced_page_node_list"
+            },
+            "team_skill_latest_node": {
+              "$ref": "#/properties/Player/properties/princess_knight_info/properties/team_skill_latest_node",
+              "default": null
+            }
+          },
+          "required": [
+            "talent_level_info_list",
+            "talent_skill_last_enhanced_page_node_list"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "opponent_team_level"
+      ]
+    },
+    "GrandArena": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "opponent_team_level": {
+          "type": "integer"
+        },
+        "versus_unit_role_list": {
+          "$ref": "#/properties/Arena/properties/versus_unit_role_list",
+          "default": null
+        },
+        "versus_princess_knight_info": {
+          "$ref": "#/properties/Arena/properties/versus_princess_knight_info",
+          "default": null
+        }
+      },
+      "required": [
+        "opponent_team_level"
+      ]
     }
   },
   "required": [

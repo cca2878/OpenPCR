@@ -80,6 +80,38 @@ internal sealed class ResourceDatabases : IDisposable
 			if (!Prefabs.HasTree(unit.PrefabId))
 				throw new InvalidDataException("The prefab database has no unit prefab " + unit.PrefabId + ", which unit " + (int)unit.Unique.Id + " needs. Sync it to a resource version that provides this unit.");
 	}
+	internal void RequireArenaResources(PreparedArenaRoster roster, PreparedAccountGrowth account)
+	{
+		var inventory = account.ExtraEquipment.ToDictionary(item => item.SerialId, item => item.EquipmentId);
+		using var command = Master.CreateCommand();
+		command.CommandText = "SELECT 1 FROM ex_equipment_data WHERE ex_equipment_id=$id";
+		var id = command.Parameters.Add("$id", SqliteType.Integer);
+		void CheckSide(IReadOnlyList<PreparedArenaUnit> units, bool attacker)
+		{
+			string side = attacker ? "attacker" : "defender";
+			foreach (var unit in units)
+			{
+				if (!Prefabs.HasTree(unit.PrefabId)) throw new InvalidDataException($"Missing arena {side} unit {unit.Unique.Id} prefab {unit.PrefabId}.");
+				var slots = unit.Unique.ExEquipSlot;
+				if (slots is null) continue;
+				if (slots.Count is not (0 or 3)) throw new InvalidDataException($"Invalid arena {side} unit {unit.Unique.Id} EX slots.");
+				for (int i = 0; i < slots.Count; i++)
+				{
+					var slot = slots[i];
+					string slotName = $"Arena {side} unit {unit.Unique.Id} EX slot {i + 1}";
+					if (slot is null) throw new InvalidDataException($"{slotName} is null.");
+					int equipmentId = slot.ExEquipmentId;
+					if (slot.SerialId != 0 && (!attacker || !inventory.TryGetValue(slot.SerialId, out equipmentId)))
+						throw new InvalidDataException($"{slotName} has unresolved serial {slot.SerialId}.");
+					if (equipmentId == 0 && slot.SerialId == 0) continue;
+					id.Value = equipmentId;
+					if (command.ExecuteScalar() is null) throw new InvalidDataException($"{slotName} references unknown ex_equipment_data ID {equipmentId} in {MasterVersion}.");
+				}
+			}
+		}
+		CheckSide(roster.Attackers, true);
+		CheckSide(roster.Defenders, false);
+	}
 	private void RequireMeta(string key, string expected)
 	{
 		using var command = Prefab.CreateCommand();

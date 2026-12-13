@@ -1,4 +1,3 @@
-using global::OpenPCR.Runtime.Impl;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,14 +14,12 @@ public static class BattlePreparer
 	{
 		ArgumentNullException.ThrowIfNull(request); request.Validate();
 		if (request.ClanBattle is null) throw new System.IO.InvalidDataException("Not a clan battle request.");
-		var random = ScriptingRandom.Current;
-		try
+		using (BattleSession.BeginPreparation())
 		{
 			using var database = new ResourceDatabases(resources, request.MasterVersion);
 			var plan = BattlePlanner.PlanClan(request, new GrowthMasterData(database.Master));
 			return (Prepare(plan, database), plan.Execution);
 		}
-		finally { ScriptingRandom.Current = random; }
 	}
 	internal static PreparedBattleInputs Prepare(PlannedBattle plan, ResourceDatabases resources)
 	{
