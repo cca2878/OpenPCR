@@ -28,8 +28,8 @@ internal sealed class AnimKitInputs
 	/// <summary><c>skeleton.setup</c>: an <c>lz4proto</c> <c>SkeletonSetup</c> (Schema/spine_setup.proto). Kind 1 is a unit skeleton by key, kind 2 a mode-change bundle.</summary>
 	private SkeletonSetup Setup(int kind, string key)
 	{
-		using var command = database.CreateCommand(); command.CommandText = "SELECT setup FROM skeleton WHERE kind=$kind AND key=$key";
-		command.Parameters.AddWithValue("$kind", kind); command.Parameters.AddWithValue("$key", key);
+		var command = PreparedStatements.Get(database, "SELECT setup FROM skeleton WHERE kind=$kind AND key=$key", ("$kind", SqliteType.Integer), ("$key", SqliteType.Text));
+		command.Parameters["$kind"].Value = kind; command.Parameters["$key"].Value = key;
 		var setup = Unpack(command.ExecuteScalar() ?? throw new InvalidDataException($"Missing skeleton {kind}: {key}"), SkeletonSetup.Parser);
 		if (setup.FormatVersion != 1) throw new InvalidDataException("Unsupported skeleton setup format version: " + setup.FormatVersion);
 		return setup;
@@ -37,9 +37,8 @@ internal sealed class AnimKitInputs
 	/// <summary><c>spine_asset.mix</c> of a bundle: an uncompressed <c>SpineMix</c>. Kinds 1 and 2 are unit skins, 3 mode change, 4 skill effect.</summary>
 	private SpineMix Mix(string bundle, int minKind, int maxKind)
 	{
-		using var command = database.CreateCommand();
-		command.CommandText = "SELECT s.kind, s.mix FROM spine_asset s JOIN bundle b ON s.bundle_id=b.bundle_id WHERE b.name=$bundle";
-		command.Parameters.AddWithValue("$bundle", bundle);
+		var command = PreparedStatements.Get(database, "SELECT s.kind, s.mix FROM spine_asset s JOIN bundle b ON s.bundle_id=b.bundle_id WHERE b.name=$bundle", ("$bundle", SqliteType.Text));
+		command.Parameters["$bundle"].Value = bundle;
 		using var reader = command.ExecuteReader();
 		if (!reader.Read()) throw new InvalidDataException("Missing spine_asset: " + bundle);
 		long kind = reader.GetInt64(0);
@@ -48,12 +47,14 @@ internal sealed class AnimKitInputs
 		if (mix.FormatVersion != 1) throw new InvalidDataException("Unsupported spine mix format version: " + mix.FormatVersion);
 		return mix;
 	}
-	/// <summary>Animations of a bundle in original order: name and <c>lz4proto</c> <c>SpineAnimation</c> (Schema/spine_animation.proto).</summary>
+	/// <summary>
+	/// Animations of a bundle in original order: name and <c>lz4proto</c> <c>SpineAnimation</c> (Schema/spine_animation.proto).
+	/// The statement is shared per connection, so callers finish one enumeration before starting another.
+	/// </summary>
 	private IEnumerable<(string Name, byte[] Timelines)> Animations(string bundle)
 	{
-		using var command = database.CreateCommand();
-		command.CommandText = "SELECT a.name, a.timelines FROM animation a JOIN bundle b ON a.bundle_id=b.bundle_id WHERE b.name=$bundle ORDER BY a.anim_index";
-		command.Parameters.AddWithValue("$bundle", bundle);
+		var command = PreparedStatements.Get(database, "SELECT a.name, a.timelines FROM animation a JOIN bundle b ON a.bundle_id=b.bundle_id WHERE b.name=$bundle ORDER BY a.anim_index", ("$bundle", SqliteType.Text));
+		command.Parameters["$bundle"].Value = bundle;
 		using var reader = command.ExecuteReader();
 		while (reader.Read()) yield return (reader.GetString(0), (byte[])reader.GetValue(1));
 	}

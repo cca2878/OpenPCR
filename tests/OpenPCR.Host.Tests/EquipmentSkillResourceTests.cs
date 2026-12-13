@@ -10,8 +10,11 @@ internal static class EquipmentSkillResourceTests
 {
 	internal static void Run(Action<bool, string> check)
 	{
-		string root = Path.Combine(Path.GetTempPath(), "openpcr-equipment-" + Guid.NewGuid());
+		// Spaces, '#', '%' and non-ASCII characters in the root reach SQLite through its URI filename.
+		string root = Path.Combine(Path.GetTempPath(), "openpcr equipment #%é-" + Guid.NewGuid());
 		const string version = "200001010000";
+		if (!OperatingSystem.IsWindows())
+			check(ResourceDatabases.ImmutableUri("/r o#o%t/é.db") == "file:///r%20o%23o%25t/%C3%A9.db?immutable=1", "Resource paths become percent-encoded SQLite URIs with an empty authority.");
 		Directory.CreateDirectory(Path.Combine(root, "masterdata"));
 		Directory.CreateDirectory(Path.Combine(root, "prefab"));
 		try
@@ -36,9 +39,11 @@ internal static class EquipmentSkillResourceTests
 				try { action(); } catch (Exception error) when (error is InvalidDataException or NotSupportedException) { rejected = true; }
 				check(rejected, message);
 			}
+			// Deployed databases are opened immutable, so every changed row below is read by a newly opened deployment.
+			global::Elements.ExSkillScriptable ReadNew() { using var fresh = new ResourceDatabases(root, version); return new EquipmentSkillResources(fresh).Read(123); }
+			Store(Data());
 			using (var databases = new ResourceDatabases(root, version))
 			{
-				Store(Data());
 				var resources = new EquipmentSkillResources(databases);
 				var skill = resources.Read(123);
 				check(skill.EffectType == eEffectType.NONE && skill.KnockAnimationCurve.Evaluate(0) == 1.25f && skill.KnockDownAnimationCurve.Evaluate(0) == 1.25f, "Equipment curves and effect type load from SQLite without a sidecar.");
@@ -46,21 +51,28 @@ internal static class EquipmentSkillResourceTests
 				Reject(() => resources.Read(0), "Nonpositive equipment ID is rejected.");
 				Reject(() => resources.Read((long)int.MaxValue + 1), "Out-of-range equipment ID is rejected.");
 				Reject(() => resources.Read(999), "Missing equipment skill is rejected.");
-				Store(Data(), 2); Reject(() => new EquipmentSkillResources(databases).Read(123), "Conflicting bundle identity is rejected.");
-				Store(Data(), path: "wrong"); Reject(() => new EquipmentSkillResources(databases).Read(123), "Conflicting asset identity is rejected.");
+			}
+			{
+				Store(Data(), 2); Reject(() => ReadNew(), "Conflicting bundle identity is rejected.");
+				Store(Data(), path: "wrong"); Reject(() => ReadNew(), "Conflicting asset identity is rejected.");
 				var data = Data(); data.EffectType = 99; Store(data);
-				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unknown effect type is rejected.");
+				Reject(() => ReadNew(), "Unknown effect type is rejected.");
 				data = Data(); data.FormatVersion = 2; Store(data);
-				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unsupported product format is rejected.");
+				Reject(() => ReadNew(), "Unsupported product format is rejected.");
 				data = Data(); data.KnockAnimationCurve = null; Store(data);
-				Reject(() => new EquipmentSkillResources(databases).Read(123), "Missing serialized curve is rejected.");
+				Reject(() => ReadNew(), "Missing serialized curve is rejected.");
 				data = Data(); data.KnockAnimationCurve.Keys[0].WeightedMode = 1; Store(data);
-				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unsupported weighted curve is rejected.");
+				Reject(() => ReadNew(), "Unsupported weighted curve is rejected.");
 				data = Data(); data.KnockAnimationCurve.PreInfinity = 1; Store(data);
-				Reject(() => new EquipmentSkillResources(databases).Read(123), "Unsupported infinity mode is rejected.");
+				Reject(() => ReadNew(), "Unsupported infinity mode is rejected.");
 			}
 			Execute("UPDATE prefab_meta SET value='11' WHERE key='schema_version'");
 			Reject(() => { using var old = new ResourceDatabases(root, version); }, "Host requires an upgraded prefab schema.");
+			Execute("UPDATE prefab_meta SET value='12' WHERE key='schema_version'; PRAGMA journal_mode=WAL");
+			bool wal = false;
+			try { using var logged = new ResourceDatabases(root, version); }
+			catch (InvalidDataException error) when (error.Message.StartsWith("Resource database uses WAL journaling", StringComparison.Ordinal)) { wal = true; }
+			check(wal, "A WAL database is rejected instead of being read without its log.");
 		}
 		finally { Directory.Delete(root, true); }
 	}

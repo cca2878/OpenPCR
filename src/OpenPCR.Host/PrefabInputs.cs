@@ -28,18 +28,16 @@ internal sealed class PrefabInputs
 	public bool HasTree(int prefabId)
 	{
 		if (trees.ContainsKey(prefabId)) return true;
-		using var command = database.CreateCommand();
-		command.CommandText = "SELECT 1 FROM unit_prefab WHERE prefab_id=$id";
-		command.Parameters.AddWithValue("$id", prefabId);
+		var command = PreparedStatements.Get(database, "SELECT 1 FROM unit_prefab WHERE prefab_id=$id", ("$id", SqliteType.Integer));
+		command.Parameters["$id"].Value = prefabId;
 		return command.ExecuteScalar() != null;
 	}
 	public UnitPrefab ReadTree(int prefabId)
 	{
 		if (!trees.TryGetValue(prefabId, out var bytes))
 		{
-			using var command = database.CreateCommand();
-			command.CommandText = "SELECT tree FROM unit_prefab WHERE prefab_id=$id";
-			command.Parameters.AddWithValue("$id", prefabId);
+			var command = PreparedStatements.Get(database, "SELECT tree FROM unit_prefab WHERE prefab_id=$id", ("$id", SqliteType.Integer));
+			command.Parameters["$id"].Value = prefabId;
 			bytes = command.ExecuteScalar() as byte[] ?? throw new InvalidDataException("Missing unit_prefab for prefab_id=" + prefabId);
 			var parsed = UnitPrefab.Parser.ParseFrom(bytes);
 			if (parsed.FormatVersion != 1) throw new InvalidDataException("Unsupported UnitPrefab payload format_version for " + prefabId + "; re-extract unit_prefab with the matching manifest (expected 1).");

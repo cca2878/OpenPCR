@@ -13,6 +13,8 @@ internal sealed class ResourceDatabases : IDisposable
 	internal SqliteConnection Prefab { get; }
 	/// <summary>Path, size and write time of the prefab database, the key of its deployment caches.</summary>
 	internal (string Path, long Length, long Written) PrefabIdentity { get; }
+	/// <summary>Path, size and write time of the masterdata database, the key of its deployment caches.</summary>
+	internal (string Path, long Length, long Written) MasterIdentity { get; }
 	public string MasterVersion { get; }
 	public string Root { get; }
 	public PrefabInputs Prefabs { get; }
@@ -27,6 +29,7 @@ internal sealed class ResourceDatabases : IDisposable
 			throw new ArgumentException("Specify the twelve-digit masterdata deployment version.", nameof(masterVersion));
 		Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(resourceRoot)); MasterVersion = masterVersion;
 		Master = OpenMaster(Root, masterVersion);
+		MasterIdentity = FileIdentity(Master.DataSource);
 		try
 		{
 			Prefab = Open(Path.Combine(Root, "prefab", "unit_prefab_native.sqlite3"));
@@ -46,32 +49,67 @@ internal sealed class ResourceDatabases : IDisposable
 		var file = new FileInfo(path);
 		return (file.FullName, file.Length, file.LastWriteTimeUtc.Ticks);
 	}
+	/// <summary>
+	/// Opens a deployed database read-only and immutable: a deployment replaces its files and never modifies one that a
+	/// session has open, so SQLite skips the file locking and change checks it otherwise repeats for every statement.
+	/// </summary>
 	internal static SqliteConnection Open(string path)
 	{
 		if (!File.Exists(path) || new FileInfo(path).Length == 0)
 			throw new InvalidDataException("Resource database is missing or empty: " + path);
+		RequireRollbackJournal(path);
 		var connection = new SqliteConnection(new SqliteConnectionStringBuilder
 		{
-			DataSource = path,
+			DataSource = ImmutableUri(path),
 			Mode = SqliteOpenMode.ReadOnly,
 			Pooling = false
 		}.ToString());
 		try { connection.Open(); return connection; }
 		catch { connection.Dispose(); throw; }
 	}
+	/// <summary>An immutable database is read without its write-ahead log, so a WAL database is rejected rather than read partially.</summary>
+	private static void RequireRollbackJournal(string path)
+	{
+		Span<byte> header = stackalloc byte[20];
+		using (var file = File.OpenRead(path)) if (file.Read(header) != header.Length) return;
+		if (header[..16].SequenceEqual("SQLite format 3\0"u8) && (header[18] == 2 || header[19] == 2))
+			throw new InvalidDataException("Resource database uses WAL journaling; checkpoint it and set PRAGMA journal_mode=DELETE: " + path);
+	}
+	/// <summary>
+	/// A SQLite URI filename of this path with an empty authority (file:///abs, file:///C:/abs, file:////server/share),
+	/// every byte outside the unreserved set percent-encoded.
+	/// </summary>
+	internal static string ImmutableUri(string path)
+	{
+		string full = Path.GetFullPath(path).Replace('\\', '/');
+		var uri = new System.Text.StringBuilder(full.StartsWith('/') ? "file://" : "file:///");
+		foreach (byte value in System.Text.Encoding.UTF8.GetBytes(full))
+		{
+			if (char.IsAsciiLetterOrDigit((char)value) || value is (byte)'/' or (byte)'-' or (byte)'_' or (byte)'.' or (byte)'~' or (byte)':') uri.Append((char)value);
+			else uri.Append('%').Append(value.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+		}
+		return uri.Append("?immutable=1").ToString();
+	}
 	internal static SqliteConnection OpenMaster(string resourceRoot, string masterVersion)
 		=> OpenMaster(Path.Combine(resourceRoot, "masterdata", masterVersion + "_unhashed.db"));
 
-	/// <summary>Open a masterdata database and reject one that is not plain SQLite with restored table names.</summary>
+	private static readonly HashSet<(string Path, long Length, long Written)> checkedMasters = new();
+	/// <summary>
+	/// Open a masterdata database and reject one that is not plain SQLite with restored table names. A file that passed
+	/// is not checked again: the check is the first statement of a connection and would parse the whole schema.
+	/// </summary>
 	internal static SqliteConnection OpenMaster(string path)
 	{
 		var connection = Open(path);
 		try
 		{
+			var identity = FileIdentity(connection.DataSource);
+			lock (checkedMasters) if (checkedMasters.Contains(identity)) return connection;
 			using var command = connection.CreateCommand();
 			command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('unit_data','skill_data','enemy_parameter')";
 			if (Convert.ToInt64(command.ExecuteScalar()) != 3)
 				throw new InvalidDataException("The masterdata database lacks the tables unit_data, skill_data and enemy_parameter. Supply a database whose table and column names are restored: " + path);
+			lock (checkedMasters) checkedMasters.Add(identity);
 			return connection;
 		}
 		catch (SqliteException exception)
@@ -92,12 +130,17 @@ internal sealed class ResourceDatabases : IDisposable
 			if (!Prefabs.HasTree(unit.PrefabId))
 				throw new InvalidDataException("The prefab database has no unit prefab " + unit.PrefabId + ", which unit " + (int)unit.Unique.Id + " needs. Sync it to a resource version that provides this unit.");
 	}
+	private static readonly DeploymentCache<int, bool> knownExEquipment = new();
 	internal void RequireArenaResources(PreparedArenaRoster roster, PreparedAccountGrowth account)
 	{
 		var inventory = account.ExtraEquipment.ToDictionary(item => item.SerialId, item => item.EquipmentId);
-		using var command = Master.CreateCommand();
-		command.CommandText = "SELECT 1 FROM ex_equipment_data WHERE ex_equipment_id=$id";
-		var id = command.Parameters.Add("$id", SqliteType.Integer);
+		bool Known(int equipmentId) => knownExEquipment.GetOrAdd(MasterIdentity, equipmentId, key =>
+		{
+			using var command = Master.CreateCommand();
+			command.CommandText = "SELECT 1 FROM ex_equipment_data WHERE ex_equipment_id=$id";
+			command.Parameters.AddWithValue("$id", key);
+			return command.ExecuteScalar() is not null;
+		});
 		void CheckSide(IReadOnlyList<PreparedArenaUnit> units, bool attacker)
 		{
 			string side = attacker ? "attacker" : "defender";
@@ -116,8 +159,7 @@ internal sealed class ResourceDatabases : IDisposable
 					if (slot.SerialId != 0 && (!attacker || !inventory.TryGetValue(slot.SerialId, out equipmentId)))
 						throw new InvalidDataException($"{slotName} has unresolved serial {slot.SerialId}.");
 					if (equipmentId == 0 && slot.SerialId == 0) continue;
-					id.Value = equipmentId;
-					if (command.ExecuteScalar() is null) throw new InvalidDataException($"{slotName} references unknown ex_equipment_data ID {equipmentId} in {MasterVersion}.");
+					if (!Known(equipmentId)) throw new InvalidDataException($"{slotName} references unknown ex_equipment_data ID {equipmentId} in {MasterVersion}.");
 				}
 			}
 		}

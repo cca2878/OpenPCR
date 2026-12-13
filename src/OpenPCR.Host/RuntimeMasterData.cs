@@ -145,14 +145,18 @@ internal sealed class RuntimeMasterData : IDisposable
 					return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) != 0;
 				})) continue;
 				if (name != "labyrinth" || !allowLabyrinth) throw new NotSupportedException("Enemy lookup requires mode-specific row conversion: " + name + "/" + id);
-				using var select = database.CreateCommand();
-				select.CommandText = "SELECT * FROM labyrinth_enemy_parameter WHERE enemy_id=$id";
-				select.Parameters.AddWithValue("$id", id);
-				using var reader = select.ExecuteReader();
 				var constructor = typeof(MasterEnemyParameter.EnemyParameter).GetConstructors().Single();
-				var arguments = ReadArguments("labyrinth_enemy_parameter", constructor, reader);
-				if (!reader.Read()) throw new InvalidDataException("Labyrinth enemy row disappeared: " + id);
-				var rowArguments = arguments();
+				// The constructor arguments come from the deployed file; every session constructs its own row from them.
+				var rowArguments = labyrinthEnemyArguments.GetOrAdd((identity, id), _ =>
+				{
+					using var select = database.CreateCommand();
+					select.CommandText = "SELECT * FROM labyrinth_enemy_parameter WHERE enemy_id=$id";
+					select.Parameters.AddWithValue("$id", id);
+					using var reader = select.ExecuteReader();
+					var arguments = ReadArguments("labyrinth_enemy_parameter", constructor, reader);
+					if (!reader.Read()) throw new InvalidDataException("Labyrinth enemy row disappeared: " + id);
+					return arguments();
+				});
 				resolved.Add(id, () => constructor.Invoke(rowArguments));
 				break;
 			}
@@ -360,6 +364,7 @@ internal sealed class RuntimeMasterData : IDisposable
 	}
 	// Enemy-row presence comes from the same read-only deployed file and is shared per process.
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<((string, long, long), string, int), bool> enemyRowPresence = new();
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<((string, long, long), int), object?[]> labyrinthEnemyArguments = new();
 	private static readonly DeploymentCache<string, int[]> groupKeys = new();
 	private int[] Keys(string sql) => groupKeys.GetOrAdd(identity, sql, _ =>
 	{
