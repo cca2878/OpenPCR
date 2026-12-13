@@ -712,6 +712,13 @@
           "additionalProperties": false,
           "default": null
         },
+        "limit_time": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": null
+        },
         "quad_speed": {
           "type": "boolean",
           "default": false

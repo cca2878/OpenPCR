@@ -78,5 +78,13 @@ internal static class PlayerWireTests
 		check(support.MainSkillLevels.SequenceEqual(new[] { 1 }) && support.EquipSlots.Single().IsSlot && support.BonusParam is { Hp: 0, Atk: 0 },
 			"The light support shape must keep levels and slot flags; an empty bonus_param is an all-zero bonus.");
 		light["main_skill"]![0]!.AsObject().Remove("skill_level"); Reject(supported, "Light support skill without skill_level was accepted.");
+
+		var clanLimit = Source();
+		clanLimit["ClanBattle"]!["kind"] = "clan";
+		clanLimit["ClanBattle"]!["limit_time"] = 45;
+		check(BattleRequest.Parse(clanLimit.ToJsonString()).ClanBattle!.LimitTime == 45, "ClanBattle kind=clan must accept positive limit_time.");
+		clanLimit["ClanBattle"]!["limit_time"] = 0; Reject(clanLimit, "ClanBattle limit_time <= 0 was accepted.");
+		var trialLimit = Source();
+		trialLimit["ClanBattle"]!["limit_time"] = 45; Reject(trialLimit, "Trial ClanBattle with limit_time was accepted.");
 	}
 }

@@ -17,7 +17,7 @@
 
 `Player` 和各玩法段的游戏字段沿用服务器字段名（snake_case）；服务器形状的对象只读下文列出的字段，其余字段被忽略。根对象、`Settings`、`Battles[i]`、`Opening`、`Releases` 是 OpenPCR 自己的对象（PascalCase），出现未知字段时拒绝。任意层的重复键都被拒绝。
 
-PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用方提供。请求不能覆盖玩法时限和背景。只用于结算关联的值（`battle_log_id`、`viewer_id`、`enter_id` 等）不是输入。
+PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用方提供。除公会战（`kind: "clan"`）可设置不超过当期标准时限的 `limit_time`（补偿刀/模拟战）外，请求不能覆盖玩法时限和背景。只用于结算关联的值（`battle_log_id`、`viewer_id`、`enter_id` 等）不是输入。
 
 完整示例见 [examples/battles](../examples/battles/)，JSON Schema 见 [schemas](schemas/)。
 
@@ -102,6 +102,7 @@ PvE 敌人由玩法段的场景 ID 从 masterdata 推导；PvP 对手由调用�
 | `kind` | 是 | `clan`（公会战）或 `trial`（训练场） |
 | `lap_num` | 否 | 仅 `clan`。周目；省略时按该阶段最后一档周目建场。早期期次（1001～1010 第 1 阶段、1067 第 2 阶段）的场景随周目变化，模拟这些期次时需要填写 |
 | `boss_hp` | 否 | 仅 `clan`。`{max_hp, current_hp}`，`0 < current_hp ≤ max_hp`；省略为满血 |
+| `limit_time` | 否 | 仅 `clan`。整数秒，`1 ≤ limit_time ≤ 当期标准时限`；省略为当期标准时限 |
 | `quad_speed` | 否 | 仅 `clan`。允许四倍速（模拟战且最高速度为 4） |
 | `infinity_hp` | 否 | 仅 `trial`。BOSS 不死模式 |
 | `support` | 否 | 仅 `trial`。`{unit_id, unit_data}`，`unit_data` 取 `trial_battle/support_unit_list` 的 `support_unit_list[].unit_data`；`Party` 中以 1 标记支援格 |

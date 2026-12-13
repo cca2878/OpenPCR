@@ -209,6 +209,7 @@ public sealed record ClanBattleInput(
 	[property: JsonPropertyName("kind"), JsonRequired] string Kind,
 	[property: JsonPropertyName("lap_num")] int? LapNum = null,
 	[property: JsonPropertyName("boss_hp")] ClanBossHpInput? BossHp = null,
+	[property: JsonPropertyName("limit_time")] int? LimitTime = null,
 	[property: JsonPropertyName("quad_speed")] bool QuadSpeed = false,
 	[property: JsonPropertyName("infinity_hp")] bool InfinityHp = false,
 	[property: JsonPropertyName("support")] ClanSupportInput? Support = null)
@@ -223,7 +224,7 @@ public sealed record ClanBattleInput(
 		};
 		if (Support is { } support && (support.UnitData is null || support.UnitData.Id != support.UnitId || support.UnitId <= 1))
 			throw new InvalidDataException("ClanBattle.support unit_data must match unit_id.");
-		return new(ClanBattleId, Phase, OrderNum, mode, LapNum, BossHp, QuadSpeed, InfinityHp);
+		return new(ClanBattleId, Phase, OrderNum, mode, LapNum, BossHp, QuadSpeed, InfinityHp, LimitTime);
 	}
 }
 

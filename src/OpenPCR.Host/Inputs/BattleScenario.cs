@@ -66,15 +66,15 @@ public abstract record BattleScenario(BattlePlayer Player, BattleDeviceSettings 
 public enum ClanBattleMode { Clan, Trial }
 
 public sealed record ClanBattleStage(int ClanBattleId, int Phase, int OrderNum, ClanBattleMode Mode,
-	int? LapNum = null, ClanBossHpInput? BossHp = null, bool QuadSpeed = false, bool InfinityHp = false)
+	int? LapNum = null, ClanBossHpInput? BossHp = null, bool QuadSpeed = false, bool InfinityHp = false, int? LimitTime = null)
 {
 	internal bool IsTrial => Mode == ClanBattleMode.Trial;
 	internal void Validate()
 	{
-		if (!Enum.IsDefined(Mode) || ClanBattleId <= 0 || Phase <= 0 || OrderNum is < 1 or > 5 || LapNum is <= 0)
-			throw new InvalidDataException("Invalid clan battle mode, period, phase, order_num or lap_num.");
-		if (IsTrial && (BossHp is not null || QuadSpeed || LapNum is not null))
-			throw new InvalidDataException("A trial takes neither lap_num, boss_hp nor quad_speed.");
+		if (!Enum.IsDefined(Mode) || ClanBattleId <= 0 || Phase <= 0 || OrderNum is < 1 or > 5 || LapNum is <= 0 || LimitTime is <= 0)
+			throw new InvalidDataException("Invalid clan battle mode, period, phase, order_num, lap_num or limit_time.");
+		if (IsTrial && (BossHp is not null || QuadSpeed || LapNum is not null || LimitTime is not null))
+			throw new InvalidDataException("A trial takes neither lap_num, boss_hp, limit_time nor quad_speed.");
 		if (!IsTrial && InfinityHp) throw new NotSupportedException("Infinity HP is supported only in a trial.");
 		if (BossHp is { } hp && (hp.MaxHp <= 0 || hp.CurrentHp <= 0 || hp.CurrentHp > hp.MaxHp))
 			throw new InvalidDataException("ClanBattle boss_hp requires 0 < current_hp <= max_hp.");

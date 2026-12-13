@@ -40,8 +40,11 @@ internal static class BattlePlanner
 			: throw new InvalidDataException("Clan battle wave group must have exactly one row: " + waveGroup);
 		int[] enemies = Enumerable.Range(1, 5).Select(i => waves.Int("enemy_id_" + i)).Where(id => id != 0).ToArray();
 		if (enemies.Length == 0) throw new InvalidDataException("Clan battle wave group has no enemies: " + waveGroup);
-		float timeLimit = master.Rows("clan_battle_period").Where(row => row.Int("clan_battle_id") == clan.ClanBattleId).OrderBy(row => row.Int("period")).Select(row => (float)row.Int("limit_time")).DefaultIfEmpty(-1).First();
-		if (timeLimit <= 0) throw new InvalidDataException("Clan battle has no period: " + clan.ClanBattleId);
+		int standardLimit = master.Rows("clan_battle_period").Where(row => row.Int("clan_battle_id") == clan.ClanBattleId).OrderBy(row => row.Int("period")).Select(row => row.Int("limit_time")).DefaultIfEmpty(-1).First();
+		if (standardLimit <= 0) throw new InvalidDataException("Clan battle has no period: " + clan.ClanBattleId);
+		if (clan.LimitTime is { } customLimit && (customLimit <= 0 || customLimit > standardLimit))
+			throw new InvalidDataException($"ClanBattle limit_time must be in 1..{standardLimit}, got {customLimit}.");
+		float timeLimit = clan.LimitTime ?? standardLimit;
 		int background = master.Require("clan_battle_2_boss_data", ("boss_id", map.Int("boss_id_" + clan.OrderNum))).Int("background");
 		int lap = clan.LapNum ?? map.Int("lap_num_from");
 		BattleClan? clanScene = null; BattleTrial? trialScene = null;
