@@ -52,7 +52,7 @@ internal static class ScriptCallbackTests
 		Reject(() => ThrowAdapterFailure(manager), typeof(NullReferenceException));
 		Reject(() => throw new OperationCanceledException(), typeof(OperationCanceledException));
 		var stopType = typeof(BattleSession).GetNestedType("UbProbeStop", BindingFlags.NonPublic)!;
-		var stop = (Exception)Activator.CreateInstance(stopType, 136001)!;
+		var stop = (Exception)Activator.CreateInstance(stopType, 136001, 1, 90f)!;
 		Reject(() => throw stop, stopType);
 		int notifications = 0;
 		Reject(() => BattleScriptCallbacks.Update(() =>

@@ -656,9 +656,10 @@ public sealed partial class BattleSession : IDisposable
 			ScriptingTime.PublishUpdate(updateTime);
 			if (bm.enabled)
 			{
-				// Captured operations apply on the battle clock, which starts with the first enabled Update.
+				// The opening controls apply when the battle clock starts with the first enabled Update. Anchored
+				// operations are dispatched inside each battle frame by the UB controller bridge.
 				state.CreatedUnits ??= bm.UnitList.Concat(bm.EnemyList).ToList();
-				state.PlayerInputs.Apply(bm, ui);
+				state.PlayerInputs.Open(bm, ui);
 				if (state.UbExploration) ubBridge.NormalizeControls();
 				var spines = AnimKitInputs.Spines(bm);
 				for (int i = 0, count = spines.Count; i < count; i++) AnimKitInputs.RequireUnsubscribedEvents(spines[i]);

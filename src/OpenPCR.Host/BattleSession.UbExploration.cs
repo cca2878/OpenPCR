@@ -17,6 +17,8 @@ public sealed partial class BattleSession
 	private int ubAnchorFrame;
 	private int? ubReplayChoice;
 	private long nextUbDecision, ubCaptures, ubProbedFrames, ubReplayedFrames;
+	private int ubProbeBattleFrame;
+	private float ubProbeTimeRemaining;
 
 	public UbExplorationStatus ReadUbExploration()
 	{
@@ -72,11 +74,12 @@ public sealed partial class BattleSession
 			if (ubAnchor is null) SetUbAnchor(CaptureUbAnchor());
 			var participantState = checkpointParticipants.Select(p => p.Capture()).ToArray();
 			ScriptingRandom.Observer = null;
-			int found = 0, triggerFrame = 0;
+			int found = 0, triggerFrame = 0, battleFrame = 0;
+			float timeRemaining = 0f;
 			while (state.EngineFrame < limit && !isCompleted())
 			{
 				found = ProbeUbFrame(-1);
-				if (found != 0) { triggerFrame = state.EngineFrame; break; }
+				if (found != 0) { triggerFrame = state.EngineFrame; battleFrame = ubProbeBattleFrame; timeRemaining = ubProbeTimeRemaining; break; }
 			}
 			int destination = found == 0 ? state.EngineFrame : triggerFrame - 1;
 			RestoreUbAnchor();
@@ -97,7 +100,7 @@ public sealed partial class BattleSession
 					if (unitId == found || ProbeUbFrame(unitId) == unitId) candidates.Add(unitId);
 					RestoreUbAnchor();
 				}
-				ubDecisions.Add(id, new(id, triggerFrame, candidates.ToArray()));
+				ubDecisions.Add(id, new(id, triggerFrame, candidates.ToArray()) { BattleFrame = battleFrame, TimeRemaining = timeRemaining });
 			}
 		}
 		catch { faulted = true; throw; }
@@ -152,7 +155,11 @@ public sealed partial class BattleSession
 	{
 		ubBridge!.Probe = true; ubBridge.Request = unitId; ubProbedFrames++;
 		try { stepFrame(); return 0; }
-		catch (UbProbeStop stop) { return stop.UnitId; }
+		catch (UbProbeStop stop)
+		{
+			ubProbeBattleFrame = stop.BattleFrame; ubProbeTimeRemaining = stop.TimeRemaining;
+			return stop.UnitId;
+		}
 		finally { ubBridge.ResetProbe(); }
 	}
 	private void CommitUbFrame(int unitId, bool notify)
@@ -166,9 +173,12 @@ public sealed partial class BattleSession
 		}
 		finally { ubBridge.ResetProbe(); }
 	}
-	private sealed class UbProbeStop(int unitId) : Exception
+	/// <summary>Raised inside the probed battle frame, so its counters are that frame's own.</summary>
+	private sealed class UbProbeStop(int unitId, int battleFrame, float timeRemaining) : Exception
 	{
 		internal int UnitId { get; } = unitId;
+		internal int BattleFrame { get; } = battleFrame;
+		internal float TimeRemaining { get; } = timeRemaining;
 	}
 	/// <summary>Interpose only on the existing interface. Eligibility, targeting and ordering run in Engine.</summary>
 	private sealed class UbBattleManager(BattleSession session, BattleManager manager, int[] playerIds) : IBattleManagerForBattleUnionBurstController
@@ -192,7 +202,8 @@ public sealed partial class BattleSession
 			{
 				if (session.state.UbExploration && value == eChargeSkillTurn.PLAYER && current is not null && IsControllable(current))
 				{
-					if (Probe) throw new UbProbeStop(current.UnitId); // Before the original commit, never exposed as a safe point.
+					// Before the original commit, never exposed as a safe point.
+					if (Probe) throw new UbProbeStop(current.UnitId, (int)manager.FrameCount, manager.TimeLimit);
 					Selected = current.UnitId;
 				}
 				manager.ChargeSkillTurn = value;
@@ -211,7 +222,12 @@ public sealed partial class BattleSession
 		public eBattleGameState GameState => manager.GameState;
 		public int GetEnemyCtrlLength() => manager.GetEnemyCtrlLength();
 		public UnitCtrl GetEnemyCtrl(int index) => manager.GetEnemyCtrl(index);
-		public bool GetIsPlayCutin() => manager.GetIsPlayCutin();
+		/// <summary>TryExecUnionBurst's first call in every battle frame, before it reads any player control.</summary>
+		public bool GetIsPlayCutin()
+		{
+			session.state.PlayerInputs.Dispatch(manager, manager.UnitUiCtrl);
+			return manager.GetIsPlayCutin();
+		}
 		public int GetUnitCtrlLength() => manager.GetUnitCtrlLength();
 	}
 }

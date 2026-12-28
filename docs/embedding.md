@@ -162,14 +162,16 @@ session.ReplaceFutureOperations(new[] { operation });
 
 | 字段 | 说明 |
 | --- | --- |
-| `Anchor` | `BattleFrame`：按战斗帧号；`BattleClock`：按倒计时折算的帧数（倒计时经过的时间除以战斗帧长）。黑屏期间倒计时不走，所以两者会不同 |
-| `At` | 在该计数到达时执行，精确匹配 |
+| `Anchor` | `BattleFrame`：按战斗帧号，与战斗日志的帧号相同；`BattleClock`：按倒计时折算的帧数（倒计时经过的时间除以战斗帧长），与攻略的时刻相同。黑屏期间倒计时不走，所以两者会不同 |
+| `At` | 操作作用于哪一帧：生效于第一个帧号（`BattleFrame`）或倒计时帧数（`BattleClock`）不早于 `At` 的战斗帧 |
 | `Kind` | `auto_mode`（`UnitId` 为 0，`Value` 为开关）、`ub_set_mode`（`UnitId` 与 `Value`）、`manual_ub`（`UnitId`，`Value` 为 false） |
 | `UnitId` | 战斗中的角色 ID；六星转换后的角色使用转换后的 ID |
 
-`ReplaceFutureOperations` 用新列表整体替换所有尚未执行的操作，空列表表示清空。同一时点的多个操作按列表顺序执行。
+例如 `BattleFrame` 的 `At: 2000` 作用于第 2000 帧，这一帧放出的 UB 在日志里记为第 2000 帧；`BattleClock` 的 `At: 600` 作用于倒计时第一次到 600 的那一帧；黑屏期间倒计时不走，这时提交的当前倒计时帧数作用于下一帧。开局 AUTO、SET 在第一帧之前生效，`At` 为 0 的操作在它们之后作用于第一帧。
 
-`ReadPlayerInputs()` 返回当前允许的目标角色（`PlayerUnitIds`）、可写入的最早时点（`MinimumBattleFrame`、`MinimumBattleClock`）和尚未执行的操作。早于下界的时点、不在场的角色会被拒绝。战斗结束后要先恢复较早的检查点才能再编辑。
+`ReplaceFutureOperations` 用新列表整体替换所有尚未执行的操作，空列表表示清空。同一帧生效的操作先执行 `BattleFrame` 锚点、再执行 `BattleClock` 锚点，各自按 `At`、再按列表顺序。
+
+`ReadPlayerInputs()` 返回当前允许的目标角色（`PlayerUnitIds`）、可写入的最早时点（`MinimumBattleFrame` 是下一帧的帧号，`MinimumBattleClock` 是当前的倒计时帧数）、最近一次执行操作的那一帧（`LastAppliedBattleFrame`、`LastAppliedBattleClock`，开局控制记为 0）和尚未执行的操作。早于下界的时点、不在场的角色会被拒绝。战斗结束后要先恢复较早的检查点才能再编辑。
 
 请求里的 `Battles[i].Operations` 使用同一格式，在创建会话时作为初始的未来操作。
 
@@ -208,6 +210,7 @@ session.EndUbExploration();
 | `BeginUbExploration()` | 清空未来操作并进入探索模式 |
 | `AdvanceToUbDecision(frames)` | 停在下一个决策点之前的完整帧边界；`Decision` 为 null 时检查 `Completed` 和 `Exhausted` |
 | `Decision.UnitIds` | 此刻可以放 UB 的角色 |
+| `Decision.BattleFrame`、`Decision.TimeRemaining` | 这个决策所在那一帧的帧号和扣过本帧之后的剩余时限；选择放 UB 时，日志里这发 UB 就记在这一帧 |
 | `ChooseUb(id, unitId)` | 对当前决策作出选择并推进一帧；`unitId` 为 0 表示等待，之后仍可选择 |
 | `CaptureUbDecision()` | 保存当前决策点，返回普通检查点，用 `Restore` 恢复 |
 | `EndUbExploration()` | 回到普通推进，未来操作为空 |

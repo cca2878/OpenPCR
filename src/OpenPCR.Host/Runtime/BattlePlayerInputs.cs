@@ -7,7 +7,10 @@ using Elements.Battle;
 
 namespace OpenPCR.Host;
 
-/// <summary>Session-owned operation cursors, preserving the original clock/frame dispatch order.</summary>
+/// <summary>Session-owned player inputs. An operation acts on the first battle frame whose frame number (BattleFrame) or
+/// time-limit frame (BattleClock) is not earlier than its anchor. The opening controls apply before the first enabled
+/// Update; anchored operations apply inside that battle frame, immediately before BattleUnionBurstController reads the
+/// controls, so the frame's own counters decide them.</summary>
 internal sealed class BattlePlayerInputs
 {
 	private sealed record Operation(string Kind, int UnitId, bool Value);
@@ -15,6 +18,7 @@ internal sealed class BattlePlayerInputs
 	private readonly List<Operation> initialControls = new();
 	private readonly int[] playerIds;
 	private readonly float start;
+	private bool opened;
 	private int lastClock = -1, lastFrame = -1;
 	private int minimumClock, minimumFrame;
 	private static void Add(Dictionary<int, List<Operation>> target, int frame, Operation operation)
@@ -36,10 +40,10 @@ internal sealed class BattlePlayerInputs
 	}
 	internal PlayerInputState Read()
 	{
-		IEnumerable<PlayerOperation> Pending(Dictionary<int, List<Operation>> source, PlayerOperationAnchor anchor, int minimum) =>
-			source.OrderBy(pair => pair.Key).Where(pair => pair.Key >= minimum).SelectMany(pair => pair.Value.Select(op => new PlayerOperation(anchor, pair.Key, op.Kind, op.UnitId, op.Value)));
+		static IEnumerable<PlayerOperation> Pending(Dictionary<int, List<Operation>> source, PlayerOperationAnchor anchor) =>
+			source.OrderBy(pair => pair.Key).SelectMany(pair => pair.Value.Select(op => new PlayerOperation(anchor, pair.Key, op.Kind, op.UnitId, op.Value)));
 		return new(start, lastFrame, lastClock, minimumFrame, minimumClock, playerIds.ToArray(),
-			Pending(frames, PlayerOperationAnchor.BattleFrame, minimumFrame).Concat(Pending(clocks, PlayerOperationAnchor.BattleClock, minimumClock)).ToArray());
+			Pending(frames, PlayerOperationAnchor.BattleFrame).Concat(Pending(clocks, PlayerOperationAnchor.BattleClock)).ToArray());
 	}
 	internal void ReplaceFuture(IReadOnlyList<PlayerOperation> operations)
 	{
@@ -59,39 +63,63 @@ internal sealed class BattlePlayerInputs
 		// Publish only after validating the entire batch. No controls or RNG are touched by editing.
 		clocks = nextClocks; frames = nextFrames;
 	}
+	/// <summary>At a frame boundary: the next battle frame is FrameCount + 1, and its time-limit frame is the current one
+	/// or the one after, so any anchor not earlier than these still reaches a future frame. Before the first enabled
+	/// Update nothing has been consumed.</summary>
 	internal void UpdateBoundary(BattleManager manager)
 	{
-		// Startup coroutines may not have initialized TimeLimit yet. No inputs have been consumed then.
-		minimumFrame = lastFrame < 0 ? 0 : Math.Max(lastFrame + 1, (int)manager.FrameCount);
-		minimumClock = lastClock < 0 ? 0 : Math.Max(lastClock + 1, Clock(manager));
+		minimumFrame = opened ? (int)manager.FrameCount + 1 : 0;
+		minimumClock = opened ? Clock(manager) : 0;
 	}
 	private int Clock(BattleManager manager) => (int)(((double)start - manager.TimeLimit) / manager.DeltaTime + 0.5);
-	public void Apply(BattleManager manager, UnitUiCtrl ui)
+	/// <summary>Opening controls, before the first enabled Update. Native footer callbacks run from UICamera.Update
+	/// (execution order -90), which precedes BattleManager.Update (order 0).</summary>
+	internal void Open(BattleManager manager, UnitUiCtrl ui)
 	{
+		if (opened) return;
+		opened = true;
+		lastFrame = (int)manager.FrameCount; lastClock = Clock(manager);
+		Apply(manager, ui, initialControls);
+	}
+	/// <summary>Inside a battle frame, before BattleUnionBurstController.TryExecUnionBurst reads SET, AUTO and the UB
+	/// trying flags: FrameCount and TimeLimit already describe this frame. No earlier code in the frame reads these
+	/// controls, so this is the same as applying them before the frame.</summary>
+	internal void Dispatch(BattleManager manager, UnitUiCtrl ui)
+	{
+		if (!opened || frames.Count == 0 && clocks.Count == 0) return;
 		int frame = (int)manager.FrameCount;
 		int clock = Clock(manager);
-		void ApplyOperations(IEnumerable<Operation> operations)
+		var dueFrames = Due(ref frames, frame);
+		var dueClocks = Due(ref clocks, clock);
+		if (dueFrames.Length == 0 && dueClocks.Length == 0) return;
+		lastFrame = frame; lastClock = clock;
+		// Frame anchors first, then clock anchors; each in anchor order, then submission order.
+		foreach (var operations in dueFrames) Apply(manager, ui, operations);
+		foreach (var operations in dueClocks) Apply(manager, ui, operations);
+	}
+	/// <summary>Detach the due groups before dispatch so a Native callback cannot reapply them. Published timelines are
+	/// never mutated in place.</summary>
+	private static List<Operation>[] Due(ref Dictionary<int, List<Operation>> source, int now)
+	{
+		if (source.Count == 0 || source.Keys.Min() > now) return Array.Empty<List<Operation>>();
+		var due = source.Where(pair => pair.Key <= now).OrderBy(pair => pair.Key).Select(pair => pair.Value).ToArray();
+		source = source.Where(pair => pair.Key > now).ToDictionary(pair => pair.Key, pair => pair.Value);
+		return due;
+	}
+	private static void Apply(BattleManager manager, UnitUiCtrl ui, IEnumerable<Operation> operations)
+	{
+		foreach (var operation in operations)
 		{
-			foreach (var operation in operations)
+			if (operation.Kind == "auto_mode") { ui.SetAutoMode(operation.Value); continue; }
+			var unit = manager.UnitList.SingleOrDefault(value => value.UnitId == operation.UnitId) ?? throw new InvalidDataException("Operation target is not a prepared player: " + operation.UnitId);
+			if (operation.Kind == "ub_set_mode") ui.SkillReserves[unit.UnitId] = operation.Value;
+			else
 			{
-				if (operation.Kind == "auto_mode") { ui.SetAutoMode(operation.Value); continue; }
-				var unit = manager.UnitList.SingleOrDefault(value => value.UnitId == operation.UnitId) ?? throw new InvalidDataException("Operation target is not a prepared player: " + operation.UnitId);
-				if (operation.Kind == "ub_set_mode") ui.SkillReserves[unit.UnitId] = operation.Value;
-				else
-				{
-					// Native ExecReserveSKill uses the footer's actual slot, not UnitCtrl.Index.
-					int slot = Array.IndexOf(ui.UnitCtrls, unit);
-					if (slot < 0) throw new InvalidDataException("Operation target has no player footer slot: " + operation.UnitId);
-					RuntimeBinding.Call(ui, "performTapPanelAction", slot, true, false);
-				}
+				// Native ExecReserveSKill uses the footer's actual slot, not UnitCtrl.Index.
+				int slot = Array.IndexOf(ui.UnitCtrls, unit);
+				if (slot < 0) throw new InvalidDataException("Operation target has no player footer slot: " + operation.UnitId);
+				RuntimeBinding.Call(ui, "performTapPanelAction", slot, true, false);
 			}
-		}
-		if (frame != lastFrame) { lastFrame = frame; if (frames.TryGetValue(frame, out var inputs)) ApplyOperations(inputs); }
-		if (clock != lastClock)
-		{
-			lastClock = clock;
-			if (clock == 0) ApplyOperations(initialControls);
-			if (clocks.TryGetValue(clock, out var inputs)) ApplyOperations(inputs);
 		}
 	}
 }
