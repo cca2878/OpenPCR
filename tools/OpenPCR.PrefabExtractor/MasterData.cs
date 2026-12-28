@@ -31,10 +31,11 @@ internal static partial class MasterData
 		skill_action skill_data sp_battle_voice spskill_lv_initialize_data talent talent_formation_bonus
 		talent_formation_overwrite talent_skill_node talent_weakness team_skill_node tp_recovery_at
 		unique_equip_enhance_rate unique_equipment_bonus unique_equipment_data unique_equipment_enhance_data
-		unique_equipment_rankup unit_attack_pattern unit_conversion unit_data unit_enemy_data unit_ex_equipment_slot
-		unit_pos_adjustment unit_promotion unit_promotion_status unit_rarity unit_role_data unit_role_mastery_enhance_data
-		unit_role_mastery_id unit_skill_data unit_skill_data_rf unit_status_coefficient unit_talent unit_unique_equip
-		unit_unique_equipment unlock_rarity_6 unlock_skill_data wave_group_data
+		unique_equipment_enhance_rate unique_equipment_rankup unit_attack_pattern unit_conversion unit_data
+		unit_enemy_data unit_ex_equipment_slot unit_pos_adjustment unit_promotion unit_promotion_status unit_rarity
+		unit_role_data unit_role_mastery_enhance_data unit_role_mastery_id unit_skill_data unit_skill_data_rf
+		unit_status_coefficient unit_talent unit_unique_equip unit_unique_equipment unlock_rarity_6 unlock_skill_data
+		wave_group_data
 		""".Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
 	internal static bool IsVersion(string version) => version.Length == 12 && version.All(char.IsAsciiDigit);

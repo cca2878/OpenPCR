@@ -110,12 +110,12 @@ public sealed partial class GrowthCalculator : IDisposable
 	{
 		if (type is < 1 or > 17) return 0;
 		id = Original(id);
-		double promotion = rank > 1 ? Float(master.Require("unit_promotion_status", "unit_id", id, "promotion_level", rank), type) : 0;
+		double promotion = rank > 1 ? master.Require("unit_promotion_status", "unit_id", id, "promotion_level", rank).Float(Columns[type - 1]) : 0;
 		var row = master.Find("unit_rarity", "unit_id", id, "rarity", rarity);
 		double growth = row?.Double(GrowthColumns[type - 1]) ?? 0;
 		double initial = Float(row, type);
 		double rankGrowth = type <= 6 ? growth * rank : 0;
-		return round(promotion + growth * level + initial + rankGrowth + DecimalDouble((float)Float(master.Find("promotion_bonus", "unit_id", id, "promotion_level", rank), type)));
+		return round(promotion + (growth * level + initial) + rankGrowth + DecimalDouble((float)Float(master.Find("promotion_bonus", "unit_id", id, "promotion_level", rank), type)));
 	}
 	internal int calcUnitBaseParameterWithoutPromotionBonusRank(int type, int id, int level, int rarity, int rank)
 	{
@@ -123,12 +123,12 @@ public sealed partial class GrowthCalculator : IDisposable
 		id = Original(id);
 		int v = rank + 1; bool has;
 		do { has = master.Find("promotion_bonus", "unit_id", id, "promotion_level", v - 2) is not null; --v; } while (has);
-		double promotion = v >= 2 ? Float(master.Require("unit_promotion_status", "unit_id", id, "promotion_level", v), type) : 0;
+		double promotion = v >= 2 ? master.Require("unit_promotion_status", "unit_id", id, "promotion_level", v).Float(Columns[type - 1]) : 0;
 		var row = master.Find("unit_rarity", "unit_id", id, "rarity", rarity);
 		double growth = row?.Double(GrowthColumns[type - 1]) ?? 0;
 		double initial = Float(row, type);
 		double rankGrowth = type <= 6 ? growth * v : 0;
-		return round(promotion + growth * level + initial + rankGrowth);
+		return round(promotion + (growth * level + initial) + rankGrowth);
 	}
 	private double calcEquipParameterWithoutUniqueEquip(int type, List<EquipSlot>? slots)
 	{
@@ -204,7 +204,7 @@ public sealed partial class GrowthCalculator : IDisposable
 				}
 				else
 				{
-					var rate = normal ?? master.Find("unique_equip_enhance_rate", "equipment_id", id);
+					var rate = normal ?? master.Find("unique_equipment_enhance_rate", "equipment_id", id);
 					addition = Math.Ceiling(rate is null ? 0 : DecimalDouble(rate.Float(column)) * (level + (normal is null ? -1 : 0)));
 				}
 				sum = sum + (baseValue + addition);
@@ -365,16 +365,16 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return sum;
 	}
-	private long Unlock(UnitData unit, int type)
+	private int Unlock(UnitData unit, int type)
 	{
 		var slots = unit.UnlockRarity6Item;
 		if (slots is null || Rarity(unit) != 5) return 0;
-		long sum = 0;
+		int sum = 0;
 		for (int slot = 1; slot <= 3; slot++)
 		{
 			int level = slot == 1 ? slots.Slot1 : slot == 2 ? slots.Slot2 : slots.Slot3;
-			var row = master.Find("unlock_rarity_6", "unit_id", unit.Id, "slot_id", slot, "unlock_level", level);
-			if (row is not null) sum += row.Int(Columns[type - 1]);
+			var row = master.Find("unlock_rarity_6", "unit_id", unit.Id, "slot_id", slot, "unlock_level", unchecked((byte)level));
+			if (row is not null) sum = unchecked(sum + row.Int(Columns[type - 1]));
 		}
 		return sum;
 	}

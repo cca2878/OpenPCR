@@ -121,7 +121,7 @@ internal sealed record PreparedGrowthCurve(double Promotion, double Growth, doub
 {
 	internal int At(int level)
 	{
-		double value = Promotion + Growth * level + Initial + RankGrowth + PromotionBonus;
+		double value = Promotion + (Growth * level + Initial) + RankGrowth + PromotionBonus;
 		int truncated = NativeNumeric.ToInt32(value);
 		bool approximate = Math.Abs(value - (truncated + 0.5)) < Math.Max(1E-14 * Math.Max(Math.Abs(value), Math.Abs(truncated + 0.5)), 2.220446049250313E-16);
 		return value - truncated >= 0.5 || approximate ? unchecked(truncated + 1) : truncated;

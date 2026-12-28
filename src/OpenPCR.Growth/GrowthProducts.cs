@@ -71,7 +71,7 @@ public sealed partial class GrowthCalculator
 					for (int type = 1; type <= 17; type++)
 					{
 						double growth = rarityRow?.Double(GrowthColumns[type - 1]) ?? 0;
-						statCurves[type - 1] = new PreparedGrowthCurve(Float(promotion, type), growth, Float(rarityRow, type), type <= 6 ? growth * rank : 0, DecimalDouble((float)Float(bonus, type)));
+						statCurves[type - 1] = new PreparedGrowthCurve(promotion?.Float(Columns[type - 1]) ?? 0, growth, Float(rarityRow, type), type <= 6 ? growth * rank : 0, DecimalDouble((float)Float(bonus, type)));
 					}
 					curves.Add((rarity, rank), statCurves);
 				}
