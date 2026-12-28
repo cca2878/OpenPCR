@@ -790,7 +790,7 @@ namespace Elements.Battle.Core
 			overwriteSpeedData.Add(_counter, _data);
 			eAbnormalState abnormalState = AbnormalStateUtility.GetAbnormalState(_data.AbnormalState);
 			SetAbnormalState(_data.Source, abnormalState, 9999f, _data.ActionParameter, _data.Skill, _data.EffectValue, 0.0, false, false, 1.0, true, false, false);
-			if (abnormalState == eAbnormalState.HASTE && !BattleUtil.LessThanOrApproximately(CalcAbnormalStateSpeed(), 1f))
+			if (abnormalState == eAbnormalState.HASTE && !BattleUtil.LessThanOrApproximately((double)CalcAbnormalStateSpeed(), 1.0))
 			{
 				Dictionary<BasePartsData, long> values = new Dictionary<BasePartsData, long>();
 				values.Add(_data.TargetParts, 0L);
@@ -1065,14 +1065,14 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("cb5163a4-6271-4319-826a-89771b52e305")]
 		public bool IsHasteSpeed()
 		{
-			return !BattleUtil.LessThanOrApproximately(this.CalcAbnormalStateSpeed(), 1f);
+			return !BattleUtil.LessThanOrApproximately((double)this.CalcAbnormalStateSpeed(), 1.0);
 		}
 
 		[global::OpenPCR.Migration("17950bf0-04bf-45c5-8305-5972527cafd3")]
 		public bool IsSlowSpeed()
 		{
 			float num = this.CalcAbnormalStateSpeed();
-			if (BattleUtil.Approximately(num, 1f))
+			if (BattleUtil.Approximately((double)num, 1.0))
 			{
 				return false;
 			}

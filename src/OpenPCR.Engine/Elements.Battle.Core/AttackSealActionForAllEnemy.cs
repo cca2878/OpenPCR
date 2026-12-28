@@ -32,7 +32,7 @@ namespace Elements.Battle.Core
 				(AttackSealData.eExecConditionType)ActionDetail1,
 				(float)_valueDictionary[eValueNumber.VALUE_3], (float)_valueDictionary[eValueNumber.VALUE_5]);
 			dictionary[ActionId] = data;
-			_sourceActionController.AppendCoroutine(updateAttackSealData(data, owner, () => dictionary.Remove(ActionId)), ePauseType.SYSTEM, _source);
+			_sourceActionController.AppendCoroutine(updateAttackSealData(data, owner, () => dictionary.Remove(ActionId)), ePauseType.SYSTEM, owner);
 		}
 
 		[global::OpenPCR.Migration("c338a6d7-6163-47c8-9dfe-fc769d650d1b")]

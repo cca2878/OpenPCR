@@ -70,8 +70,8 @@ namespace Elements.Battle.Core
 					abnormal.IsReleaseSlipDamageDic[state] = () => BattleUtil.LessThanOrApproximately(
 						_valueDictionary[eValueNumber.VALUE_7] / 100.0,
 						(double)(long)owner.ComponentParameter.Hp / (double)(long)owner.ComponentParameter.MaxHp);
-				double extend = abnormal.GetSlipDamageExtendValue();
-				float duration = AbnormalStateFieldAction != null ? 90f : (float)(extend * _valueDictionary[eValueNumber.VALUE_3]);
+				float extend = abnormal.GetSlipDamageExtendValue();
+				float duration = AbnormalStateFieldAction != null ? 90f : extend * (float)_valueDictionary[eValueNumber.VALUE_3];
 				abnormal.SetAbnormalState(_source, state, duration, this, _skill,
 					(double)BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_1]),
 					_valueDictionary[eValueNumber.VALUE_5], false, false, 0.0,

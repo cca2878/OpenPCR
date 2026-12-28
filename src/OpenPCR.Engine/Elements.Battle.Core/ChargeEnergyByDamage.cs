@@ -38,7 +38,7 @@ namespace Elements.Battle.Core
 				targetUnit.ComponentAbnormal.OnChangeState.Call(actionDetail, arg2: true);
 			}
 
-			sealData.AddSeal((float)_valueDictionary[eValueNumber.VALUE_5], targetUnit, actionDetail, (int)_valueDictionary[eValueNumber.VALUE_3]);
+			sealData.AddSeal((float)_valueDictionary[eValueNumber.VALUE_5], targetUnit, actionDetail, BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_3]));
 			eChargeType chargeType = (eChargeType)base.ActionDetail1;
 			double chargeValue = 0.0;
 			eChargeType eChargeType2 = chargeType;

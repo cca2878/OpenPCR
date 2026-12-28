@@ -75,7 +75,7 @@ namespace Elements.Battle.Core
 					Source = Source,
 					DamageType = damageType,
 					ActionType = eActionType.ATTACK_FIELD,
-					IsSlipDamage = target.Owner.IsOther == Source.IsOther || IsEnvironmentAbnormalState,
+					TargetIncludeMyTeam = target.Owner.IsOther == Source.IsOther || IsEnvironmentAbnormalState,
 					ExecAbsorber = damage =>
 					{
 						if (damage > AbsorberValue)
