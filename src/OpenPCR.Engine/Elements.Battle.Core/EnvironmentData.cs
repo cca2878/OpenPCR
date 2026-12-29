@@ -167,7 +167,8 @@ namespace Elements.Battle.Core
 				eBattleGameState gameState = battleManager.GameState;
 				if (SourceUnit.ComponentState.IsDead)
 					break;
-				if (!((long)SourceUnit.ComponentParameter.Hp > 0L && ((int)gameState & ~1) != 2 && timer <= LimitTime))
+				// An unordered comparison does not expire the environment.
+				if ((long)SourceUnit.ComponentParameter.Hp <= 0L || ((int)gameState & ~1) == 2 || timer > LimitTime)
 					break;
 				yield return null;
 			}

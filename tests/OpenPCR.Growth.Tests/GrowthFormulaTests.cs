@@ -68,6 +68,26 @@ internal static class GrowthFormulaTests
 			wide.SetUnitParam(parameter);
 			Check(fixture.Calculator().GetTotalParam(wide, 1), 4500000007L, "Unlock levels must be looked up as a byte.");
 		}
+		{
+			// A zero base ID can still have an evolved skill. Unlock ranks belong to the original slots.
+			var owner = new UnitParameter { UniqueData = new UnitData(), SkillData = new Elements.Data.MasterUnitSkillData.UnitSkillData() };
+			owner.UniqueData.SetUnitRarity(5);
+			owner.UniqueData.SetPromotionLevel((ePromotionLevel)9);
+			var summon = new SkillLevelInfo();
+			summon.SetSkillId(333);
+			summon.SetSkillLevel(10);
+			owner.UniqueData.SetUnionBurst([summon]);
+			var curves = Enumerable.Repeat(new PreparedGrowthCurve(0, 0, 0, 0, 0), 17).ToArray();
+			var definition = new SummonDefinition(101, 444, [new(0, 7), new(202, 10)], 0, 201,
+				[], 0, null, null, new() { [(5, 9)] = curves });
+			var products = new PreparedParameterProducts(false, new() { [101] = definition }, new() { [333] = [new(101, 0)] }, new());
+			var plain = products.CalculateSummon(owner, 101, 15, equipment: false, evolved: false).Unique.MainSkill.Single();
+			Check((plain.SkillId, plain.SkillLevel), (202, 0), "Skipping slot one must not promote slot two.");
+			var evolved = products.CalculateSummon(owner, 101, 15, equipment: false, evolved: true).Unique.MainSkill;
+			Check(evolved.Count, 2, "Select the evolved main skill before dropping empty slots.");
+			Check((evolved[0].SkillId, evolved[0].SkillLevel), (201, 15), "Slot one uses the evolved ID and summon level.");
+			Check((evolved[1].SkillId, evolved[1].SkillLevel), (202, 0), "Slot two keeps its own unlock rank.");
+		}
 		return assertions;
 	}
 

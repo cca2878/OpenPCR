@@ -46,8 +46,15 @@ public sealed class PreparedParameterProducts
 		}
 		if (selected is not { } spec || !definitions.TryGetValue(id, out var definition)) throw new InvalidDataException("No prepared summon rule on owner for unit " + id);
 		var data = new UnitData(); data.SetId(id); data.SetUnitLevel(level); data.SetUnitRarity(source.UnitRarity); data.SetBattleRarity(source.BattleRarity);
-		data.SetMainSkill(definition.Main.Select((skill, index) => (Skill: skill, Index: index)).Where(entry => entry.Skill.Id != 0).Select(entry => Skill(entry.Index == 0 && evolved && definition.EvolvedMain != 0 ? definition.EvolvedMain : entry.Skill.Id,
-			entry.Skill.UnlockRank is { } rank && spec.Rank >= rank ? level : 0)).ToList());
+		var mainSkills = new List<SkillLevelInfo>();
+		for (int index = 0; index < definition.Main.Length; index++)
+		{
+			var slot = definition.Main[index];
+			int skillId = index == 0 && evolved && definition.EvolvedMain != 0 ? definition.EvolvedMain : slot.Id;
+			if (skillId == 0) continue;
+			mainSkills.Add(Skill(skillId, slot.UnlockRank is { } rank && spec.Rank >= rank ? level : 0));
+		}
+		data.SetMainSkill(mainSkills);
 		data.SetUnionBurst(definition.UnionBurst == 0 ? new List<SkillLevelInfo>() : new List<SkillLevelInfo> { Skill(definition.UnionBurst, level) });
 		if (equipment && definition.ExUnlockRank is { } exRank && spec.Rank >= exRank)
 			data.SetExSkill((rarity >= 5 ? new[] { definition.EvolvedEx } : definition.Ex).Where(skill => skill != 0).Select(skill => Skill(skill, level)).ToList());
