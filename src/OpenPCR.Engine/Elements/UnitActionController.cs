@@ -3314,13 +3314,13 @@ namespace Elements
 			}
 			else if (actionParameter.ActionType == eActionType.EX_CONDITION_PASSIVE)
 			{
-				double coolTime = actionParameter.Value[eValueNumber.VALUE_4];
-				if (coolTime > 0.0)
+				float coolTime = (float)actionParameter.Value[eValueNumber.VALUE_4];
+				if (coolTime > 0f)
 				{
 					_exSkillData.UseCoolTime = true;
 				}
 
-				_exSkillData.ExSkillConditionData.Add((eExSkillCondition)actionParameter.ActionDetail1, new ExConditionPassiveData { EffectType = (ExConditionPassiveData.eEffectType)actionParameter.ActionDetail2, LimitNum = actionParameter.ActionDetail3, HitRate = (float)(actionParameter.Value[eValueNumber.VALUE_1] + actionParameter.Value[eValueNumber.VALUE_2] * (double)(int)Owner.ComponentParameter.Level), Value = actionParameter.Value[eValueNumber.VALUE_3], CoolTime = (float)coolTime, IconType = (eStateIconType)BattleUtil.DoubleToInt(actionParameter.Value[eValueNumber.VALUE_5]) });
+				_exSkillData.ExSkillConditionData.Add((eExSkillCondition)actionParameter.ActionDetail1, new ExConditionPassiveData { EffectType = (ExConditionPassiveData.eEffectType)actionParameter.ActionDetail2, LimitNum = actionParameter.ActionDetail3, HitRate = (float)(actionParameter.Value[eValueNumber.VALUE_1] + actionParameter.Value[eValueNumber.VALUE_2] * (double)(int)Owner.ComponentParameter.Level), Value = actionParameter.Value[eValueNumber.VALUE_3], CoolTime = coolTime, IconType = (eStateIconType)BattleUtil.DoubleToInt(actionParameter.Value[eValueNumber.VALUE_5]) });
 			}
 
 			return actionParameter;
