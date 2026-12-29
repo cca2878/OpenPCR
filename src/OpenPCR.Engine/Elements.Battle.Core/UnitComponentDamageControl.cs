@@ -173,7 +173,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("250ad6ef-fee9-4247-886c-a57c7a4ace74")]
 		public long SetDamage(DamageData _damageData, bool _byAttack, int _actionId, ActionParameter.OnDamageHitDelegate _onDamageHit = null, bool _hasEffect = true, Skill _skill = null, bool _energyAdd = true, Action _onDefeat = null, bool _noMotion = false, double _damageWeight = 1.0, double _damageWeightSum = 1.0, Func<long, double, long> _upperLimitFunc = null, double _energyChargeMultiple = 1.0, Dictionary<eStateIconType, List<UnitCtrl>> _usedChargeEnergyByReceiveDamage = null)
 		{
-			bool critical = BattleUtil.LessThanOrApproximately(BattleManager.Random(0f, 1f), _damageData.CriticalRate) && !BattleUtil.Approximately(_damageData.CriticalDamageRate, 0d) && !BattleUtil.Approximately(_damageData.CriticalRate, 0d);
+			bool critical = BattleUtil.LessThanOrApproximately(BattleManager.Random(0f, 1f), _damageData.CriticalRate) && !BattleUtil.Approximately(_damageData.CriticalDamageRate, 0d) && !BattleUtil.Approximately(_damageData.CriticalRate, 0f);
 			if (_damageData.ActionType == eActionType.ATTACK) critical = _damageData.IsLogBarrierCritical;
 			long damage = setDamageImpl(_damageData, _byAttack, _onDamageHit, _hasEffect, _skill, _energyAdd, critical, _onDefeat, _noMotion, _upperLimitFunc, _energyChargeMultiple, _actionId, out bool isHit);
 			if (_skill != null && isHit && _byAttack)
