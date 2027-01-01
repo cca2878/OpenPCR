@@ -113,6 +113,20 @@ internal static class MasterDataTests
 		File.WriteAllText(part, "replacement");
 		reject(() => Cli.PublishMaster(part, target, true, () => throw new InvalidDataException("failed prefab publication")), "joint update failure");
 		check(digest.SequenceEqual(SHA256.HashData(File.ReadAllBytes(target))) && !File.Exists(part + ".backup"), "joint update restores original master");
+		foreach (string tableName in new[] { "connect_rank_limit_common", "labyrinth_npc_unit_data", "labyrinth_npc_unit_enhance_data",
+			"talent_skill_enhance_level", "talent_skill_enhance_data", "team_skill_enhance_level", "team_skill_enhance_data" })
+		{
+			Execute(target, $"ALTER TABLE {tableName} RENAME TO missing_table");
+			reject(() => MasterData.Validate(target), "missing required table " + tableName);
+			Execute(target, $"ALTER TABLE missing_table RENAME TO {tableName}");
+		}
+		foreach (string mode in new[] { "invasion", "hunt", "empress" })
+		{
+			Execute(target, $"ALTER TABLE {mode}_enemy_parameter RENAME COLUMN enemy_id TO missing_key");
+			reject(() => MasterData.Validate(target), "missing enemy lookup key for " + mode);
+			Execute(target, $"ALTER TABLE {mode}_enemy_parameter RENAME COLUMN missing_key TO enemy_id");
+		}
+		MasterData.Validate(target);
 		Execute(target, "ALTER TABLE skill_data RENAME COLUMN skill_id TO wrong_name");
 		reject(() => MasterData.Validate(target), "missing required column");
 		Execute(target, "ALTER TABLE skill_data RENAME COLUMN wrong_name TO skill_id; DROP TABLE unit_unique_equipment");

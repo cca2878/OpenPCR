@@ -293,6 +293,27 @@ try
 	// sync: recorded scope sources against a manifest.
 	string md5 = Convert.ToHexStringLower(MD5.HashData(corrupt));
 	BundleEntry Recorded(string name) => new(name, "AssetBundles/Android", "abcd", md5, 4);
+	// An unchanged manifest does not make the old component format usable.
+	const string effectBundle = "all_battleunitprefab_100101.unity3d";
+	const string effectKey = "a/" + effectBundle;
+	foreach (bool current in new[] { false, true })
+	{
+		using (var database = new Database(databasePath))
+		{
+			var effect = new EffectComponentRow(effectKey, 1, 0, Products.BoneTimeLineClass, "test", false, 0,
+				new byte[sizeof(double)], new byte[sizeof(double)], new byte[sizeof(double)], "{}");
+			var markers = current ? new System.Collections.Generic.HashSet<long>() : null;
+			var rows = new Rows("skill_effect");
+			rows.AddRow("effect", EffectComponentRow.Effects([effect], markers, markers).Single());
+			rows.Bundles.Add(Recorded(effectBundle));
+			database.Write("skill_effect", effectKey, rows);
+			var refresh = database.PlanUpdate("skill_effect", [effectKey], new Resources(manifest, bundles, null));
+			Check(current ? refresh.Changed.Count == 0 : refresh.Changed.SequenceEqual([effectKey]), "sync must refresh exactly the outdated component format");
+			database.Commit();
+		}
+		Check(await OpenPCR.PrefabExtractor.Program.Main(["status", "--resources", root, "--version", "1"]) == (current ? 0 : 1),
+			"status must reject outdated effects even when schema and version match");
+	}
 	string updateRoot = Path.Combine(scratch, "update"), updatePath = OpenPCR.PrefabExtractor.Program.DatabasePath(updateRoot, "1");
 	Directory.CreateDirectory(Path.GetDirectoryName(updatePath)!);
 	using (var database = new Database(updatePath))

@@ -19,17 +19,19 @@ internal static partial class MasterData
 	private static readonly string[] RequiredTables =
 		"""
 		ailment_data chara_story_status clan_battle_2_boss_data clan_battle_2_map_data clan_battle_period
-		content_release_data dodge_tp_recovery e_reduction enemy_enable_voice enemy_ignore_skill_rf enemy_m_parts
+		connect_rank_limit_common content_release_data dodge_tp_recovery e_reduction enemy_enable_voice enemy_ignore_skill_rf enemy_m_parts
 		enemy_parameter enemy_talent_weakness equipment_data equipment_enhance_data equipment_enhance_rate
 		ex_equipment_data ex_equipment_enhance_data ex_equipment_sub_status ex_equipment_sub_status_group
 		exceed_level_stage exceed_level_unit except_er experience_talent_level experience_team extra_effect_data
 		hp_drain_at labyrinth_difficulty_data labyrinth_difficulty_enemy_data labyrinth_enemy_parameter
-		labyrinth_enhance_data labyrinth_enhance_node labyrinth_ex_quest_data_display labyrinth_quest_data
+		labyrinth_enhance_data labyrinth_enhance_node labyrinth_ex_quest_data_display
+		labyrinth_npc_unit_data labyrinth_npc_unit_enhance_data labyrinth_quest_data
 		labyrinth_quest_data_display labyrinth_relic labyrinth_relic_effect labyrinth_relic_effect_group
 		labyrinth_relic_mark_effect labyrinth_setting labyrinth_skill_action_replace labyrinth_wave_group_data
 		position_setting promotion_bonus relic_action_exec_time relic_skill_exec_time resist_data resist_variation_data
 		skill_action skill_data sp_battle_voice spskill_lv_initialize_data talent talent_formation_bonus
-		talent_formation_overwrite talent_skill_node talent_weakness team_skill_node tp_recovery_at
+		talent_formation_overwrite talent_skill_enhance_data talent_skill_enhance_level talent_skill_node talent_weakness
+		team_skill_enhance_data team_skill_enhance_level team_skill_node tp_recovery_at
 		unique_equip_enhance_rate unique_equipment_data unique_equipment_enhance_data
 		unique_equipment_enhance_rate unique_equipment_rankup unit_attack_pattern unit_conversion unit_data
 		unit_enemy_data unit_ex_equipment_slot unit_pos_adjustment unit_promotion unit_promotion_status unit_rarity
@@ -181,7 +183,7 @@ internal static partial class MasterData
 				if (!columns.Contains(column)) throw new InvalidDataException($"Missing masterdata column: {name}.{column}");
 		}
 		// RuntimeMasterData.PrepareEnemyLookupMisses also probes the mode-specific enemy tables.
-		foreach (string mode in new[] { "event", "tower", "sekai", "shiori", "sre", "talent_quest", "abyss", "acn", "mirage", "seven", "mre" })
+		foreach (string mode in new[] { "event", "tower", "sekai", "shiori", "sre", "talent_quest", "abyss", "acn", "mirage", "seven", "mre", "invasion", "hunt", "empress" })
 		{
 			string name = mode + "_enemy_parameter", key = mode == "sekai" ? "sekai_enemy_id" : "enemy_id";
 			if (!tables.TryGetValue(name, out var columns) || !columns.Contains(key))
