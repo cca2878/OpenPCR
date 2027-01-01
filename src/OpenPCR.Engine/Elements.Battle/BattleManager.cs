@@ -3485,6 +3485,7 @@ namespace Elements.Battle
 						if (unit.MotionPrefix == 1) unit.ComponentState.IdleOnly = true;
 						if (isNeedWaitAutoRevivalModeChangeForWaveEnd(unit)) continue;
 						unit.ComponentState.IdleOnly = true;
+						CallbackIdleOnlyDone(unit);
 						abnormal.CureAllAbnormalState();
 					}
 					done[i] = true;

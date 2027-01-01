@@ -1626,6 +1626,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("63ce15f1-995e-47bc-a550-54037ea289f4")]
 		private bool judgeStateIsWalk()
 		{
+			if (componentAbnormal.IsAutoRevivalSkillExecuting) return false;
 			if (!componentAbnormal.IsConfusionOrConvert())
 			{
 				if (componentAbnormal.IsTauntState() ? componentSearchArea.IsTauntSourceInSearchArea : componentSearchArea.TargetEnemyList.Count > 0)
