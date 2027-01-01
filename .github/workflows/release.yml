@@ -1,0 +1,30 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The release notes list the commits since the previous tag.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Pack and test
+        run: |
+          package=$(python3 tools/packaging/pack.py --release --output artifacts)
+          python3 tools/tests/test_packaging.py "$package"
+          cd artifacts && sha256sum *.nupkg > SHA256SUMS
+      - name: Publish the release
+        run: |
+          pipx run git-cliff==2.14.2 --config .github/cliff.toml --current --output "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}

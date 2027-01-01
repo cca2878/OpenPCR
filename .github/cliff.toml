@@ -1,0 +1,41 @@
+# Release notes for release.yml. https://git-cliff.org/docs/configuration
+
+[changelog]
+body = """
+{% set breaking = commits | filter(attribute="breaking", value=true) %}\
+{% if breaking %}
+    ### ⚠ Breaking Changes
+    {% for commit in breaking %}
+        - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.breaking_description | upper_first }}\
+    {% endfor %}
+{% endif %}\
+{% for entry in commits | commit_groups(groups=commit_parsers_groups) %}
+    ### {{ entry.group | upper_first }}
+    {% for commit in entry.commits %}
+        - {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | upper_first }} ({{ commit.id }})\
+    {% endfor %}
+{% endfor %}
+{% if previous.version %}
+    **Full Changelog**: https://github.com/cca2878/OpenPCR/compare/{{ previous.version }}...{{ version }}
+{% endif %}
+"""
+trim = true
+# GitHub would drop placeholders such as <version> as HTML tags.
+postprocessors = [{ pattern = "<", replace = "&lt;" }]
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+# Keep breaking changes of the types skipped below.
+protect_breaking_commits = true
+commit_parsers = [
+    { message = "^feat", group = "Features" },
+    { message = "^fix", group = "Bug Fixes" },
+    { message = "^perf", group = "Performance" },
+    { message = "^revert", group = "Reverts" },
+    { message = ".*", skip = true },
+]
+tag_pattern = "^v[0-9]"
+# 1.x and 2.x are released from separate branches.
+use_branch_tags = true
+sort_commits = "oldest"

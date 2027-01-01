@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        configuration: [Release, ReleaseOptimized]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build OpenPCR.slnx -c ${{ matrix.configuration }}
+      - name: Tests without game resources
+        run: |
+          for project in tests/*.Tests; do
+            dotnet run --no-build -c ${{ matrix.configuration }} --project "$project"
+          done
+      - name: Command line and schemas
+        if: matrix.configuration == 'Release'
+        run: |
+          python3 tools/tests/test_runner_cli.py
+          dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --check docs/schemas
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # test_versioning.py compares with the release tags.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: python3 tools/tests/test_versioning.py
+      - run: |
+          package=$(python3 tools/packaging/pack.py --dev HEAD --output artifacts)
+          python3 tools/tests/test_packaging.py "$package"
