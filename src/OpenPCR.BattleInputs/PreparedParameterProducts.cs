@@ -10,13 +10,12 @@ namespace OpenPCR.BattleInputs;
 /// <summary>Detached parameter products and summon rules. Contains no calculator, JSON, database or callbacks.</summary>
 public sealed class PreparedParameterProducts
 {
-	private readonly bool changeRarity;
 	private readonly Dictionary<int, SummonDefinition> definitions;
 	private readonly Dictionary<int, SummonActionSpec[]> actions;
 	private readonly Dictionary<int, PreparedUnit> enemies;
-	internal PreparedParameterProducts(bool changeRarity, Dictionary<int, SummonDefinition> definitions,
+	internal PreparedParameterProducts(Dictionary<int, SummonDefinition> definitions,
 		Dictionary<int, SummonActionSpec[]> actions, Dictionary<int, PreparedUnit> enemies)
-	{ this.changeRarity = changeRarity; this.definitions = definitions; this.actions = actions; this.enemies = enemies; }
+	{ this.definitions = definitions; this.actions = actions; this.enemies = enemies; }
 	public IReadOnlyList<int> ResourceUnitIds => definitions.Keys.Concat(enemies.Keys).ToArray();
 	public PreparedUnit Enemy(int id) => enemies.TryGetValue(id, out var product) ? Fresh(product) : throw new InvalidDataException("Missing prepared enemy definition: " + id);
 	/// <summary>Native consumer-time assembly from prepared rules and the actual owner; no raw growth lookup.</summary>
@@ -26,7 +25,7 @@ public sealed class PreparedParameterProducts
 	{
 		if (owner is not UnitParameter parameter) throw new InvalidDataException("Summon owner is not a UnitParameter.");
 		var source = parameter.UniqueData;
-		int rarity = (int)source.UnitRarity == 5 && changeRarity && (int)source.BattleRarity != 0 ? (int)source.BattleRarity : (int)source.UnitRarity;
+		int rarity = source.GetCurrentRarity();
 		var groups = new[] { source.UnionBurst, source.MainSkill, source.ExSkill,
 			parameter.SkillData.SpSkillIds.Select(skill => Skill(skill, 0)).ToList(), source.FreeSkill };
 		(int Level, int Rarity, int Rank)? selected = null;

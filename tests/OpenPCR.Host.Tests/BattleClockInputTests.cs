@@ -61,7 +61,13 @@ internal static class BattleClockInputTests
 		// A v2 example's account values, assembled without masterdata (no content-release lookup is needed for the clock).
 		var example = BattleRequest.Read(Path.Combine("tests", "data", "v2", "trial.json"));
 		var account0 = new BattleAccountEnvironment(example.Player.UserInfo.TeamLevel, BattlePlanner.PlannedNow,
-			new BattleEnvironment(BattlePlanner.PlayerViewerId, example.Player.Errm, 0, BattlePlanner.ReleaseTime(example.Player.Releases.SlipDamageLogBarrier), -1, System.Array.Empty<BattleQuest>()));
+			new BattleEnvironment(BattlePlanner.PlayerViewerId, example.Player.Errm, 0, -1, System.Array.Empty<BattleQuest>()));
+		var environment = JsonSerializer.SerializeToNode(account0.Values, BattleDocument.SerializerOptions)!;
+		string expectedEnvironment = environment.ToJsonString();
+		environment["SlipDamageLogBarrierReleaseUnixTime"] = long.MaxValue;
+		var reread = environment.Deserialize<BattleEnvironment>(BattleDocument.SerializerOptions)!;
+		check(JsonSerializer.SerializeToNode(reread, BattleDocument.SerializerOptions)!.ToJsonString() == expectedEnvironment,
+			"The retired barrier release timestamp affected the environment or was serialized.");
 		var definition = new BattleDefinition(example.MasterVersion, example.Battles[0].Party, null,
 			new BattleScene(32, new[] { 1 }, 90f, 0, example.Battles[0].Seed, new[] { 1 }, null, new BattleTrial(example.ClanBattle!.ClanBattleId, 1, 1, 0, 0)),
 			account0, BattlePlanner.Settings(example.Settings, example.Battles[0].Opening, false, null), BattlePlanner.Logging(example.Player));

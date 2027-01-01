@@ -71,7 +71,7 @@ runner import support     --list support_unit_list.json --unit-id 106801 --owner
 | `grand-arena` | 对手等级、队伍强化和按局号排列的 `Waves`：`Seed`、`Defenders`、己方出战角色 ID |
 | `support` | `Support`；同一角色有多名出借者时用 `--owner-viewer-id` 选择 |
 
-响应文件可以是 `{data_headers, data}`、记录了 `response` 的交换，或只有 `data`。功能开关按 `load/index` 的 `data_headers.servertime` 判定；只有 `data` 时用 `--server-time` 给出 Unix 秒。不加 `--output` 时输出到 stdout。C# 中的同名能力见 [嵌入使用](../embedding.md#从服务器响应生成输入)。
+响应文件可以是 `{data_headers, data}`、记录了 `response` 的交换，或只有 `data`。账号的时间取 `load/index` 的 `data_headers.servertime`，也可以用 `--server-time` 指定 Unix 秒。两者都没有时仍可导入。不加 `--output` 时输出到 stdout。C# 中的同名能力见 [嵌入使用](../embedding.md#从服务器响应生成输入)。
 
 ## schema
 

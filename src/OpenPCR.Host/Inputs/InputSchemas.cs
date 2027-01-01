@@ -29,7 +29,12 @@ public static class InputSchemas
 			"Optional explicit Unity update clock."),
 	};
 
-	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => AllowNullElements(context, Declarations(context, MaxDeclarations(context, schema)));
+	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => context.PropertyInfo?.AttributeProvider switch
+	{
+		PropertyInfo { GetMethod: null, Name: "ConnectRank" or "ConnectRankLimit" } => new JsonObject { ["const"] = 0 },
+		PropertyInfo { GetMethod: null, Name: "IsSpecialized" } => new JsonObject { ["enum"] = new JsonArray(false, 0) },
+		_ => AllowNullElements(context, Declarations(context, MaxDeclarations(context, schema)))
+	};
 
 	/// <summary>Readers accept a declaration wherever a character appears, and Max for the player's team level and stories.</summary>
 	private static JsonNode Declarations(JsonSchemaExporterContext context, JsonNode schema)

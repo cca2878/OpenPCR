@@ -37,10 +37,9 @@ public sealed class BattleSimulator
 	}
 
 	/// <summary>
-	/// Open this deployment's masterdata to expand declarations into explicit growth. <paramref name="releases"/> are the
-	/// account's release switches; rarity change decides which rarity selects evolved skills.
+	/// Open this deployment's masterdata to expand declarations into explicit growth.
 	/// </summary>
-	public GrowthResolver OpenGrowth(BattleReleases releases) => new(ResourceDatabases.OpenMaster(ResourceRoot, MasterVersion), releases);
+	public GrowthResolver OpenGrowth() => new(ResourceDatabases.OpenMaster(ResourceRoot, MasterVersion));
 
 	/// <summary>
 	/// Growth the game would not allow: levels, ranks and enhancements above their caps, items in the wrong slot, skills in

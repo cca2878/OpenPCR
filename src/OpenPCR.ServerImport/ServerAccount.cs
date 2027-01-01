@@ -9,21 +9,21 @@ namespace OpenPCR.ServerImport;
 
 /// <summary>
 /// The player's account from <c>load/index</c> and <c>home/index</c>: account-wide inputs and every owned character's growth.
-/// Release switches are judged at the given server time, by default the <c>load/index</c> response's.
+/// Knight enhancement follows the account's quest progress.
 /// </summary>
 public sealed class ServerAccount
 {
 	/// <summary>Main story 2-6; its clear opens talent formation bonuses and talent weakness rates.</summary>
 	internal const int KnightEnhanceQuestId = 11002006;
 
-	/// <summary>Unix seconds at which the release switches were judged.</summary>
-	public long ServerTime { get; }
+	/// <summary>Explicit Unix seconds or the load response timestamp, when supplied.</summary>
+	public long? ServerTime { get; }
 	/// <summary>Account-wide inputs with the complete read stories and EX inventory.</summary>
 	public BattlePlayer Player { get; }
 	/// <summary>Owned characters by ID, as in <c>unit_list</c>; server-computed parameters are not read.</summary>
 	public IReadOnlyDictionary<int, BattleCharacter> Units { get; }
 
-	private ServerAccount(long serverTime, BattlePlayer player, IReadOnlyDictionary<int, BattleCharacter> units)
+	private ServerAccount(long? serverTime, BattlePlayer player, IReadOnlyDictionary<int, BattleCharacter> units)
 	{
 		ServerTime = serverTime; Player = player; Units = units;
 	}
@@ -31,10 +31,10 @@ public sealed class ServerAccount
 	public static ServerAccount Read(ServerResponse loadIndex, ServerResponse homeIndex, long? serverTime = null)
 	{
 		ArgumentNullException.ThrowIfNull(loadIndex); ArgumentNullException.ThrowIfNull(homeIndex);
-		long now = serverTime ?? loadIndex.ServerTime ?? throw new InvalidDataException("load/index has no data_headers.servertime; give the server time explicitly.");
+		long? now = serverTime ?? loadIndex.ServerTime;
 		var input = new BattlePlayerInput(loadIndex.Require<WireUserInfo>("user_info"), loadIndex.Require<WireUnit[]>("unit_list"),
 			loadIndex.Require<int[]>("read_story_ids"), loadIndex.Require<WireUnitRole[]>("unit_role_list"), loadIndex.Require<WireIniSetting>("ini_setting"),
-			loadIndex.Require("errm").GetInt32(), Releases(loadIndex, homeIndex, now),
+			loadIndex.Require("errm").GetInt32(), Releases(homeIndex),
 			loadIndex.Optional<WirePrincessKnight>("princess_knight_info"), loadIndex.Optional<WireExEquipment[]>("user_ex_equip") ?? []);
 		input.Validate();
 		var units = input.UnitList.ToDictionary(unit => unit.Id, unit => BattleCharacter.FromUnit(unit, includeBonus: false));
@@ -43,22 +43,13 @@ public sealed class ServerAccount
 		return new(now, player, units);
 	}
 
-	/// <summary>
-	/// A release is open once its <c>load/index</c> time has passed; KnightEnhance follows the clear of main story 2-6 in
-	/// <c>home/index</c>. The level requirement of KnightEnhance is checked when the request is read.
-	/// </summary>
-	internal static BattleReleases Releases(ServerResponse load, ServerResponse home, long now)
+	/// <summary>The request reader checks the level requirement in addition to this quest condition.</summary>
+	private static BattleReleases Releases(ServerResponse home)
 	{
-		bool Released(string key)
-		{
-			if (!load.Data.TryGetProperty(key, out var value) || value.ValueKind == JsonValueKind.Null) return false;
-			long at = value.GetInt64();
-			return at >= 1 && now >= at;
-		}
 		var quests = home.Require("quest_list");
 		if (quests.ValueKind != JsonValueKind.Array) throw new InvalidDataException("home/index quest_list must be an array.");
 		bool knight = quests.EnumerateArray().Any(q => q.GetProperty("quest_id").GetInt32() == KnightEnhanceQuestId && q.GetProperty("clear_flg").GetInt32() > 0);
-		return new(Released("chr"), Released("cbslf"), Released("sdlb"), knight);
+		return new(knight);
 	}
 
 	/// <summary>The account inputs with the EX inventory narrowed to the serials these characters equip.</summary>

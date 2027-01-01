@@ -126,16 +126,15 @@ public sealed record BattlePlayerInput(
 	}
 }
 
-/// <summary>
-/// Release switches that the game derives from server values. Callers derive them from the server responses:
-/// see the Labyrinth and battle-input documentation for each rule.
-/// </summary>
+/// <summary>Knight enhancement availability derived from the caller's quest progress.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record BattleReleases(
-	[property: JsonRequired] bool ChangeRarity,
-	[property: JsonRequired] bool SkillLevelSync,
-	[property: JsonRequired] bool SlipDamageLogBarrier,
-	[property: JsonRequired] bool KnightEnhance);
+public sealed record BattleReleases([property: JsonRequired] bool KnightEnhance)
+{
+	// Recognize retired keys on older v2 and v3 requests without storing or emitting their values.
+	[JsonInclude, JsonIgnore] private object ChangeRarity { init { } }
+	[JsonInclude, JsonIgnore] private object SkillLevelSync { init { } }
+	[JsonInclude, JsonIgnore] private object SlipDamageLogBarrier { init { } }
+}
 
 /// <summary>Device-local settings shared by every battle of the request.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

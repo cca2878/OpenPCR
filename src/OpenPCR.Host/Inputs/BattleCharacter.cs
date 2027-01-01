@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
@@ -8,6 +9,9 @@ namespace OpenPCR.Host;
 /// <summary>A playable character and its own growth. An unequipped character has empty equipment slots.</summary>
 public sealed record BattleCharacter(int Id, int Level, int Rarity, int Rank, CharacterSkills Skills)
 {
+	[JsonInclude] private int ConnectRank { init => GrowthInputValidation.CheckConnectRank(value); }
+	[JsonInclude] private int ConnectRankLimit { init => GrowthInputValidation.CheckConnectRank(value); }
+
 	public int BattleRarity { get; init; }
 	public int ExceedStage { get; init; }
 	public int ResistStatusId { get; init; }

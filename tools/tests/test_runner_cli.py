@@ -94,7 +94,6 @@ class RunnerCliTests(unittest.TestCase):
             cases = (
                 (('account', '--load', root / 'absent.json', '--home', home), 'absent.json'),
                 (('account', '--load', error, '--home', home), 'server answered with an error'),
-                (('account', '--load', bare, '--home', home), 'servertime'),
                 (('seeds', '--battle-start', home), 'seed'),
             )
             for args, expected in cases:
@@ -103,6 +102,9 @@ class RunnerCliTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                     self.assertEqual(result.stdout, '')
                     self.assertIn(expected, result.stderr)
+            plain = self.invoke('import', 'account', '--load', bare, '--home', home)
+            self.assertEqual(plain.returncode, 0, plain.stderr)
+            self.assertIsNone(json.loads(plain.stdout).get('ServerTime'))
             explicit = self.invoke('import', 'account', '--load', bare, '--home', home, '--server-time', '5')
             self.assertEqual(explicit.returncode, 0, explicit.stderr)
             self.assertEqual(json.loads(explicit.stdout)['ServerTime'], 5)

@@ -77,6 +77,12 @@
                               }
                             ]
                           },
+                          "ConnectRank": {
+                            "const": 0
+                          },
+                          "ConnectRankLimit": {
+                            "const": 0
+                          },
                           "Skills": {
                             "type": [
                               "object",
@@ -375,6 +381,12 @@
                                     "Rank": {
                                       "type": "integer",
                                       "default": 0
+                                    },
+                                    "IsSpecialized": {
+                                      "enum": [
+                                        false,
+                                        0
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -423,6 +435,12 @@
                                     "EnhancementPt": {
                                       "type": "integer",
                                       "default": 0
+                                    },
+                                    "IsSpecialized": {
+                                      "enum": [
+                                        false,
+                                        0
+                                      ]
                                     },
                                     "Rank": {
                                       "anyOf": [
@@ -720,6 +738,12 @@
                               },
                               "Rank": {
                                 "type": "integer"
+                              },
+                              "IsSpecialized": {
+                                "enum": [
+                                  false,
+                                  0
+                                ]
                               }
                             },
                             "required": [
@@ -859,6 +883,12 @@
                             "Accuracy"
                           ],
                           "additionalProperties": false
+                        },
+                        "ConnectRank": {
+                          "const": 0
+                        },
+                        "ConnectRankLimit": {
+                          "const": 0
                         }
                       },
                       "required": [
@@ -1047,23 +1077,11 @@
                 "Releases": {
                   "type": "object",
                   "properties": {
-                    "ChangeRarity": {
-                      "type": "boolean"
-                    },
-                    "SkillLevelSync": {
-                      "type": "boolean"
-                    },
-                    "SlipDamageLogBarrier": {
-                      "type": "boolean"
-                    },
                     "KnightEnhance": {
                       "type": "boolean"
                     }
                   },
                   "required": [
-                    "ChangeRarity",
-                    "SkillLevelSync",
-                    "SlipDamageLogBarrier",
                     "KnightEnhance"
                   ],
                   "additionalProperties": false
@@ -1882,6 +1900,12 @@
                               }
                             ]
                           },
+                          "ConnectRank": {
+                            "const": 0
+                          },
+                          "ConnectRankLimit": {
+                            "const": 0
+                          },
                           "Skills": {
                             "type": [
                               "object",
@@ -2180,6 +2204,12 @@
                                     "Rank": {
                                       "type": "integer",
                                       "default": 0
+                                    },
+                                    "IsSpecialized": {
+                                      "enum": [
+                                        false,
+                                        0
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -2228,6 +2258,12 @@
                                     "EnhancementPt": {
                                       "type": "integer",
                                       "default": 0
+                                    },
+                                    "IsSpecialized": {
+                                      "enum": [
+                                        false,
+                                        0
+                                      ]
                                     },
                                     "Rank": {
                                       "anyOf": [
@@ -2807,6 +2843,12 @@
                           }
                         ]
                       },
+                      "ConnectRank": {
+                        "const": 0
+                      },
+                      "ConnectRankLimit": {
+                        "const": 0
+                      },
                       "Skills": {
                         "type": [
                           "object",
@@ -3105,6 +3147,12 @@
                                 "Rank": {
                                   "type": "integer",
                                   "default": 0
+                                },
+                                "IsSpecialized": {
+                                  "enum": [
+                                    false,
+                                    0
+                                  ]
                                 }
                               },
                               "required": [
@@ -3153,6 +3201,12 @@
                                 "EnhancementPt": {
                                   "type": "integer",
                                   "default": 0
+                                },
+                                "IsSpecialized": {
+                                  "enum": [
+                                    false,
+                                    0
+                                  ]
                                 },
                                 "Rank": {
                                   "anyOf": [

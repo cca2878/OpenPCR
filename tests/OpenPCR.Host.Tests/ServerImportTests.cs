@@ -23,27 +23,28 @@ internal static class ServerImportTests
 			["data"] = data.DeepClone()
 		}.ToJsonString());
 
-		// load/index from the trial example's server-shaped player, with release times around the server time.
+		// load/index from the trial example's server-shaped player.
 		var player = JsonNode.Parse(File.ReadAllText(Path.Combine("tests", "data", "v2", "trial.json")))!["Player"]!;
 		var load = player.DeepClone().AsObject();
 		load.Remove("Releases");
-		load["chr"] = 1_700_000_000; load["cbslf"] = 1_900_000_000;
 		var home = new JsonObject { ["quest_list"] = new JsonArray(new JsonObject { ["quest_id"] = 11002006, ["clear_flg"] = 3 }) };
 		var account = ServerAccount.Read(Envelope(load), Envelope(home));
-		check(account.ServerTime == 1_800_000_000 && account.Player.Releases is { ChangeRarity: true, SkillLevelSync: false, SlipDamageLogBarrier: false, KnightEnhance: true },
-			"Release switches were not judged at load/index servertime.");
-		check(ServerAccount.Read(Envelope(load), Envelope(home), serverTime: 1_950_000_000).Player.Releases.SkillLevelSync, "Explicit server time ignored.");
+		check(account.ServerTime == 1_800_000_000 && account.Player.Releases.KnightEnhance,
+			"Missing server timestamp or knight enhancement from main quest 2-6.");
+		check(ServerAccount.Read(Envelope(load), Envelope(home), serverTime: 1_950_000_000).ServerTime == 1_950_000_000, "Explicit server time ignored.");
 		check(account.Units.Keys.SequenceEqual(player["unit_list"]!.AsArray().Select(u => (int)u!["id"]!)), "Owned characters lost.");
 
 		// The three file forms give the same data; only an envelope carries the server time.
 		var recorded = ServerResponse.Parse(new JsonObject { ["path"] = "load/index", ["response"] = new JsonObject { ["data_headers"] = new JsonObject { ["servertime"] = 5 }, ["data"] = load.DeepClone() } }.ToJsonString());
 		var bare = ServerResponse.Parse(load.ToJsonString());
 		check(recorded.ServerTime == 5 && bare.ServerTime is null && bare.Data.GetProperty("errm").GetInt32() == recorded.Data.GetProperty("errm").GetInt32(), "Response forms differ.");
-		Reject(() => ServerAccount.Read(bare, Envelope(home)), "Release switches judged without a server time.");
+		check(ServerAccount.Read(bare, Envelope(home)).Player.Releases == account.Player.Releases, "Quest progress depends on a missing timestamp.");
 		Reject(() => ServerResponse.Parse(new JsonObject { ["data"] = new JsonObject { ["server_error"] = new JsonObject { ["status"] = 3 } }, ["data_headers"] = new JsonObject() }.ToJsonString()), "Server error accepted as data.");
 		Reject(() => ServerAccount.Read(Envelope(load), Envelope(new JsonObject())), "home/index without quest_list accepted.");
 		var noLevel = load.DeepClone().AsObject(); noLevel.Remove("user_info");
 		Reject(() => ServerAccount.Read(Envelope(noLevel), Envelope(home)), "load/index without user_info accepted.");
+		var ranked = load.DeepClone(); ranked["unit_list"]![0]!["connect_rank"] = 1;
+		Reject(() => ServerAccount.Read(Envelope(ranked), Envelope(home)), "Owned unit Connect Rank was dropped.");
 
 		// Labyrinth: owned USER, NPC with its unit_data, omitted enhancement list.
 		int owned = account.Units.Keys.First();
@@ -66,6 +67,9 @@ internal static class ServerImportTests
 		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(stranger)), "Unowned USER member accepted.");
 		var bareNpc = Resume(); bareNpc["unit_list"]![1]!.AsObject().Remove("unit_data");
 		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(bareNpc)), "NPC without unit_data accepted.");
+		var specialized = Resume();
+		specialized["unit_list"]![1]!["unit_data"]!["unique_equip_slot"] = new JsonArray(new JsonObject { ["is_slot"] = 1, ["is_specialized"] = true });
+		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(specialized)), "NPC unique equipment specialization was dropped.");
 		var unknownType = Resume(); unknownType["unit_list"]![0]!["unit_type"] = 3;
 		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(unknownType)), "Unknown unit_type accepted.");
 
@@ -87,6 +91,8 @@ internal static class ServerImportTests
 		var grand = ServerArena.GrandOpponent(Envelope(new JsonObject { ["opponent_team_level"] = 150, ["wave_info_list"] = new JsonArray(Wave(2), Wave(1)) }));
 		check(grand.Waves.Select(w => w.Seed).SequenceEqual([10, 20]) && grand.Enhancements.Roles.Count == 0, "Grand Arena waves not ordered.");
 		Reject(() => ServerArena.GrandOpponent(Envelope(new JsonObject { ["opponent_team_level"] = 150, ["wave_info_list"] = new JsonArray(Wave(1), Wave(3)) })), "Missing Grand Arena wave accepted.");
+		var overLimit = Wave(1); overLimit["vs_user_arena_deck"]![0]!["connect_rank_limit"] = 1;
+		Reject(() => ServerArena.GrandOpponent(Envelope(new JsonObject { ["opponent_team_level"] = 150, ["wave_info_list"] = new JsonArray(overLimit, Wave(2)) })), "Defender Connect Rank limit was dropped.");
 
 		// Training support by character ID; the light payload reads the levels of a full unit record.
 		var supportUnit = player["unit_list"]![0]!.DeepClone(); supportUnit["id"] = 100301;

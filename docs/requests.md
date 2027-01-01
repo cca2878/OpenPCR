@@ -48,7 +48,11 @@ v3 文档只能连同资源读取：`BattleDocument.Read(path, resources)`、`Ba
 
 `Party` 是 `BattleParty`：`Slots` 按编队顺序最多 5 格，`null` 是空位。训练场支援写在空格上：`SupportSlot`（从 0 起）与 `Support`（支援角色的轻量数据）一起给出。
 
-角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`ExEquipment` 和 `ClanExEquipment` 是 3 个槽或空表。`Skills` 是具体技能，每项为技能 ID、等级和槽号：
+角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`ExEquipment` 和 `ClanExEquipment` 是 3 个槽或空表。
+
+角色的 `ConnectRank`、`ConnectRankLimit` 只接受 0，装备槽的 `IsSpecialized` 只接受 `false` 或 0。这些字段可以省略。v2 和服务器导入使用 `connect_rank`、`connect_rank_limit`、`is_specialized`。
+
+`Skills` 指定技能 ID、等级和槽号。
 
 ```jsonc
 "Skills": {
@@ -96,7 +100,7 @@ v3 文档只能连同资源读取：`BattleDocument.Read(path, resources)`、`Ba
 
 - 省略 `Main`、`Ex` 时各槽都用 `UnionBurst` 的等级；逐槽写时个数必须等于该角色实际有的槽数。`Free` 可写自由技能的具体条目。
 - 专武槽装备时，主技能 1、2 用进化版本；按等级查 `unit_skill_data_rf` 换成对应的技能 ID。
-- 出战星级为 6 时，UB 用进化版本；出战星级不低于 5 时，EX 技能用进化版本。出战星级是 5 星角色在星级变更开放（`Releases.ChangeRarity`）且 `BattleRarity` 不为 0 时的 `BattleRarity`，其余情况是 `Rarity`。
+- 出战星级为 6 时，UB 用进化版本；出战星级不低于 5 时，EX 技能用进化版本。5 星角色的 `BattleRarity` 非零时按该星级出战，其余情况用 `Rarity`。
 - 技能槽按 Rank 开放（`unlock_skill_data`：UB R1、主技能 1 R2、主技能 2 R4、EX R7）。等级来自 `UnionBurst` 默认值或 `"Max"` 的槽在 Rank 未开放时省略，与服务器数据一致；逐槽写出的数值原样保留。
 
 ```jsonc
@@ -116,7 +120,7 @@ EX 部位 → EX 装备 → EX 点数
 本方角色 → 剧情
 ```
 
-- 公会战按队伍等级截断角色等级和技能等级（原生 `LimitedUnitData`），所以 Max 等级中的界限突破加成在公会战里不起作用。
+- 公会战和训练场的自有角色以队伍等级为上限。生成 `LimitedUnitData` 时，UB 等级同步到限级后的角色等级，前两个主技能和首个 EX 只在技能已学时同步。
 - 无法取值的声明会被拒绝：专武 1 在角色等级达不到首次升阶要求时取 Max、在不存在的槽上写 Max、带库存序号的 EX 槽写 Max、`Skills` 与 `SkillLevels` 都写或都不写。
 - `BattleRarity`、`UnlockRarity6`、抗性、皮肤、职能精通、骑士天赋和队伍技能（`Player.Enhancements`）、功能开关都没有声明。6 星角色不读 `UnlockRarity6`。
 - 游戏内容的默认值（会战省略 `Map`、`LapNum`、`BossHp`、`LimitTime`，黎明界省略 `StartState`）不是声明，由规划阶段按游戏规则处理。
@@ -182,7 +186,7 @@ v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见
 | `ini_setting.battle_log_type` | 是 | `load/index` | 战斗日志各类型的开关，值为 1 开启 |
 | `ini_setting.log_barrier` | 是 | `load/index` | `coefficient`、`threshold` |
 | `errm` | 是 | `load/index` | TP 回复上限 |
-| `Releases` | 是 | 由调用方得出 | 四个功能开关，见 [Releases](#releases) |
+| `Releases` | 是 | 由调用方得出 | 骑士强化是否开放，见 [Releases](#releases) |
 | `princess_knight_info` | 否 | `load/index` | 天赋与队伍技能；省略时没有天赋加成 |
 | `user_ex_equip[]` | 装了 EX 装备时 | `load/index` | 按 `serial_id` 解析角色的 EX 装备 |
 
@@ -201,16 +205,9 @@ v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见
 
 ### Releases
 
-四项功能是否已开放，由调用方根据服务器响应得出布尔值：
+v2 与 v3 的 `Player.Releases` 只需要 `KnightEnhance`。主线 2-6 已通关（`home/index` 的 `quest_list` 中 11002006 的 `clear_flg > 0`）时填 `true`，影响天赋编成加成和天赋弱点倍率。玩家等级未达到要求时，填 `true` 会被拒绝。
 
-| 字段 | 判断方法 | 影响 |
-| --- | --- | --- |
-| `ChangeRarity` | `load/index` 的 `chr ≥ 1` 且服务器时间 ≥ `chr` | 5 星角色是否按非 0 的 `battle_rarity` 计算 |
-| `SkillLevelSync` | `cbslf ≥ 1` 且服务器时间 ≥ `cbslf` | 公会战限级时 UB 等级是否同步 |
-| `SlipDamageLogBarrier` | `sdlb ≥ 1` 且服务器时间 ≥ `sdlb` | 普攻以外的伤害是否受对数盾约束 |
-| `KnightEnhance` | 主线 2-6 已通关：`home/index` 的 `quest_list` 里 11002006 的 `clear_flg > 0` | 天赋编成加成与天赋弱点倍率 |
-
-服务器时间取响应的 `data_headers.servertime`。`KnightEnhance` 还要求玩家等级达到开放等级，二者矛盾时请求被拒绝。
+读取旧请求时忽略 `ChangeRarity`、`SkillLevelSync` 和 `SlipDamageLogBarrier`，写出时省略这三项。旧 `BattleEnvironment` 中的 `SlipDamageLogBarrierReleaseUnixTime` 也会忽略。对数盾仍使用 `DamageBarrier` 的系数和阈值。
 
 ### Settings
 

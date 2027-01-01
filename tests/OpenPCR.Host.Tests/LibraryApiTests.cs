@@ -19,7 +19,7 @@ internal static class LibraryApiTests
 		var imported = (ArenaRequest)simulator.Import(example);
 		// The v2 example gives a rank-1 character every skill; levels written per slot keep slots the rank has not opened.
 		BattleCharacter unit;
-		using (var growth = simulator.OpenGrowth(imported.Player.Releases))
+		using (var growth = simulator.OpenGrowth())
 			unit = growth.Character(new CharacterDeclaration(100101, 100, 3, 1) { SkillLevels = new(100, [100, 100], [100]) });
 		var defender = unit with { Level = 120, Bonus = imported.Battles[0].Defenders.Slots[0]!.Bonus };
 		var arena = new ArenaRequest(imported.Player, example.Settings, example.Arena!.OpponentTeamLevel,
@@ -170,7 +170,7 @@ internal static class LibraryApiTests
 	{
 		Elements.UnitData Prepare(BattleCharacter character) =>
 			simulator.Prepare(arena with { Battles = [arena.Battles[0] with { Attackers = new BattleParty(null, character) }] }, index: 0).Attackers.Single().Unique;
-		using var growth = simulator.OpenGrowth(arena.Player.Releases);
+		using var growth = simulator.OpenGrowth();
 		CharacterDeclaration Levels(CharacterDeclaration character, SkillLevels levels) => character with { Skills = null, SkillLevels = levels };
 
 		MaxOr<int>[] main = [62, 0];

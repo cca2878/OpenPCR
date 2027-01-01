@@ -107,7 +107,7 @@ internal static class GrowthFormulaTests
 			var curves = Enumerable.Repeat(new PreparedGrowthCurve(0, 0, 0, 0, 0), 17).ToArray();
 			var definition = new SummonDefinition(101, 444, [new(0, 7), new(202, 10)], 0, 201,
 				[], 0, null, null, new() { [(5, 9)] = curves });
-			var products = new PreparedParameterProducts(false, new() { [101] = definition }, new() { [333] = [new(101, 0)] }, new());
+			var products = new PreparedParameterProducts(new() { [101] = definition }, new() { [333] = [new(101, 0)] }, new());
 			var plain = products.CalculateSummon(owner, 101, 15, equipment: false, evolved: false).Unique.MainSkill.Single();
 			Check((plain.SkillId, plain.SkillLevel), (202, 0), "Skipping slot one must not promote slot two.");
 			var evolved = products.CalculateSummon(owner, 101, 15, equipment: false, evolved: true).Unique.MainSkill;
@@ -153,7 +153,7 @@ internal static class GrowthFormulaTests
 			$"INSERT INTO {table} ({string.Join(", ", values.Select(value => value.Column))}) VALUES ({string.Join(", ", values.Select(value => Convert.ToString(value.Value, CultureInfo.InvariantCulture)))})");
 		/// <summary>An extra table of integer columns that default to zero.</summary>
 		internal void Table(string table, params string[] columns) => Execute($"CREATE TABLE {table} ({string.Join(", ", columns.Select(column => column + " INTEGER NOT NULL DEFAULT 0"))})");
-		internal GrowthCalculator Calculator(RawSupportUnit? support = null) => new(new GrowthInputs(Version, 1, false, false, [], new Dictionary<int, RawUnit>(), new Dictionary<int, RawExEquipment>(), null, null, support), connection, Version);
+		internal GrowthCalculator Calculator(RawSupportUnit? support = null) => new(new GrowthInputs(Version, 1, [], new Dictionary<int, RawUnit>(), new Dictionary<int, RawExEquipment>(), null, null, support), connection, Version);
 		private void Execute(string sql)
 		{
 			using var command = connection.CreateCommand();

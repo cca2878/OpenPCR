@@ -110,8 +110,7 @@ internal static class GrowthDeclarationTests
 		Check(simulator.Run(resolved).Settlement is { TotalDamage: > 0 }, "The expanded training-ground battle did not run.");
 
 		// C# declarations expand through GrowthResolver; explicit members stay as written.
-		var releases = resolved.Player.Releases;
-		using var growth = simulator.OpenGrowth(releases);
+		using var growth = simulator.OpenGrowth();
 		const int unit = 101101;
 		var category = Query($"SELECT slot_category_1, slot_category_2 FROM unit_ex_equipment_slot WHERE unit_id={unit}")[0];
 		long pink = Scalar($"SELECT MIN(ex_equipment_id) FROM ex_equipment_data WHERE category={category[0]} AND rarity=4 AND clan_battle_equip_flag=0");
@@ -161,18 +160,13 @@ internal static class GrowthDeclarationTests
 		Check(growth.Character(CharacterDeclaration.Max(unit), teamLevel: 300).Level == 300 + Increase(unit), "Max level did not follow the team level.");
 		Check(growth.Character(CharacterDeclaration.Max(unit)).Level == teamMax + Increase(unit), "Max level without a team level is not the cap.");
 
-		// The EX skill follows the rarity the battle uses: battle_rarity 4 on a 5-star with rarity change released keeps the base skill.
+		// The EX skill follows the rarity the battle uses: battle_rarity 4 on a 5-star keeps the base skill.
 		long baseEx = Scalar($"SELECT ex_skill_1 FROM unit_skill_data WHERE unit_id={unit}"), evolvedEx = Scalar($"SELECT ex_skill_evolution_1 FROM unit_skill_data WHERE unit_id={unit}");
 		var five = new CharacterDeclaration(unit, 300, 5, 30) { SkillLevels = new(300) };
-		long Ex(CharacterDeclaration c, bool changeRarity)
-		{
-			using var scoped = simulator.OpenGrowth(releases with { ChangeRarity = changeRarity });
-			return scoped.Character(c).Skills.Ex[0].SkillId;
-		}
-		Check(evolvedEx > 0 && Ex(five, true) == evolvedEx, "A 5-star character lost its evolved EX skill.");
-		Check(Ex(five with { BattleRarity = 4 }, true) == baseEx, "battle_rarity 4 kept the evolved EX skill.");
-		Check(Ex(five with { BattleRarity = 4 }, false) == evolvedEx, "battle_rarity applied without the rarity change release.");
-		Check(Ex(five with { Rarity = 4 }, true) == baseEx, "A 4-star character used the evolved EX skill.");
+		long Ex(CharacterDeclaration c) => growth.Character(c).Skills.Ex[0].SkillId;
+		Check(evolvedEx > 0 && Ex(five) == evolvedEx, "A 5-star character lost its evolved EX skill.");
+		Check(Ex(five with { BattleRarity = 4 }) == baseEx, "battle_rarity 4 kept the evolved EX skill.");
+		Check(Ex(five with { Rarity = 4 }) == baseEx, "A 4-star character used the evolved EX skill.");
 
 		// Declarations without a value are errors: unique equipment below its first rank-up, Max on an inventory serial.
 		Reject(() => growth.Character(CharacterDeclaration.Max(unit) with { Level = 1 }), "Accepted unique equipment Max below its first rank-up level.");

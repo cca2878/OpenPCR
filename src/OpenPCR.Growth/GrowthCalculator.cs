@@ -9,7 +9,7 @@ using Elements;
 
 namespace OpenPCR.Growth;
 
-/// <summary>Native 11.7.2 parameter producers with explicit account and database inputs.</summary>
+/// <summary>Native parameter producers with explicit account and database inputs.</summary>
 public sealed partial class GrowthCalculator : IDisposable
 {
 	private GrowthInputs input;
@@ -49,6 +49,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		return new PreparedUnit(unique, limited, Prepare(unique, true), Prepare(limited, true), prefabId, isClanSupportOrReplay);
 	}
 	/// <summary>UnitParameter.UpdateLimitedUnitData: copy, team-level cap, skill-level sync, CalcParamAndSkill.</summary>
+	[global::OpenPCR.Migration("7db58eda-3b0c-483d-a411-ac3809b69fe9")]
 	private UnitData Limited(UnitData unique, bool isClanSupportOrReplay)
 	{
 		var limited = CopyForGrowth(unique);
@@ -59,12 +60,11 @@ public sealed partial class GrowthCalculator : IDisposable
 			level = Math.Min(level, ActiveInput.TeamLevel);
 			limited.SetUnitLevel(level);
 		}
-		bool sync = ActiveInput.SkillLevelSyncReleased;
 		var ub = limited.UnionBurst[0];
-		ub.SetSkillLevel(sync ? level : Math.Min(ub.SkillLevel, level));
+		ub.SetSkillLevel(level);
 		for (int i = 0; i < Math.Min(limited.MainSkill.Count, 2); i++) Sync(limited.MainSkill[i]);
 		if (limited.ExSkill.Count > 0) Sync(limited.ExSkill[0]);
-		void Sync(SkillLevelInfo skill) => skill.SetSkillLevel(sync && (int)skill.SkillLevel >= 1 ? level : Math.Min(skill.SkillLevel, level));
+		void Sync(SkillLevelInfo skill) => skill.SetSkillLevel(skill.SkillLevel >= 1 ? level : Math.Min(skill.SkillLevel, level));
 		CalcParamAndSkill(limited);
 		return limited;
 	}
@@ -91,7 +91,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		var row = master.Find("unit_conversion", "original_unit_id", id);
 		return row?.Int("unit_id") ?? id;
 	}
-	internal int Rarity(UnitData unit) => (int)unit.UnitRarity != 5 || !ActiveInput.ChangeRarityReleased || (int)unit.BattleRarity == 0 ? (int)unit.UnitRarity : (int)unit.BattleRarity;
+	internal int Rarity(UnitData unit) => unit.GetCurrentRarity();
 	// UnitUtility.round: truncate, half threshold, relative double epsilon.
 	[global::OpenPCR.Migration("d1480b19-a6c6-4216-8e4e-60641e954561")]
 	internal static int round(double value)

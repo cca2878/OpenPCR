@@ -30,12 +30,11 @@ public sealed class GrowthResolver : IDisposable
 	private readonly GrowthMasterData master;
 	private readonly CharacterSkillCatalog skills;
 
-	internal GrowthResolver(SqliteConnection connection, BattleReleases releases) : this(new GrowthMasterData(connection), releases) => this.connection = connection;
-	internal GrowthResolver(GrowthMasterData master, BattleReleases releases)
+	internal GrowthResolver(SqliteConnection connection) : this(new GrowthMasterData(connection)) => this.connection = connection;
+	internal GrowthResolver(GrowthMasterData master)
 	{
-		ArgumentNullException.ThrowIfNull(releases);
 		this.master = master;
-		skills = new(master, releases.ChangeRarity);
+		skills = new(master);
 	}
 	public void Dispose() => connection?.Dispose();
 
@@ -87,8 +86,7 @@ public sealed class GrowthResolver : IDisposable
 	internal static void ExpandScenario(JsonObject scenario, GrowthMasterData master, JsonSerializerOptions options)
 	{
 		if (scenario["Player"] is not JsonObject player) return;
-		var releases = player["Releases"]?.Deserialize<BattleReleases>(options) ?? throw new InvalidDataException("Player.Releases is required.");
-		var growth = new GrowthResolver(master, releases);
+		var growth = new GrowthResolver(master);
 		static bool IsMax(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) && text == MaxOr.Name;
 		if (IsMax(player["TeamLevel"])) player["TeamLevel"] = growth.MaxTeamLevel;
 		int team = player["TeamLevel"] is JsonValue level && level.TryGetValue(out int parsed) ? parsed : throw new InvalidDataException("Player.TeamLevel must be a whole number or \"Max\".");

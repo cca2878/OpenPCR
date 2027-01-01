@@ -102,6 +102,12 @@
                     "rank": {
                       "type": "integer",
                       "default": 0
+                    },
+                    "is_specialized": {
+                      "enum": [
+                        false,
+                        0
+                      ]
                     }
                   },
                   "required": [
@@ -262,6 +268,12 @@
               },
               "bonus_param": {
                 "default": null
+              },
+              "connect_rank": {
+                "const": 0
+              },
+              "connect_rank_limit": {
+                "const": 0
               }
             },
             "required": [
@@ -365,23 +377,11 @@
         "Releases": {
           "type": "object",
           "properties": {
-            "ChangeRarity": {
-              "type": "boolean"
-            },
-            "SkillLevelSync": {
-              "type": "boolean"
-            },
-            "SlipDamageLogBarrier": {
-              "type": "boolean"
-            },
             "KnightEnhance": {
               "type": "boolean"
             }
           },
           "required": [
-            "ChangeRarity",
-            "SkillLevelSync",
-            "SlipDamageLogBarrier",
             "KnightEnhance"
           ],
           "additionalProperties": false
@@ -790,6 +790,12 @@
                       "rank": {
                         "type": "integer",
                         "default": 0
+                      },
+                      "is_specialized": {
+                        "enum": [
+                          false,
+                          0
+                        ]
                       }
                     },
                     "required": [
@@ -903,6 +909,12 @@
                 },
                 "bonus_param": {
                   "default": null
+                },
+                "connect_rank": {
+                  "const": 0
+                },
+                "connect_rank_limit": {
+                  "const": 0
                 }
               },
               "required": [
@@ -1030,6 +1042,12 @@
                   },
                   "bonus_param": {
                     "default": null
+                  },
+                  "connect_rank": {
+                    "const": 0
+                  },
+                  "connect_rank_limit": {
+                    "const": 0
                   }
                 },
                 "required": [

@@ -16,21 +16,11 @@ namespace Elements
 		public long ShioriMultiTargetBossReleaseUnixTime { get; private set; }
 
 
-		private long slipDamageLogBarrierReleaseUnixTime;
-
-		[global::OpenPCR.Migration("4b254b0d-5470-4a90-b730-ddbfed6e0f38")] public bool IsReleaseSlipDamageLogBarrier() { return slipDamageLogBarrierReleaseUnixTime >= 1L && nowUnixTime >= slipDamageLogBarrierReleaseUnixTime; }
-
-
 		private int currentFrame = -1;
 
 		private long nowUnixTime;
 
 		public DateTime NowDateTime => TimeData.GetNowTime();
-
-		private long skillLevelSyncReleaseUnixTime;
-
-		[global::OpenPCR.Migration("e743bf99-590e-4a75-8688-0ea0cb547d81")] public bool IsReleaseSkillLevelSync() => skillLevelSyncReleaseUnixTime >= 1L && nowUnixTime >= skillLevelSyncReleaseUnixTime;
-
 
 		public global::System.Collections.Generic.Dictionary<System.Int32, Elements.UserQuestInfo> QuestMapParameterDictionary { get; private set; }
 
@@ -39,7 +29,7 @@ namespace Elements
 
 		public global::Elements.QuestStageParameter QuestStageParameter { get; private set; }
 		public TimeData TimeData = new TimeData();
-		private InventoryController inventoryController = new InventoryController();
+		private InventoryController inventoryController { get; } = new InventoryController();
 
 		public UserInfo UserInfo { get; private set; }
 
@@ -77,7 +67,6 @@ namespace Elements
 
 		private Dictionary<ePartyType, int[]> partyDictionary { get; set; }
 
-		public bool IsReleaseChangeRarityFlag { get; set; }
 		public ArenaParameters ArenaParameters { get; private set; }
 		public GrandArenaParameters GrandArenaParameters { get; private set; }
 

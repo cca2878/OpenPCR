@@ -10,18 +10,15 @@ public sealed record PreparedExtraEquipmentIdentity(int SerialId, int EquipmentI
 /// <summary>Resolved account dependencies consumed by Engine; no original inventory or story history.</summary>
 public sealed class PreparedAccountGrowth
 {
-	public bool ChangeRarityReleased { get; }
 	public IReadOnlyList<PreparedExtraEquipmentIdentity> ExtraEquipment { get; }
-	public PreparedAccountGrowth(bool changeRarityReleased, IEnumerable<PreparedExtraEquipmentIdentity> equipment)
+	public PreparedAccountGrowth(IEnumerable<PreparedExtraEquipmentIdentity> equipment)
 	{
-		ChangeRarityReleased = changeRarityReleased;
 		var values = equipment.ToArray();
 		if (values.Any(value => value.SerialId == 0) || values.Select(value => value.SerialId).Distinct().Count() != values.Length) throw new ArgumentException("Invalid/duplicate prepared EX serial.");
 		ExtraEquipment = Array.AsReadOnly(values);
 	}
 	public void Bind(UserData account)
 	{
-		RuntimeBinding.Set(account, "IsReleaseChangeRarityFlag", ChangeRarityReleased);
 		var inventory = new InventoryController();
 		var cache = (Dictionary<int, ExtraEquipPair>)RuntimeBinding.Get(inventory, "extraEquipDictionary")!;
 		foreach (var entry in ExtraEquipment)
@@ -31,6 +28,6 @@ public sealed class PreparedAccountGrowth
 			RuntimeBinding.Set(info, "ExEquipmentId", (global::System.Int32)entry.EquipmentId);
 			cache.Add(entry.SerialId, new ExtraEquipPair(info));
 		}
-		RuntimeBinding.Set(account, "inventoryController", inventory);
+		RuntimeBinding.Set(account, "<inventoryController>k__BackingField", inventory);
 	}
 }

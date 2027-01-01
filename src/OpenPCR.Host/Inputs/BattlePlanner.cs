@@ -13,12 +13,11 @@ namespace OpenPCR.Host;
 internal sealed record PlannedBattle(BattleDefinition Definition, GrowthInputs Growth, BattleExecutionInputs Execution);
 
 /// <summary>
-/// Normalizes a v2 request into the internal representation. Release switches become the values the Native
-/// consumers read: a fixed current time with release times before or after it, and the content-release quest record.
+/// Normalizes a v2 request into the internal representation, including the quest record for knight enhancement.
 /// </summary>
 internal static class BattlePlanner
 {
-	/// <summary>Current Unix time the release values are built around; release times are 1 (released) or 3 (not released).</summary>
+	/// <summary>Stable time origin for a planned battle.</summary>
 	internal const long PlannedNow = 2;
 	/// <summary>The player's own viewer ID; viewer IDs are identity keys only.</summary>
 	internal const long PlayerViewerId = 1;
@@ -26,8 +25,6 @@ internal static class BattlePlanner
 	internal const long SupportOwnerViewerId = 2;
 	/// <summary>Knight enhancement content release (eSystemId.KNIGHT_ENHANCE).</summary>
 	private const int KnightEnhanceSystemId = 129;
-
-	internal static long ReleaseTime(bool released) => released ? 1 : 3;
 
 	internal static PlannedBattle PlanClan(ClanChallenge request, string masterVersion, GrowthMasterData master)
 	{
@@ -129,7 +126,7 @@ internal static class BattlePlanner
 		var quests = player.Releases.KnightEnhance && questId > 0 ? new[] { new BattleQuest(questId, 1, 0, 0, 0) } : Array.Empty<BattleQuest>();
 		// Largest cleared normal quest ID, or -1 when none are available.
 		int arrival = quests.Length > 0 && unchecked((uint)(questId - 11000000)) < 1000000u ? questId : -1;
-		var values = new BattleEnvironment(PlayerViewerId, player.EnergyRecoveryRateMax, 0, ReleaseTime(player.Releases.SlipDamageLogBarrier), arrival, quests);
+		var values = new BattleEnvironment(PlayerViewerId, player.EnergyRecoveryRateMax, 0, arrival, quests);
 		return new BattleAccountEnvironment(player.TeamLevel, PlannedNow, values);
 	}
 
@@ -153,7 +150,7 @@ internal static class BattlePlanner
 		=> Growth(masterVersion, BattlePlayer.FromInput(player), player.UnitList.Select(Unit), support);
 
 	internal static GrowthInputs Growth(string masterVersion, BattlePlayer player, IEnumerable<RawUnit> units, RawSupportUnit? support = null)
-		=> new(masterVersion, player.TeamLevel, player.Releases.ChangeRarity, player.Releases.SkillLevelSync,
+		=> new(masterVersion, player.TeamLevel,
 			player.ReadStoryIds.ToArray(), units.ToDictionary(u => u.Id), player.ExInventory.ToDictionary(e => e.SerialId), player.Enhancements, null, support);
 
 	internal static RawTeamEnhance Team(WirePrincessKnight? info, WireUnitRole[] roles)

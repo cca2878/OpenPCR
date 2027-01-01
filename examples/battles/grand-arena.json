@@ -388,9 +388,6 @@
     "Player": {
       "TeamLevel": 100,
       "Releases": {
-        "ChangeRarity": true,
-        "SkillLevelSync": false,
-        "SlipDamageLogBarrier": false,
         "KnightEnhance": false
       },
       "EnergyRecoveryRateMax": 100,

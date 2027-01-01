@@ -2,15 +2,42 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Elements;
 
 namespace OpenPCR.Growth;
+
+// Read these optional fields before projecting a payload into supported growth.
+// The write-only JSON members never add a value to a request or a copied record.
+internal static class GrowthInputValidation
+{
+	internal static void CheckConnectRank(int value)
+	{
+		if (value != 0) throw new NotSupportedException("ConnectRank and ConnectRankLimit must be zero.");
+	}
+
+	internal static void CheckSpecialization(JsonElement value)
+	{
+		bool active = value.ValueKind switch
+		{
+			JsonValueKind.False => false,
+			JsonValueKind.True => true,
+			JsonValueKind.Number when value.TryGetInt32(out int flag) => flag != 0,
+			_ => throw new JsonException("IsSpecialized must be a boolean or an integer.")
+		};
+		if (active) throw new NotSupportedException("Unique equipment specialization is unsupported.");
+	}
+}
 
 /// <summary>Skill slot of a raw unit.</summary>
 public sealed record RawSkill(int SkillId, int SkillLevel, int SlotNumber = 0);
 
 /// <summary>Normal or unique equipment slot of a raw unit.</summary>
-public sealed record RawEquipSlot(int Id, bool IsSlot, int EnhancementLevel, int EnhancementPt = 0, int Rank = 0);
+public sealed record RawEquipSlot(int Id, bool IsSlot, int EnhancementLevel, int EnhancementPt = 0, int Rank = 0)
+{
+	[JsonInclude] private JsonElement IsSpecialized { init => GrowthInputValidation.CheckSpecialization(value); }
+}
 
 /// <summary>EX equipment sub-status entry.</summary>
 public sealed record RawExSubStatus(int SlotNumber, int Status, int Step, int IsLock = 0);
@@ -51,6 +78,9 @@ public sealed record RawUnit(int Id, int UnitLevel, int UnitRarity, int BattleRa
 	IReadOnlyList<RawSkill> UnionBurst, IReadOnlyList<RawSkill> MainSkill, IReadOnlyList<RawSkill> ExSkill, IReadOnlyList<RawSkill> FreeSkill,
 	RawSkin? Skin)
 {
+	[JsonInclude] private int ConnectRank { init => GrowthInputValidation.CheckConnectRank(value); }
+	[JsonInclude] private int ConnectRankLimit { init => GrowthInputValidation.CheckConnectRank(value); }
+
 	/// <summary>A fresh mutable Native UnitData; every call returns an independent object graph.</summary>
 	internal UnitData ToNative()
 	{
@@ -109,10 +139,17 @@ public sealed record RawSupportUnit(int Id, int UnitLevel, int UnitRarity, int B
 	int ResistStatusId, int ResistVariationId, RawUnlockRarity6? UnlockRarity6,
 	IReadOnlyList<int> UnionBurstLevels, IReadOnlyList<int> MainSkillLevels, IReadOnlyList<int> ExSkillLevels,
 	IReadOnlyList<RawSupportEquipSlot> EquipSlots, IReadOnlyList<RawSupportEquipSlot> UniqueEquipSlots,
-	IReadOnlyList<RawExEquipSlot>? ExEquipSlots, IReadOnlyList<RawExEquipSlot>? CbExEquipSlots, RawSkin? Skin, RawStatusShort? BonusParam);
+	IReadOnlyList<RawExEquipSlot>? ExEquipSlots, IReadOnlyList<RawExEquipSlot>? CbExEquipSlots, RawSkin? Skin, RawStatusShort? BonusParam)
+{
+	[JsonInclude] private int ConnectRank { init => GrowthInputValidation.CheckConnectRank(value); }
+	[JsonInclude] private int ConnectRankLimit { init => GrowthInputValidation.CheckConnectRank(value); }
+}
 
 /// <summary>Light equipment slot of a support payload.</summary>
-public sealed record RawSupportEquipSlot(bool IsSlot, int EnhancementPt, int Rank);
+public sealed record RawSupportEquipSlot(bool IsSlot, int EnhancementPt, int Rank)
+{
+	[JsonInclude] private JsonElement IsSpecialized { init => GrowthInputValidation.CheckSpecialization(value); }
+}
 
 /// <summary>EX equipment inventory entry.</summary>
 public sealed record RawExEquipment(int SerialId, int ExEquipmentId, int EnhancementPt, int Rank, IReadOnlyList<RawExSubStatus>? SubStatus);
@@ -133,7 +170,7 @@ public sealed record RawUnitRole(int UnitRoleId, IReadOnlyList<int> SlotLevels, 
 public sealed record RawTeamEnhance(RawPrincessKnight? PrincessKnight, IReadOnlyList<RawUnitRole> Roles);
 
 /// <summary>Typed growth inputs of one player side plus the optional selected support.</summary>
-public sealed record GrowthInputs(string MasterVersion, int TeamLevel, bool ChangeRarityReleased, bool SkillLevelSyncReleased,
+public sealed record GrowthInputs(string MasterVersion, int TeamLevel,
 	IReadOnlyList<int> ReadStoryIds, IReadOnlyDictionary<int, RawUnit> Units, IReadOnlyDictionary<int, RawExEquipment> ExEquipment,
 	RawTeamEnhance? Team, RawTeamEnhance? EnemyTeam, RawSupportUnit? Support = null)
 {

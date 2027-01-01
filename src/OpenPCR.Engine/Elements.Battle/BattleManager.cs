@@ -803,15 +803,6 @@ namespace Elements.Battle
 
 		public bool NewAllLogBarrierEnabled { [global::OpenPCR.Migration("7e78e895-bdb8-4445-b6f6-ea55910f7216")] get; [global::OpenPCR.Migration("8c3432a8-74f2-4bb4-a2fa-4004d2a98b12")] set; }
 
-		public bool IsReleaseSlipDamageLogBarrier
-		{
-			[global::OpenPCR.Migration("c00517a7-cb73-42b4-834f-cd18e3522264")]
-			get
-			{
-				return isReleaseSlipDamageLogBarrier;
-			}
-		}
-
 		private bool allStandByDone { get; set; }
 		private bool isPlayGuestCutin { get; set; }
 		public bool IsGuestCutinPlaying { [global::OpenPCR.Migration("e35ae0c5-e160-4254-977e-9ca419c133d7")] get; [global::OpenPCR.Migration("ea287f07-a8cc-4911-856b-32566950e621")] set; }
@@ -3650,7 +3641,6 @@ namespace Elements.Battle
 			IsReleasedKnightEnhance = battleProcessor.IsReleasedKnightEnhance();
 			UserData user = Singleton<UserData>.Instance;
 			StartBattleUnixTime = user.NowUnixTime;
-			isReleaseSlipDamageLogBarrier = user.IsReleaseSlipDamageLogBarrier();
 			LogBarrierIniSetting logBarrier = user.InitSettingParameter.LogBarrierIniSetting;
 			if (logBarrier != null)
 			{
@@ -4848,7 +4838,6 @@ namespace Elements.Battle
 		private BattleComponentTalent componentTalent;
 		private long allLogBarrierEffectValue;
 		private long allLogBarrierStartValue;
-		private bool isReleaseSlipDamageLogBarrier;
 		private BattleDefineData battleDefineData;
 		public ExtraEnhanceParameterContainer UnitExtraEnhanceInfo { get; private set; }
 		public ExtraEnhanceParameterContainer EnemyExtraEnhanceInfo { get; private set; }

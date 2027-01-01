@@ -404,11 +404,6 @@ namespace Elements
 				return UnitRarity;
 			}
 
-			if (!userData.IsReleaseChangeRarityFlag)
-			{
-				return UnitRarity;
-			}
-
 			return ((int)BattleRarity == 0) ? UnitRarity : BattleRarity;
 		}
 	}

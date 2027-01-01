@@ -240,9 +240,6 @@
     },
     "errm": 100,
     "Releases": {
-      "ChangeRarity": true,
-      "SkillLevelSync": false,
-      "SlipDamageLogBarrier": false,
       "KnightEnhance": false
     },
     "user_ex_equip": []

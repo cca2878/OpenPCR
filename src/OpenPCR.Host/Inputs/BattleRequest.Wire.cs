@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
 
@@ -19,7 +20,10 @@ public sealed record WireEquipSlot(
 	[property: JsonPropertyName("id")] int Id = 0,
 	[property: JsonPropertyName("enhancement_level")] int EnhancementLevel = 0,
 	[property: JsonPropertyName("enhancement_pt")] int EnhancementPt = 0,
-	[property: JsonPropertyName("rank")] int Rank = 0);
+	[property: JsonPropertyName("rank")] int Rank = 0)
+{
+	[JsonInclude, JsonPropertyName("is_specialized")] private JsonElement IsSpecialized { init => GrowthInputValidation.CheckSpecialization(value); }
+}
 
 /// <summary>EX equipment sub-status entry.</summary>
 public sealed record WireExSubStatus(
@@ -72,7 +76,11 @@ public sealed record WireUnit(
 	[property: JsonPropertyName("unlock_rarity_6_item")] WireUnlockRarity6? UnlockRarity6Item = null,
 	[property: JsonPropertyName("resist_status_id")] int ResistStatusId = 0,
 	[property: JsonPropertyName("resist_variation_id")] int ResistVariationId = 0,
-	[property: JsonPropertyName("bonus_param")] JsonElement? BonusParam = null);
+	[property: JsonPropertyName("bonus_param")] JsonElement? BonusParam = null)
+{
+	[JsonInclude, JsonPropertyName("connect_rank")] private int ConnectRank { init => GrowthInputValidation.CheckConnectRank(value); }
+	[JsonInclude, JsonPropertyName("connect_rank_limit")] private int ConnectRankLimit { init => GrowthInputValidation.CheckConnectRank(value); }
+}
 
 /// <summary>Light skill entry of a support payload: only the level.</summary>
 public sealed record WireLightSkill([property: JsonPropertyName("skill_level"), JsonRequired] int SkillLevel);
@@ -81,7 +89,10 @@ public sealed record WireLightSkill([property: JsonPropertyName("skill_level"), 
 public sealed record WireLightEquipSlot(
 	[property: JsonPropertyName("is_slot"), JsonRequired] JsonElement IsSlot,
 	[property: JsonPropertyName("enhancement_pt")] int EnhancementPt = 0,
-	[property: JsonPropertyName("rank")] int Rank = 0);
+	[property: JsonPropertyName("rank")] int Rank = 0)
+{
+	[JsonInclude, JsonPropertyName("is_specialized")] private JsonElement IsSpecialized { init => GrowthInputValidation.CheckSpecialization(value); }
+}
 
 /// <summary>Light support unit, as in <c>trial_battle/support_unit_list</c> <c>support_unit_list[].unit_data</c>.</summary>
 public sealed record WireSupportUnit(
@@ -101,7 +112,11 @@ public sealed record WireSupportUnit(
 	[property: JsonPropertyName("unlock_rarity_6_item")] WireUnlockRarity6? UnlockRarity6Item = null,
 	[property: JsonPropertyName("resist_status_id")] int ResistStatusId = 0,
 	[property: JsonPropertyName("resist_variation_id")] int ResistVariationId = 0,
-	[property: JsonPropertyName("bonus_param")] JsonElement? BonusParam = null);
+	[property: JsonPropertyName("bonus_param")] JsonElement? BonusParam = null)
+{
+	[JsonInclude, JsonPropertyName("connect_rank")] private int ConnectRank { init => GrowthInputValidation.CheckConnectRank(value); }
+	[JsonInclude, JsonPropertyName("connect_rank_limit")] private int ConnectRankLimit { init => GrowthInputValidation.CheckConnectRank(value); }
+}
 
 /// <summary>EX equipment inventory entry, as in <c>load/index</c> <c>user_ex_equip</c>.</summary>
 public sealed record WireExEquipment(

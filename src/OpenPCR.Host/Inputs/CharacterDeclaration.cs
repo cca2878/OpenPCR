@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
@@ -14,6 +15,9 @@ namespace OpenPCR.Host;
 /// </summary>
 public sealed record CharacterDeclaration(int Id, MaxOr<int> Level, MaxOr<int> Rarity, MaxOr<int> Rank)
 {
+	[JsonInclude] private int ConnectRank { init => GrowthInputValidation.CheckConnectRank(value); }
+	[JsonInclude] private int ConnectRankLimit { init => GrowthInputValidation.CheckConnectRank(value); }
+
 	/// <summary>Explicit skill entries. Give exactly one of Skills and SkillLevels.</summary>
 	public CharacterSkills? Skills { get; init; }
 	/// <summary>Skill levels whose identities come from the masterdata. Give exactly one of Skills and SkillLevels.</summary>

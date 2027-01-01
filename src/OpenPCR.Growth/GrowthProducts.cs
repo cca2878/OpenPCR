@@ -28,7 +28,7 @@ public sealed partial class GrowthCalculator
 				}
 		// Summon, extra-effect and difficulty rows share templates; Enemy(id) returns a fresh product for each birth.
 		foreach (var enemy in additionalEnemies) enemies.TryAdd(enemy.Unique.Id, enemy);
-		return new(ActiveInput.ChangeRarityReleased, catalog.Definitions, catalog.Relations, enemies);
+		return new(catalog.Definitions, catalog.Relations, enemies);
 	}
 	private GrowthMasterData.CachedSummonCatalog BuildSummonCatalog(bool allowLabyrinth)
 	{
@@ -92,6 +92,6 @@ public sealed partial class GrowthCalculator
 	public PreparedAccountGrowth PrepareAccountGrowth()
 	{
 		var inventory = ActiveInput.ExEquipment.Values.Select(entry => new PreparedExtraEquipmentIdentity(entry.SerialId, entry.ExEquipmentId)).ToArray();
-		return new(ActiveInput.ChangeRarityReleased, inventory);
+		return new(inventory);
 	}
 }

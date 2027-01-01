@@ -70,8 +70,11 @@ public sealed record BattleClan([property: JsonRequired] int ClanId, [property: 
 	[property: JsonRequired] int OrderNum, [property: JsonRequired] int Mode, [property: JsonRequired] int TrainingId,
 	[property: JsonRequired] bool ActualBossStatus, [property: JsonRequired] int StockIndex, [property: JsonRequired] int TopMode);
 public sealed record BattleEnvironment([property: JsonRequired] long ViewerId, [property: JsonRequired] int EnergyRecoveryRateMax,
-	[property: JsonRequired] int CurrentClanBattleMode, [property: JsonRequired] long SlipDamageLogBarrierReleaseUnixTime,
-	[property: JsonRequired] int MainStoryArrivalNormalQuestId, [property: JsonRequired] BattleQuest[] Quests);
+	[property: JsonRequired] int CurrentClanBattleMode,
+	[property: JsonRequired] int MainStoryArrivalNormalQuestId, [property: JsonRequired] BattleQuest[] Quests)
+{
+	[JsonInclude, JsonIgnore] private object SlipDamageLogBarrierReleaseUnixTime { init { } }
+}
 public sealed record BattleQuest([property: JsonRequired] int QuestId, [property: JsonRequired] int ClearFlg,
 	[property: JsonRequired] int ResultType, [property: JsonRequired] int DailyClearCount, [property: JsonRequired] int DailyRecoveryCount);
 public sealed record BattleSettings([property: JsonRequired] int FrameRate, [property: JsonRequired] bool ApplyOtherUserSkins,

@@ -33,6 +33,32 @@ internal static class BattleDocumentTests
 			check(document.Scenario.GetType() == new BattleSimulator(".", v2.MasterVersion).Import(v2).GetType(), "Upgrade changed the scenario type: " + path);
 		}
 
+		var legacyV2 = JsonNode.Parse(File.ReadAllText(Path.Combine("tests", "data", "v2", "trial.json")))!;
+		var legacyV3 = JsonNode.Parse(File.ReadAllText(Path.Combine("examples", "battles", "trial.json")))!;
+		string currentV2 = BattleRequest.Parse(legacyV2.ToJsonString()).ToJson();
+		string currentV3 = BattleDocument.ParseExplicit(legacyV3.ToJsonString()).ToJson();
+		foreach (var releases in new[] { legacyV2["Player"]!["Releases"]!, legacyV3["Scenario"]!["Player"]!["Releases"]! })
+		{
+			releases["ChangeRarity"] = false;
+			releases["SkillLevelSync"] = true;
+			releases["SlipDamageLogBarrier"] = null;
+		}
+		check(BattleRequest.Parse(legacyV2.ToJsonString()).ToJson() == currentV2, "v2 retained a retired release switch.");
+		check(BattleDocument.ParseExplicit(legacyV3.ToJsonString()).ToJson() == currentV3, "v3 retained a retired release switch.");
+		foreach (var releases in new[] { legacyV2["Player"]!["Releases"]!, legacyV3["Scenario"]!["Player"]!["Releases"]! })
+		{
+			releases["ChangeRarity"] = true;
+			releases["SkillLevelSync"] = false;
+			releases["SlipDamageLogBarrier"] = true;
+		}
+		check(BattleRequest.Parse(legacyV2.ToJsonString()).Upgrade().ToJson() == currentV3, "v2 upgrade honored a retired switch.");
+		check(BattleDocument.ParseExplicit(legacyV3.ToJsonString()).ToJson() == currentV3, "v3 honored a retired switch.");
+		legacyV2["Player"]!["Releases"]!["UnknownSwitch"] = false;
+		try { BattleRequest.Parse(legacyV2.ToJsonString()); check(false, "v2 accepted an unknown release switch."); }
+		catch (JsonException) { check(true, "v2 rejected an unknown release switch."); }
+		legacyV3["Scenario"]!["Player"]!["Releases"]!["UnknownSwitch"] = false;
+		Reject(legacyV3.ToJsonString(), "A new unknown release switch was ignored.");
+
 		// Products serialize explicit skills without a kind; declarations add SkillLevels and Max.
 		var trial = JsonNode.Parse(File.ReadAllText(Path.Combine("examples", "battles", "trial.json")))!;
 		var scenario = BattleDocument.ParseExplicit(trial.ToJsonString()).Scenario as ClanTrialRequest ?? throw new InvalidDataException("trial is not a training-ground scenario");

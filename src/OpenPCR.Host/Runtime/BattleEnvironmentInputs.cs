@@ -43,7 +43,6 @@ internal sealed partial record BattleEnvironmentInputs(int TeamLevel, long Viewe
 		RuntimeBinding.Set(account, "nowUnixTime", definition.Account.NowUnixTime);
 		// Bind the supplied clock origin, including a nonzero frameCount.
 		RuntimeBinding.Set(account, "currentFrame", initialFrameCount);
-		RuntimeBinding.Set(account, "slipDamageLogBarrierReleaseUnixTime", input.SlipDamageLogBarrierReleaseUnixTime);
 		RuntimeBinding.Set(account, "MainStoryArrivalNormalQuestId", input.MainStoryArrivalNormalQuestId);
 		var quests = new System.Collections.Generic.Dictionary<int, UserQuestInfo>();
 		foreach (var row in input.Quests) quests.Add(row.QuestId, new UserQuestInfo(row.QuestId, row.ClearFlg, row.ResultType, row.DailyClearCount, row.DailyRecoveryCount));

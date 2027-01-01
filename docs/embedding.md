@@ -51,7 +51,7 @@ if (result.Settlement is { } wave)
 不需要逐项给出养成时，用 `CharacterDeclaration` 写角色，再由 `GrowthResolver` 按部署的 masterdata 展开成 `BattleCharacter`。取值规则与 JSON 的 [声明](requests.md#声明) 相同。
 
 ```csharp
-using var growth = simulator.OpenGrowth(player.Releases);
+using var growth = simulator.OpenGrowth();
 int team = growth.MaxTeamLevel;                                       // 队伍等级上限
 var party = new BattleParty(
     growth.Character(CharacterDeclaration.Max(135101), team),          // 各项都取最大值，等级按队伍等级
@@ -97,7 +97,7 @@ var request = new LabyrinthRequest(ServerLabyrinth.Player(account, context), set
 | `ServerArena` | `arena/info` 或 `arena/search`、`arena/start`、`grand_arena/start` | `ArenaOpponent`（对手等级、防守队、强化）与 seed；公主竞技场的对手等级、强化和各局 |
 | `ServerTrial` | 训练场支援列表 | `RawSupportUnit`，用于 `BattleParty.WithSupport` |
 
-功能开关按 `load/index` 的 servertime 判定，也可以显式传入时间；只有 `data` 的响应没有 servertime，必须显式传入。黎明界的关卡默认取 `labyrinth/resume` 的 `status.quest_id`，不在关卡上时由调用方给出。EX 的 `seed_list` 按顺序对应非空编队。同一角色被多名成员出借时，按出借者的 viewer ID 选择支援。命令行用法见 [Runner](tools/runner.md#import)。
+`ServerAccount.ServerTime` 保留显式给出的时间或 `load/index` 的响应时间，两者都没有时为空。骑士强化取决于主线进度和队伍等级。黎明界的关卡默认取 `labyrinth/resume` 的 `status.quest_id`，不在关卡上时由调用方给出。EX 的 `seed_list` 按顺序对应非空编队。同一角色被多名成员出借时，按出借者的 viewer ID 选择支援。命令行用法见 [Runner](tools/runner.md#import)。
 
 ## 核对持有角色的战力
 

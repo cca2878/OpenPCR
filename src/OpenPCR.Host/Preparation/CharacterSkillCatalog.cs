@@ -11,7 +11,7 @@ namespace OpenPCR.Host;
 /// Burst needs rarity 6 and the evolved EX skills rarity 5, read as the rarity the battle uses: battle_rarity for a
 /// 5-star character that set one while rarity change is released, otherwise the rarity.
 /// </summary>
-internal sealed class CharacterSkillCatalog(GrowthMasterData master, bool changeRarityReleased)
+internal sealed class CharacterSkillCatalog(GrowthMasterData master)
 {
 	private ILookup<int, GrowthMasterData.Row>? variants;
 	private RawSkill Slot(int id, int level, int index)
@@ -28,7 +28,7 @@ internal sealed class CharacterSkillCatalog(GrowthMasterData master, bool change
 		var row = master.Require("unit_skill_data", ("unit_id", unitId));
 		int burst = row.Int("union_burst");
 		if (burst <= 0) throw new InvalidDataException($"Character {unitId} has no standard Union Burst.");
-		if (rarity == 5 && changeRarityReleased && battleRarity != 0) rarity = battleRarity;
+		if (rarity == 5 && battleRarity != 0) rarity = battleRarity;
 		int evolvedBurst = row.Int("union_burst_evolution");
 		if (rarity >= 6 && evolvedBurst > 0) burst = evolvedBurst;
 		int Level(MaxOr<int> level) => level.IsMax ? characterLevel : level.Value;

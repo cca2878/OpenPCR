@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
@@ -10,6 +12,8 @@ namespace OpenPCR.Host;
 /// </summary>
 public sealed record EquipmentSlot(MaxOr<int> Id, bool IsSlot, MaxOr<int> EnhancementLevel, int EnhancementPt = 0, int Rank = 0)
 {
+	[JsonInclude] private JsonElement IsSpecialized { init => GrowthInputValidation.CheckSpecialization(value); }
+
 	public static implicit operator EquipmentSlot(RawEquipSlot slot) => new(slot.Id, slot.IsSlot, slot.EnhancementLevel, slot.EnhancementPt, slot.Rank);
 	internal bool HasDeclarations => Id.IsMax || EnhancementLevel.IsMax;
 	internal RawEquipSlot ToRaw() => new(Id.Value, IsSlot, EnhancementLevel.Value, EnhancementPt, Rank);
@@ -24,6 +28,8 @@ public sealed record EquipmentSlot(MaxOr<int> Id, bool IsSlot, MaxOr<int> Enhanc
 /// </summary>
 public sealed record UniqueEquipmentSlot(MaxOr<int> Id, bool IsSlot, MaxOr<int> EnhancementLevel, int EnhancementPt = 0)
 {
+	[JsonInclude] private JsonElement IsSpecialized { init => GrowthInputValidation.CheckSpecialization(value); }
+
 	public MaxOr<int> Rank { get; init; }
 	public static implicit operator UniqueEquipmentSlot(RawEquipSlot slot) => new(slot.Id, slot.IsSlot, slot.EnhancementLevel, slot.EnhancementPt) { Rank = slot.Rank };
 	internal bool HasDeclarations => Id.IsMax || EnhancementLevel.IsMax || Rank.IsMax;

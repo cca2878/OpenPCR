@@ -45,6 +45,7 @@ var suites = new (string Name, Action Run)[]
 	("LabyrinthRequest", () => LabyrinthRequestTests.Run(Check)),
 	("ArenaRequest", () => ArenaRequestTests.Run(Check)),
 	("PlayerWire", () => PlayerWireTests.Run(Check)),
+	("GrowthInputBoundary", () => GrowthInputBoundaryTests.Run(Check)),
 	("BattleDocument", () => BattleDocumentTests.Run(Check)),
 	("ServerImport", () => ServerImportTests.Run(Check)),
 	("CheckpointLayout", () => CheckpointLayoutTests.Run(Check)),

@@ -851,8 +851,10 @@ namespace Elements.Battle.Core
 				damage *= talentRate; totalForBarrier *= talentRate; energyDamage *= talentRate;
 			}
 			int actionType = (int)_damageData.ActionType;
-			bool logTarget = actionType == 1 || actionType == 9 || actionType == 25 || actionType == 31 || actionType == 33 || actionType == 36 || actionType == 79;
-			if (battleManager.IsReleaseSlipDamageLogBarrier ? logTarget && !_damageData.IgnoreLogBarrier : actionType == 1)
+			bool logTarget = _damageData.ActionType is eActionType.ATTACK or eActionType.SLIP_DAMAGE or
+				eActionType.CONTINUOUS_ATTACK or eActionType.CONTINUOUS_ATTACK_NEARBY or eActionType.ENCHANT_STRIKE_BACK or
+				eActionType.ATTACK_FIELD or eActionType.DAMAGE_BY_ATTACK;
+			if (logTarget && !_damageData.IgnoreLogBarrier)
 			{
 				double total = actionType == 1 ? _damageData.TotalDamageForLogBarrier : totalForBarrier;
 				bool transcend = false;
