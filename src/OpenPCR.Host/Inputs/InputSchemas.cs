@@ -31,6 +31,7 @@ public static class InputSchemas
 
 	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => context.PropertyInfo?.AttributeProvider switch
 	{
+		_ when context.TypeInfo.Type == typeof(BattleReleases) => ReleaseInputs(schema),
 		PropertyInfo { Name: nameof(BattleReleases.UnitRoleMixedDamageUp) } p when p.DeclaringType == typeof(BattleReleases) => new JsonObject { ["const"] = false },
 		PropertyInfo { Name: nameof(BattleDeviceSettings.TalentFormationBonusConfirm) } p when p.DeclaringType == typeof(BattleDeviceSettings) =>
 			new JsonObject { ["enum"] = new JsonArray(0, 1, 2, null) },
@@ -40,6 +41,15 @@ public static class InputSchemas
 		PropertyInfo { GetMethod: null, Name: "IsSpecialized" } => new JsonObject { ["enum"] = new JsonArray(false, 0) },
 		_ => AllowNullElements(context, Declarations(context, MaxDeclarations(context, schema)))
 	};
+
+	// The reader accepts any JSON value for these retired switches and never writes them.
+	private static JsonNode ReleaseInputs(JsonNode schema)
+	{
+		if (schema["properties"] is JsonObject properties)
+			foreach (string name in new[] { "ChangeRarity", "SkillLevelSync", "SlipDamageLogBarrier" })
+				properties[name] = new JsonObject { ["deprecated"] = true, ["description"] = "Ignored on input and omitted on output." };
+		return schema;
+	}
 
 	private static JsonNode LabyrinthLimits(JsonNode schema, bool wire)
 	{

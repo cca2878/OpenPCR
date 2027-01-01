@@ -1137,6 +1137,18 @@
                     },
                     "ConnectRankForClanBattle": {
                       "type": "boolean"
+                    },
+                    "ChangeRarity": {
+                      "deprecated": true,
+                      "description": "Ignored on input and omitted on output."
+                    },
+                    "SkillLevelSync": {
+                      "deprecated": true,
+                      "description": "Ignored on input and omitted on output."
+                    },
+                    "SlipDamageLogBarrier": {
+                      "deprecated": true,
+                      "description": "Ignored on input and omitted on output."
                     }
                   },
                   "required": [

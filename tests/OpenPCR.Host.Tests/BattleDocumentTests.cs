@@ -10,7 +10,7 @@ internal static class BattleDocumentTests
 	internal static void Run(Action<bool, string> check)
 	{
 		foreach (var (name, schema) in InputSchemas.Export())
-			CheckReferences(name, schema, check);
+			CheckSchema(name, schema, check);
 
 		void Reject(string json, string reason)
 		{
@@ -56,6 +56,14 @@ internal static class BattleDocumentTests
 		}
 		check(BattleRequest.Parse(legacyV2.ToJsonString()).Upgrade().ToJson() == currentV3, "v2 upgrade honored a retired switch.");
 		check(BattleDocument.ParseExplicit(legacyV3.ToJsonString()).ToJson() == currentV3, "v3 honored a retired switch.");
+		foreach (var releases in new[] { legacyV2["Player"]!["Releases"]!, legacyV3["Scenario"]!["Player"]!["Releases"]! })
+		{
+			releases["ChangeRarity"] = new JsonObject { ["previous"] = true };
+			releases["SkillLevelSync"] = new JsonArray(1, 2);
+			releases["SlipDamageLogBarrier"] = "retired";
+		}
+		check(BattleRequest.Parse(legacyV2.ToJsonString()).Upgrade().ToJson() == currentV3, "v2 failed to ignore arbitrary retired values.");
+		check(BattleDocument.ParseExplicit(legacyV3.ToJsonString()).ToJson() == currentV3, "v3 failed to ignore arbitrary retired values.");
 		foreach (var (request, upgrade) in new[] { (legacyV2, true), (legacyV3, false) })
 		{
 			var settings = (upgrade ? request : request["Scenario"]!)["Settings"]!;
@@ -232,8 +240,9 @@ internal static class BattleDocumentTests
 		Reject(twoDuels.ToJsonString(), "Arena accepted two duels.");
 	}
 
-	private static void CheckReferences(string name, JsonNode schema, Action<bool, string> check)
+	private static void CheckSchema(string name, JsonNode schema, Action<bool, string> check)
 	{
+		bool foundReleases = false;
 		bool Resolves(string pointer)
 		{
 			if (!pointer.StartsWith("#/", StringComparison.Ordinal)) return false;
@@ -259,6 +268,14 @@ internal static class BattleDocumentTests
 			}
 			else if (node is JsonObject obj)
 			{
+				if (obj["Releases"] is JsonObject releases && releases["properties"] is JsonObject switches)
+				{
+					foundReleases = true;
+					check(releases["additionalProperties"]?.GetValue<bool>() == false, $"{name} must reject unknown release switches.");
+					foreach (string key in new[] { "ChangeRarity", "SkillLevelSync", "SlipDamageLogBarrier" })
+						check(switches[key] is JsonObject field && field["deprecated"]?.GetValue<bool>() == true &&
+							field.All(p => p.Key is "deprecated" or "description"), $"{name} must accept and ignore {key}.");
+				}
 				if (obj["$ref"] is JsonValue link)
 				{
 					string pointer = link.GetValue<string>();
@@ -268,5 +285,6 @@ internal static class BattleDocumentTests
 			}
 		}
 		Visit(schema);
+		if (name != "battle-clock.schema.json") check(foundReleases, $"{name} has no release switch contract.");
 	}
 }
