@@ -22,6 +22,8 @@ namespace OpenPCR.AnimKit
 			[global::OpenPCR.Migration("5a75ca17-195d-4b7f-ac01-c1af84202ef1")]
 			get
 			{
+				if (data is global::OpenPCR.IPrunedPoseData)
+					throw new global::OpenPCR.OutOfBoundaryException($"Spine.Slot.Attachment({data.name}) (attachment timelines omitted)");
 				return attachment;
 			}
 
@@ -75,7 +77,12 @@ namespace OpenPCR.AnimKit
 		public float AttachmentTime
 		{
 			[global::OpenPCR.Migration("46371835-315e-446b-92ba-666d51d092a1")]
-			get { return bone.skeleton.time - attachmentTime; }
+			get
+			{
+				if (data is global::OpenPCR.IPrunedPoseData)
+					throw new global::OpenPCR.OutOfBoundaryException($"Spine.Slot.AttachmentTime({data.name}) (attachment timelines omitted)");
+				return bone.skeleton.time - attachmentTime;
+			}
 			[global::OpenPCR.Migration("aca1922f-a567-4338-b2dd-4082abe324cf")]
 			set { attachmentTime = bone.skeleton.time - value; }
 		}

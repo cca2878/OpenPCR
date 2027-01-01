@@ -15,6 +15,8 @@ namespace Elements
 {
 	public class BattleAnimKitController : BattleUnitBaseAnimKitController, ISingletonField
 	{
+		public bool CallUpdate { get; set; }
+
 		private Shader[] currentChildObjectShader = new Shader[0];
 		private int startedCoroutineId;
 		private bool isIndependentBattleSync;
@@ -25,6 +27,7 @@ namespace Elements
 		public UnitCtrl Owner { get; set; }
 		public bool IsStopState { get; set; }
 		public bool IsPlayAnimeBattle { get; set; }
+		public bool IsPlayingForegroundSkillAnimation { get; set; }
 		public float StopStateTime { get; set; }
 		private Action stopStateEvent { get; set; }
 		public float DropTreasureBoxTime { get; set; }
@@ -117,19 +120,19 @@ namespace Elements
 		}
 
 		[global::OpenPCR.Migration("cd2b0279-2da5-4d8b-bf16-44bf545671ea")]
-		public void LightUpdate(float deltaTime)
+		public void LightUpdate(float deltaTime, bool _needVisual)
 		{
 			if (valid)
 			{
-				deltaTime *= timeScale;
+				deltaTime = timeScale * deltaTime;
 				skeleton.Update(deltaTime);
 				state.Update(deltaTime);
-				state.LightApply(skeleton);
+				state.LightApply(skeleton, _needVisual);
 			}
 		}
 
 		[global::OpenPCR.Migration("177e443d-95a6-4f77-867b-c4729a64da77")]
-		public void RealUpdate()
+		public void RealUpdate(bool _useLightUpdate = false)
 		{
 			if (!base.isActiveAndEnabled)
 			{
@@ -139,9 +142,10 @@ namespace Elements
 			if (battleManager != null)
 			{
 				float deltaTime = (IsConstantVelocity ? (battleManager.DeltaTime / Time.timeScale) : battleManager.DeltaTime);
-				if (battleManager.IsSkipping())
+				bool skipping = battleManager.IsSkipping();
+				if (skipping || _useLightUpdate)
 				{
-					LightUpdate(deltaTime);
+					LightUpdate(deltaTime, _useLightUpdate && !skipping);
 				}
 				else
 				{

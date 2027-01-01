@@ -14,6 +14,8 @@ internal static class CheckpointSharing
 	{
 		// Animation timelines, including the host's property-only placeholders, hold authored curves and frames.
 		if (typeof(Timeline).IsAssignableFrom(type)) return true;
+		// The host's render-only BoneData and SlotData carry the same immutable setup fields.
+		if (type.DeclaringType == typeof(AnimKitInputs) && typeof(IPrunedPoseData).IsAssignableFrom(type)) return true;
 		// Frozen external clock inputs have no cursor; session.EngineFrame chooses the next update after restore.
 		if (type == typeof(BattleUpdateClock)) return true;
 		// Prefab database products: effect resources and the messages parsed from their rows are never modified after reading.

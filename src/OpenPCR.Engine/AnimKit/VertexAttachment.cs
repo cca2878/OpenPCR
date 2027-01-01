@@ -22,6 +22,8 @@ namespace OpenPCR.AnimKit
 		[global::OpenPCR.Migration("e20fe0a6-ab96-4669-af9f-c3cb21cfa2ae")]
 		public void ComputeWorldVertices(Slot slot, int start, int count, float[] worldVertices, int offset, int stride = 2)
 		{
+			if (slot.data is global::OpenPCR.IPrunedPoseData)
+				throw new global::OpenPCR.OutOfBoundaryException($"Spine.VertexAttachment.ComputeWorldVertices({slot.data.name}) (attachment timelines omitted)");
 			count = offset + (count >> 1) * stride;
 			Skeleton skeleton = slot.bone.skeleton;
 			ExposedList<float> attachmentVertices = slot.attachmentVertices;
@@ -77,6 +79,8 @@ namespace OpenPCR.AnimKit
 					while (num4 < num10)
 					{
 						Bone bone2 = items2[array[num4]];
+						if (bone2.data is global::OpenPCR.IPrunedPoseData)
+							throw new global::OpenPCR.OutOfBoundaryException($"Spine.VertexAttachment.ComputeWorldVertices({bone2.data.name}) (bone timelines omitted)");
 						float num11 = items[num7];
 						float num12 = items[num7 + 1];
 						float num13 = items[num7 + 2];
@@ -106,6 +110,8 @@ namespace OpenPCR.AnimKit
 				while (num4 < num18)
 				{
 					Bone bone3 = items2[array[num4]];
+					if (bone3.data is global::OpenPCR.IPrunedPoseData)
+						throw new global::OpenPCR.OutOfBoundaryException($"Spine.VertexAttachment.ComputeWorldVertices({bone3.data.name}) (bone timelines omitted)");
 					float num19 = items[num14] + items3[num15];
 					float num20 = items[num14 + 1] + items3[num15 + 1];
 					float num21 = items[num14 + 2];

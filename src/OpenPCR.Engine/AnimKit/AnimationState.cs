@@ -399,7 +399,7 @@ namespace OpenPCR.AnimKit
 		}
 
 		[global::OpenPCR.Migration("88b72aed-086c-408f-a7f1-55fd9f0e5f2d")]
-		public bool LightApply(Skeleton skeleton)
+		public bool LightApply(Skeleton skeleton, bool _needVisual)
 		{
 			if (skeleton == null)
 			{
@@ -422,6 +422,23 @@ namespace OpenPCR.AnimKit
 				{
 					result = true;
 					float animationTime = trackEntry.AnimationTime;
+					if (_needVisual)
+					{
+						if (trackEntry.mixingFrom != null)
+						{
+							ApplyMixingFromLight(trackEntry, skeleton);
+						}
+						ExposedList<Timeline> timelines = trackEntry.animation.timelines;
+						Timeline[] entries = timelines.Items;
+						float animationLast = trackEntry.animationLast;
+						for (int j = 0, length = timelines.Count; j < length; j++)
+						{
+							Timeline timeline = entries[j];
+							// Dispatch through Timeline so render-only attachment timelines keep their no-op Apply.
+							if (timeline is AttachmentTimeline)
+								timeline.Apply(skeleton, animationLast, animationTime, null, 1f, MixPose.Setup, MixDirection.In);
+						}
+					}
 					QueueEvents(trackEntry, animationTime);
 					exposedList.Clear(clearArray: false);
 					trackEntry.nextAnimationLast = animationTime;
@@ -431,6 +448,33 @@ namespace OpenPCR.AnimKit
 
 			queue.Drain();
 			return result;
+		}
+
+		[global::OpenPCR.Migration("5b221fd4-ffa0-4522-b67a-401c1a28b931")]
+		private void ApplyMixingFromLight(TrackEntry to, Skeleton skeleton)
+		{
+			TrackEntry from = to.mixingFrom;
+			if (from.mixingFrom != null)
+			{
+				ApplyMixingFromLight(from, skeleton);
+			}
+			float animationLast = from.animationLast;
+			float animationTime = from.AnimationTime;
+			ExposedList<Timeline> timelines = from.animation.timelines;
+			Timeline[] entries = timelines.Items;
+			for (int i = 0, count = timelines.Count; i < count; i++)
+			{
+				Timeline timeline = entries[i];
+				if (timeline is AttachmentTimeline)
+					timeline.Apply(skeleton, animationLast, animationTime, null, 0f, MixPose.Setup, MixDirection.Out);
+			}
+			if (to.mixDuration > 0f)
+			{
+				QueueEvents(from, animationTime);
+			}
+			events.Clear(clearArray: false);
+			from.nextAnimationLast = animationTime;
+			from.nextTrackLast = from.trackTime;
 		}
 
 		[global::OpenPCR.Migration("7786f63f-b800-4946-bf21-22b5743838a7")]

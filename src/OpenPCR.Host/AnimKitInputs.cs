@@ -505,7 +505,8 @@ internal sealed class AnimKitInputs
 		{
 			var raw = Setup(2, bundle);
 			var mix = Mix(bundle, 3, 3);
-			var data = ReadSetup(raw); var keep = LogicPose(raw, logicBones);
+			var keep = LogicPose(raw, logicBones);
+			var data = ReadSetup(raw, keep);
 			var animations = getSkeletonAnimations(data);
 			bool found = false;
 			foreach (var (name, blob) in Animations(bundle))
@@ -527,7 +528,8 @@ internal sealed class AnimKitInputs
 		var raw = Setup(1, skeletonKey);
 		if (raw.CyspBodyCount != 1) throw new NotSupportedException("Embedded skeleton animations are outside the extracted input contract.");
 		var mix = Mix(assetBundle, 1, 2);
-		var data = ReadSetup(raw); var keep = LogicPose(raw, logicBones);
+		var keep = LogicPose(raw, logicBones);
+		var data = ReadSetup(raw, keep);
 		var animations = getSkeletonAnimations(data);
 		foreach (string bundle in bundles)
 		{
@@ -558,12 +560,19 @@ internal sealed class AnimKitInputs
 		var animation = ParseAnimationSpan(span);
 		return (ReadTimelines(animation, data, keep), (float)animation.Duration);
 	}
-	private static SkeletonData ReadSetup(SkeletonSetup raw)
+	// Preserve setup values and indices for the whole skeleton. A runtime reader must be able to
+	// distinguish a pruned pose from a retained bone or attachment that happens to have no keyframes.
+	private sealed class RenderBoneData(int index, string name, BoneData? parent) : BoneData(index, name, parent), IPrunedPoseData;
+	private sealed class RenderSlotData(int index, string name, BoneData bone) : SlotData(index, name, bone), IPrunedPoseData;
+
+	private static SkeletonData ReadSetup(SkeletonSetup raw, (bool[] Bones, bool[] Slots) keep)
 	{
 		var data = new SkeletonData(); var bones = getSkeletonBones(data);
 		foreach (var input in raw.Bones)
 		{
-			var bone = new BoneData(bones.Count, input.Name, bones.Count == 0 ? null : bones.Items[input.Parent]);
+			var parent = bones.Count == 0 ? null : bones.Items[input.Parent];
+			var bone = keep.Bones[bones.Count] ? new BoneData(bones.Count, input.Name, parent)
+				: new RenderBoneData(bones.Count, input.Name, parent);
 			setBoneRotation(bone, input.Rotation); setBoneX(bone, input.X * 0.5f); setBoneY(bone, input.Y * 0.5f);
 			setBoneScaleX(bone, input.ScaleX); setBoneScaleY(bone, input.ScaleY);
 			setBoneShearX(bone, input.ShearX); setBoneShearY(bone, input.ShearY); setBoneLength(bone, input.Length * 0.5f);
@@ -575,7 +584,8 @@ internal sealed class AnimKitInputs
 		var slots = getSkeletonSlots(data);
 		foreach (var input in raw.Slots)
 		{
-			var slot = new SlotData(slots.Count, input.Name, bones.Items[input.Bone]);
+			var slot = keep.Slots[slots.Count] ? new SlotData(slots.Count, input.Name, bones.Items[input.Bone])
+				: new RenderSlotData(slots.Count, input.Name, bones.Items[input.Bone]);
 			setSlotAttachmentName(slot, input.HasAttachmentName ? input.AttachmentName : null); slots.Add(slot);
 		}
 		foreach (var input in raw.Constraints)
@@ -676,7 +686,7 @@ internal sealed class AnimKitInputs
 		for (int i = 0; i < keep.Length; i++)
 		{
 			string name = raw.Bones[i].Name;
-			keep[i] = name is "Center" or "State" || names.Contains(name) || IsPartsBone(name);
+			keep[i] = name is "Center" or "State" or "CenterForDamageNum" || names.Contains(name) || IsPartsBone(name);
 		}
 		var keepSlots = new bool[raw.Slots.Count];
 		int SlotBone(int slot) => raw.Slots[slot].Bone;

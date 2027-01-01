@@ -34,6 +34,7 @@ var suites = new (string Name, Action Run)[]
 	("SpeedSettings", () => SpeedSettingsTests.Run(Check)),
 	("TerminalTrace", () => TerminalTraceTests.Run(Check)),
 	("AnimationDispatch", () => AnimationDispatchTests.Run(Check)),
+	("AnimationPose", () => AnimationPoseTests.Run(Check)),
 	("PrincessMovie", () => PrincessMovieTests.Run(Check)),
 	("ClanOutput", () => ClanOutputTests.Run(Check)),
 	("SkillEffectResourceIdentity", () => SkillEffectResourceIdentityTests.Run(Check)),

@@ -47,7 +47,7 @@ namespace OpenPCR.AnimKit
 		[global::OpenPCR.Migration("65ae9756-fb49-47b2-853e-e7e01a5554fc")]
 		public void Update()
 		{
-			if (!(target.attachment is PathAttachment path))
+			if (!(target.Attachment is PathAttachment path))
 			{
 				return;
 			}

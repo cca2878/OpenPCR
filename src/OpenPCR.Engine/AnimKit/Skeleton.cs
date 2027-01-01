@@ -172,6 +172,8 @@ namespace OpenPCR.AnimKit
 				Bone bone = items[i];
 				if (bone.data.name == boneName)
 				{
+					if (bone.data is global::OpenPCR.IPrunedPoseData)
+						throw new global::OpenPCR.OutOfBoundaryException($"Spine.Skeleton.FindBone({boneName}) (bone timelines omitted)");
 					return bone;
 				}
 			}

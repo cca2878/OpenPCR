@@ -2,6 +2,11 @@ using System;
 
 namespace OpenPCR;
 
+/// <summary>Marks setup data for a bone or slot whose animation is omitted from the prepared pose.</summary>
+public interface IPrunedPoseData
+{
+}
+
 /// <summary>Explicit numerical animation resource producer. Loading does not run a second battle engine.</summary>
 /// <remarks>
 /// One process-wide slot: Engine call sites pass no session owner to key on, so this relies on the
