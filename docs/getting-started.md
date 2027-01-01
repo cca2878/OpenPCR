@@ -1,6 +1,6 @@
 # 入门
 
-本页从零开始走到第一场战斗的结果。命令在仓库根目录执行，示例使用资源版本 `202612302145`，资源根放在 `/data/openpcr-resources`。
+本页从零开始走到第一场战斗的结果。命令在仓库根目录执行，示例使用资源版本 `202612311512`，资源根放在 `/data/openpcr-resources`。
 
 ## 1. 构建
 
@@ -24,16 +24,16 @@ extractor() { dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.P
 用 PrefabExtractor 一次准备[两份数据库](resources.md)。将示例中的地址换成实际的 HTTPS 资源服务器根地址。
 
 ```bash
-extractor sync --with-masterdata --resources /data/openpcr-resources --version 202612302145 \
+extractor sync --with-masterdata --resources /data/openpcr-resources --version 202612311512 \
   --server https://resources.example.invalid
 ```
 
-首次运行生成 `masterdata_202612302145.db` 和 `prefab_202612302145.db`。已有该版本的可用 masterdata 时默认保留。无需单独下载映射表。
+首次运行生成 `masterdata_202612311512.db` 和 `prefab_202612311512.db`。已有该版本的可用 masterdata 时默认保留。无需单独下载映射表。
 
 检查部署并验证[训练场示例](../examples/battles/trial.json)。
 
 ```bash
-extractor status --with-masterdata --resources /data/openpcr-resources --version 202612302145
+extractor status --with-masterdata --resources /data/openpcr-resources --version 202612311512
 runner validate --resources /data/openpcr-resources --request examples/battles/trial.json
 ```
 

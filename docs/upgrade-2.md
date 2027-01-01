@@ -5,7 +5,7 @@
 ## 升级顺序
 
 1. 整套更换程序集，重新编译 C# 调用方。使用子进程时，重启 Worker，通过 `version` 核对 `gameTarget`。不要跨进程复用准备结果或检查点。
-2. 用新版 [PrefabExtractor](tools/prefab-extractor.md) 准备同一资源版本的 masterdata 和 prefab。用 `status --with-masterdata` 检查部署。原有 schema 12 库若含过期特效组件，用同版本的 `sync` 补齐。仓库示例使用 `202612302145`。
+2. 用新版 [PrefabExtractor](tools/prefab-extractor.md) 准备同一资源版本的 masterdata 和 prefab。用 `status --with-masterdata` 检查部署。原有 schema 12 库若含过期特效组件，用同版本的 `sync` 补齐。仓库示例使用 `202612311512`。
 3. 按实际账号和设备填写下表输入，更新 `MasterVersion`。使用 [Runner](tools/runner.md) 的 `validate` 检查资源与请求，再用 `run` 比较日志和结算。需要 v3 文件时可用 `upgrade` 转换已有 v2 请求。
 
 ## 影响回放的输入

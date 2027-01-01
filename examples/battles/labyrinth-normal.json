@@ -1,6 +1,6 @@
 {
   "Schema": "openpcr-battle/v3",
-  "MasterVersion": "202612302145",
+  "MasterVersion": "202612311512",
   "Scenario": {
     "Mode": "Labyrinth",
     "Labyrinth": {

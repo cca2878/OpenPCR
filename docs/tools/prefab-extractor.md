@@ -7,9 +7,9 @@ PrefabExtractor 从客户端资源包生成 `masterdata_<版本>.db` 和 `prefab
 ## 同步部署
 
 ```bash
-extractor sync --with-masterdata --resources /data/openpcr-resources --version 202612302145 \
+extractor sync --with-masterdata --resources /data/openpcr-resources --version 202612311512 \
   --server https://resources.example.invalid
-extractor status --with-masterdata --resources /data/openpcr-resources --version 202612302145
+extractor status --with-masterdata --resources /data/openpcr-resources --version 202612311512
 ```
 
 `sync` 默认只更新 prefab 库。加上 `--with-masterdata` 时，工具用同一版本的 manifest 同步两份库。prefab 的更新规则如下。
@@ -38,12 +38,12 @@ extractor status --with-masterdata --resources /data/openpcr-resources --version
 
 退出码：0 成功，1 运行失败，2 命令行无效。`--help` 列出全部命令。
 
-以 `202612302145` 为例，完整部署涉及约 1 万个 bundle（约 1.77 GB）。主库约 45 MB，prefab 库约 244 MB。
+以 `202612311512` 为例，完整部署涉及约 1 万个 bundle（约 1.77 GB）。主库约 45 MB，prefab 库约 244 MB。
 
 ## 单独准备 masterdata
 
 ```bash
-extractor masterdata --resources /data/openpcr-resources --version 202612302145 \
+extractor masterdata --resources /data/openpcr-resources --version 202612311512 \
   --server https://resources.example.invalid
 ```
 
@@ -58,7 +58,7 @@ extractor masterdata --resources /data/openpcr-resources --version 202612302145 
 映射为 UTF-8 JSON 对象。每个表键由 `v1_` 和 64 个小写十六进制字符组成。表内 `--table_name` 给出明文表名，其余键为 64 个小写十六进制字符组成的列摘要，值为明文列名。键的顺序不影响匹配。明文标识符使用英文字母、数字和下划线，首字符不能是数字。外部文件替代内置映射，不叠加。若多个表哈希对应同一明文表名，当前数据库中最多只能命中一个。
 
 ```bash
-extractor masterdata --resources /data/openpcr-resources --version 202612302145 \
+extractor masterdata --resources /data/openpcr-resources --version 202612311512 \
   --rainbow ./rainbow.json --rebuild --server https://resources.example.invalid
 ```
 
@@ -78,7 +78,7 @@ extractor masterdata --resources /data/openpcr-resources --version 202612302145 
 数据源共 10 类，`sources` 命令列出每类写入的表。`--keys` 的取值随数据源而定：`unit_prefab` 用 prefab ID，`equipment_skill` 用技能 ID，`unit_spine` 和 `mode_spine` 用皮肤 ID（暗影资源加前缀 `shadow_`），效果类用带 `a/` 前缀的资源包名。
 
 ```bash
-extractor extract --resources /data/openpcr-resources --version 202612302145 \
+extractor extract --resources /data/openpcr-resources --version 202612311512 \
   --source unit_prefab --keys 100101 103301
 ```
 
@@ -94,6 +94,6 @@ Host 从 `EffectComponent.format_version = 2` 读取特效根节点的 UB 跳过
 当前 Host 要求 `UnitPrefab.format_version` 为 2。若从旧版升级后仍有格式 1 的数据，即使 `status` 通过，运行时也会报 `Unsupported UnitPrefab payload format_version`。用同版本的 manifest 和 bundle 重新提取全部单位即可。缓存齐全时可省略 `--server`。
 
 ```bash
-extractor extract --resources /data/openpcr-resources --version 202612302145 \
+extractor extract --resources /data/openpcr-resources --version 202612311512 \
   --source unit_prefab --server https://resources.example.invalid
 ```

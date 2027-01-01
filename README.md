@@ -59,7 +59,7 @@ OpenPCR 是面向 PCR 的离线战斗推演引擎。调用方提供养成数据�
 
    ```bash
    dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor.dll \
-     sync --with-masterdata --resources /data/openpcr-resources --version 202612302145 \
+     sync --with-masterdata --resources /data/openpcr-resources --version 202612311512 \
      --server https://resources.example.invalid
    ```
 

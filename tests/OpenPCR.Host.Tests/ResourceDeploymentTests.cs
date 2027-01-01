@@ -36,8 +36,8 @@ internal static class ResourceDeploymentTests
 			using var trees = ResourceDatabases.Open(prefab);
 			var inputs = new PrefabInputs(trees);
 			check(inputs.HasTree(100101) && !inputs.HasTree(100201), "Unit prefab presence disagrees with the prefab database.");
-			check(ResourceDatabases.MasterPath(root, "202611101034") == Path.Combine(root, "masterdata_202611101034.db")
-				&& ResourceDatabases.PrefabPath(root, "202611101034") == Path.Combine(root, "prefab_202611101034.db"),
+			check(ResourceDatabases.MasterPath(root, "202612311512") == Path.Combine(root, "masterdata_202612311512.db")
+				&& ResourceDatabases.PrefabPath(root, "202612311512") == Path.Combine(root, "prefab_202612311512.db"),
 				"Versioned masterdata and prefab files live side by side under the resource root.");
 			var v1 = new Pcr.Prefab.UnitPrefab { PrefabId = 100101, FormatVersion = 1, UnityVersion = "6000.0.58f2" };
 			string v1Path = Database("v1.db", "CREATE TABLE unit_prefab(prefab_id INTEGER PRIMARY KEY,tree BLOB)");

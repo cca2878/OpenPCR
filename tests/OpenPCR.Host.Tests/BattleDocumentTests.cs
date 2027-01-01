@@ -173,7 +173,7 @@ internal static class BattleDocumentTests
 		var trial = JsonNode.Parse(File.ReadAllText(Path.Combine("examples", "battles", "trial.json")))!;
 		var scenario = BattleDocument.ParseExplicit(trial.ToJsonString()).Scenario as ClanTrialRequest ?? throw new InvalidDataException("trial is not a training-ground scenario");
 		var hiyori = scenario.Battle.Party.Slots[0]!;
-		var built = BattleDocument.Create("202611101034", scenario with { Battle = scenario.Battle with { Party = new BattleParty(hiyori, hiyori with { Id = 100201 }) } });
+		var built = BattleDocument.Create("202612311512", scenario with { Battle = scenario.Battle with { Party = new BattleParty(hiyori, hiyori with { Id = 100201 }) } });
 		var node = JsonNode.Parse(built.ToJson())!;
 		var slots = node["Scenario"]!["Battle"]!["Party"]!["Slots"]!.AsArray();
 		check(slots.Count == 5 && slots[2] is null, "Party slots must be five with explicit empty slots.");

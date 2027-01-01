@@ -16,7 +16,7 @@ PvE 敌人由玩法的场景 ID 从 masterdata 推导；PvP 对手由调用方�
 ```jsonc
 {
   "Schema": "openpcr-battle/v3",
-  "MasterVersion": "202612302145",   // 资源版本号，对应 <resources>/masterdata_<版本>.db 与 prefab_<版本>.db
+  "MasterVersion": "202612311512",   // 资源版本号，对应 <resources>/masterdata_<版本>.db 与 prefab_<版本>.db
   "Scenario": {
     "Mode": "ClanTrial",             // ClanBattle、ClanTrial、Arena、GrandArena、Labyrinth
     "Player": { },                   // BattlePlayer：账号范围的输入
@@ -164,7 +164,7 @@ EX 部位 → EX 装备 → EX 点数
 ```jsonc
 {
   "Schema": "openpcr-battle/v2",
-  "MasterVersion": "202612302145",
+  "MasterVersion": "202612311512",
   "Player":   { },                   // 己方账号：养成与功能开关
   "Settings": { },                   // 设备本地设置，整份请求共用
   "Battles":  [ { "Party": [100101, 0, 0, 0, 0], "Opening": { "Auto": false, "Speed": 1, "SetUnits": [] }, "Seed": 12345 } ],

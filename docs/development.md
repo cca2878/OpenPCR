@@ -57,7 +57,7 @@ dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --chec
 - Bindings.Tests 检查 Host、Growth 和 BattleInputs 里按名字访问的成员是否存在；输出目录不在仓库内时用 `-- --root <仓库根>` 指定源码位置。
 - `schema --check` 确认 [schemas](schemas/) 与代码一致。修改请求或时钟的记录类型后，用 `schema --write docs/schemas` 重新生成。
 
-以下测试需要 `202612302145` 的资源根：
+以下测试需要 `202612311512` 的资源根：
 
 ```bash
 dotnet tests/OpenPCR.Host.Tests/bin/Release/net10.0/OpenPCR.Host.Tests.dll <resources> --library-api

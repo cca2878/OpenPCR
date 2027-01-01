@@ -15,16 +15,16 @@
 
 ## 资源版本号
 
-资源版本号是十二位数字，例如 `202612302145`。客户端每次更新资源都会发布一个新版本，资源清单（manifest）、masterdata 和资源包都属于某个版本。请求的 `MasterVersion` 用它定位同版本的 `masterdata_<版本>.db` 与 `prefab_<版本>.db`。
+资源版本号是十二位数字，例如 `202612311512`。客户端每次更新资源都会发布一个新版本，资源清单（manifest）、masterdata 和资源包都属于某个版本。请求的 `MasterVersion` 用它定位同版本的 `masterdata_<版本>.db` 与 `prefab_<版本>.db`。
 
-国服 12.6.1 的提取器要求新版表结构。仓库中的战斗示例使用 `202612302145` 的配套资源。旧的 schema 12 库也可能缺少 UB 演出与特效预热标记。先用本版提取器运行 `status`，若提示特效组件过期，用同版本的 `sync` 补齐。
+国服 12.6.1 的提取器要求新版表结构。仓库中的战斗示例使用 `202612311512` 的配套资源。旧的 schema 12 库也可能缺少 UB 演出与特效预热标记。先用本版提取器运行 `status`，若提示特效组件过期，用同版本的 `sync` 补齐。
 
 ## 从资源包生成
 
 将示例地址换成实际的 HTTPS 资源服务器根地址。工具使用同一份 manifest，缓存齐全时可省略 `--server` 离线运行。
 
 ```bash
-extractor sync --with-masterdata --resources /data/openpcr-resources --version 202612302145 \
+extractor sync --with-masterdata --resources /data/openpcr-resources --version 202612311512 \
   --server https://resources.example.invalid
 ```
 
@@ -33,7 +33,7 @@ extractor sync --with-masterdata --resources /data/openpcr-resources --version 2
 国服资源包 `a/masterdata_master.unity3d` 的 TextAsset 包含 SQLite 数据库。表名和列名经过哈希混淆。提取器用内置的 [Rainbow 映射](tools/prefab-extractor.md#rainbow-映射) 还原名称，保留未识别的字段及其数据。只准备主数据库时运行：
 
 ```bash
-extractor masterdata --resources /data/openpcr-resources --version 202612302145 \
+extractor masterdata --resources /data/openpcr-resources --version 202612311512 \
   --server https://resources.example.invalid
 ```
 
@@ -50,7 +50,7 @@ OpenPCR 要求 `masterdata_<版本>.db` 与 `prefab_<版本>.db` 使用同一资
 ## 检查部署
 
 ```bash
-extractor status --with-masterdata --resources /data/openpcr-resources --version 202612302145
+extractor status --with-masterdata --resources /data/openpcr-resources --version 202612311512
 runner validate --resources /data/openpcr-resources --request examples/battles/trial.json
 ```
 

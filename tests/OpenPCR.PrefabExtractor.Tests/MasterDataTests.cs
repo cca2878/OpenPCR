@@ -35,7 +35,7 @@ internal static class MasterDataTests
 
 	internal static async Task Run(string scratch, Action<bool, string> check, Action<Action, string> reject)
 	{
-		const string version = "202612302145";
+		const string version = "202612311512";
 		string root = Path.Combine(scratch, "master data #1");
 		Directory.CreateDirectory(root);
 		string[] master = ["masterdata", "--resources", root, "--version", version];
