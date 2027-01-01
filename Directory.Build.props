@@ -9,6 +9,8 @@
   <!-- 版本与游戏目标只在这里声明，MAJOR 与游戏目标的对应见 docs/versioning.md。 -->
   <PropertyGroup>
     <VersionPrefix>1.0.0</VersionPrefix>
+    <!-- 直接从源码构建时标为 -local。tools/packaging/pack.py 打包时覆盖它。 -->
+    <VersionSuffix>local</VersionSuffix>
     <OpenPcrGameTarget>cn/11.7.2</OpenPcrGameTarget>
   </PropertyGroup>
   <ItemGroup>
@@ -22,6 +24,8 @@
     <Nullable>disable</Nullable>
     <Deterministic>true</Deterministic>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- 被其他解决方案引用源码时沿用其构建配置。 -->
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
   </PropertyGroup>
 
   <!-- ReleaseOptimized: the same sources with OPENPCR_OPTIMIZED regions active, built beside Release. -->
@@ -31,7 +35,8 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(OpenPcrAuditMode)' == 'Public'">
-    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <!-- 本地构建保留真实路径，调试器可直接打开源码。 -->
+    <PathMap Condition="'$(VersionSuffix)' != 'local'">$(MSBuildThisFileDirectory)=/_/</PathMap>
     <EnableSourceLink>false</EnableSourceLink>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

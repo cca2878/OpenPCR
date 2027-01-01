@@ -76,14 +76,19 @@ Worker 回归覆盖准备、建场、非法请求和检查点恢复前后的结�
 
 ## 打包
 
-正式包在干净的源码目录中用 `dotnet pack` 生成。打包项目以 Public 模式构建 Release 和 ReleaseOptimized，两者使用同一个[版本](versioning.md)。
+用 [pack.py](../tools/packaging/pack.py) 从 Git 提交打包。脚本导出该提交的源码，在临时目录以 Public 模式构建 Release 和 ReleaseOptimized，标准输出为新包的路径。同名文件已存在时拒绝覆盖。
 
 ```bash
-dotnet pack tools/packaging/OpenPCR.Host.Package.csproj -c Release -p:OpenPcrAuditMode=Public -o artifacts
-python tools/tests/test_packaging.py artifacts/OpenPCR.Host.1.0.0.nupkg
+pkg=$(python tools/packaging/pack.py --dev HEAD --output ../packages)   # 开发包，HEAD 可换成任意提交
+pkg=$(python tools/packaging/pack.py --release --output ../packages)    # 正式包
+python tools/tests/test_packaging.py "$pkg"
 ```
 
-将第二条命令的文件名换成实际包名。测试核对包名、版本、布局和源码，再用独立的 C# 项目还原、运行并检查两种配置下 DLL 与 Portable PDB 是否匹配。开发包按版本中的提交核对源码，正式包和 WIP 包按当前目录核对。
+`--release` 要求工作树干净，且 HEAD 带有与 `VersionPrefix` 一致的标签，例如 `v1.0.0`。[版本](versioning.md#构建版本)一节说明各种版本后缀。对外发布的正式包由公开仓库的 CI 在推送标签后用同一命令生成，见 [Releases](https://github.com/cca2878/OpenPCR/releases)。
+
+测试按包的提交或标签核对版本、布局和源码，再用独立的 C# 项目还原、运行，并检查两种配置下 DLL 与 Portable PDB 是否匹配。
+
+需要用包验收未提交的改动时，先 `git add` 新文件，再运行 `pack.py --dev $(git stash create) --output <目录>`。`git stash create` 为当前改动生成临时提交，不改变分支和工作树。临时提交会被 Git 清理，这种包不要作为长期依赖。
 
 | 包内路径 | 内容 |
 | --- | --- |
@@ -91,27 +96,19 @@ python tools/tests/test_packaging.py artifacts/OpenPCR.Host.1.0.0.nupkg
 | `reference/optimized/` | 八个 ReleaseOptimized 程序集和同名 PDB |
 | `buildTransitive/OpenPCR.Host.targets` | 默认将符号文件随 OpenPCR 程序集复制到引用项目的输出目录 |
 | `reference/src/` | `src/`、分析器、打包项目、构建配置和许可文件 |
-| 根目录 | `LICENSE`、`NOTICE.md` 和 NuGet 元数据 |
+| 根目录 | `README.md`、`LICENSE`、`NOTICE.md` 和 NuGet 元数据。正式包的元数据记录仓库地址和提交号 |
 
 需要调用栈中的源码位置时，保留与 DLL 同目录、同一构建的 PDB。显式设置 `CopyDebugSymbolFilesFromPackages` 时沿用引用项目的选择。手动切换到优化版时，须同时替换 DLL 和 PDB。
 
-下游需要固定某次提交时，用 `--dev HEAD` 或 `--dev <提交号>`。脚本从 Git 导出该提交的打包输入，使用其中的 `VersionPrefix` 和解析出的完整提交号。暂存、未暂存和未跟踪的改动都不会进入开发包。
+日常联调不需要打包，下游项目直接引用源码：
 
-```bash
-pkg=$(python tools/packaging/pack.py --dev HEAD --output ../packages)
-python tools/tests/test_packaging.py "$pkg"
+```xml
+<ProjectReference Include="../OpenPCR/src/OpenPCR.Host/OpenPCR.Host.csproj" />
 ```
 
-临时调试工作树时，省略 `--dev` 即生成 WIP 包，包含打包范围内未提交的改动和未忽略的新文件。也可以在命令末尾加上提交号，为该提交生成带时间戳的 WIP 包。
+这样构建的版本带 `-local` 后缀，PDB 记录真实源码路径，可直接在 OpenPCR 源码中设置断点。包内 PDB 的路径以 `/_/` 开头，调试时把它映射到对应版本的源码目录。
 
-```bash
-pkg=$(python tools/packaging/pack.py --output ../packages-wip)
-python tools/tests/test_packaging.py "$pkg"
-```
-
-脚本需要 Git、Python 和支持硬链接的输出目录，在临时目录以 Public 模式打包。标准输出为新包的绝对路径，构建日志写到标准错误。同名文件已存在时拒绝覆盖。重复联调直接复用已有文件。开发包和 WIP 包包含源码快照，按源码的可见范围分发。
-
-换机器时可复制验收过的 `.nupkg`，也可在新包源从对应正式版的源码和配置重新打包。只按版本引用的项目可以使用重建包。使用 NuGet 内容哈希锁的项目仍需要匹配的原包。不要覆盖已分发的版本。离线还原还需要备齐第三方依赖。
+换机器时可复制验收过的 `.nupkg`，也可从相同提交重新打包。使用 NuGet 内容哈希锁的项目需要原包。离线还原还需要备齐第三方依赖。开发包包含源码快照，按源码的可见范围分发。
 
 ## 格式化
 

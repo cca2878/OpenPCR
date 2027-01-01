@@ -1,5 +1,4 @@
-"""Test local snapshots. Pass a release, dev or WIP nupkg to check its layout and consume it."""
-from datetime import datetime, timezone
+"""Test pack.py. Pass a release or dev nupkg to check its layout against its commit and consume it."""
 import importlib.util
 import os
 from pathlib import Path
@@ -18,12 +17,12 @@ pack = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pack)
 
 
-class SnapshotTests(unittest.TestCase):
+class PackTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
-        self.repo = self.root / 'repo'
+        self.repo, self.output = self.root / 'repo', self.root / 'feed'
         self.repo.mkdir()
         self.git('init', '-q')
         for name in pack.INPUTS:
@@ -31,85 +30,53 @@ class SnapshotTests(unittest.TestCase):
             if name == 'src' or name.startswith('tools/'):
                 path.mkdir(parents=True)
                 path /= 'file.cs'
-            path.write_text('committed')
-        (self.repo / '.gitignore').write_text('bin/\n')
-        self.git('add', '--', *pack.INPUTS, '.gitignore')
+            path.write_text('<Project><VersionPrefix>1.0.0</VersionPrefix></Project>')
+        self.git('add', '.')
         self.git('commit', '-qm', 'inputs')
 
     def git(self, *args):
         return subprocess.check_output(['git', '-C', str(self.repo), '-c', 'user.name=test',
                                         '-c', 'user.email=test@example.invalid', *args], text=True).strip()
 
-    def test_local_and_committed_sources(self):
+    def test_snapshot_reads_only_the_commit(self):
         (self.repo / 'src/file.cs').write_text('edited')
-        (self.repo / 'src/new.cs').touch()
-        (self.repo / 'src/bin').mkdir()
-        (self.repo / 'src/bin/old.dll').touch()
         (self.repo / 'unrelated').touch()
-        (self.repo / 'tools/packaging/file.cs').unlink()
-        before = self.git('status', '--porcelain')
-        work, saved = self.root / 'work', self.root / 'saved'
-        self.assertIsNone(pack.snapshot(self.repo, work))
-        self.assertEqual(pack.snapshot(self.repo, saved, 'HEAD'), self.git('rev-parse', 'HEAD'))
-        self.assertEqual((work / 'src/file.cs').read_text(), 'edited')
-        self.assertTrue((work / 'src/new.cs').exists())
-        self.assertFalse((work / 'tools/packaging/file.cs').exists())
-        self.assertEqual((saved / 'src/file.cs').read_text(), 'committed')
-        self.assertFalse((saved / 'src/new.cs').exists())
-        self.assertFalse((work / 'src/bin').exists())
-        self.assertFalse((work / 'unrelated').exists())
-        self.assertEqual(before, self.git('status', '--porcelain'))
+        head, edits = self.root / 'head', self.root / 'edits'
+        self.assertEqual(pack.snapshot(self.repo, head, 'HEAD'), self.git('rev-parse', 'HEAD'))
+        self.assertNotEqual((head / 'src/file.cs').read_text(), 'edited')
+        # The documented way to pack uncommitted edits.
+        pack.snapshot(self.repo, edits, self.git('stash', 'create'))
+        self.assertEqual((edits / 'src/file.cs').read_text(), 'edited')
+        self.assertFalse((edits / 'unrelated').exists())
 
-    def test_symlink_is_rejected_in_both_sources(self):
+    def test_symlink_is_rejected(self):
         (self.repo / 'src/link.cs').symlink_to(self.repo / 'LICENSE')
-        self.git('add', '--', 'src/link.cs')
+        self.git('add', 'src/link.cs')
         self.git('commit', '-qm', 'link')
-        for revision in (None, 'HEAD'):
-            with self.subTest(revision=revision), self.assertRaises(ValueError):
-                pack.snapshot(self.repo, self.root / 'snapshot', revision)
+        with self.assertRaises(ValueError):
+            pack.snapshot(self.repo, self.root / 'snapshot', 'HEAD')
 
-    @staticmethod
-    def fake_pack(command, *, version=None, **kwargs):
-        stage = Path(command[command.index('-o') + 1])
-        version = version or '1.0.0-' + command[command.index('--version-suffix') + 1]
-        with ZipFile(stage / f'OpenPCR.Host.{version}.nupkg', 'w') as package:
-            package.writestr('OpenPCR.Host.nuspec',
-                             f'<package><metadata><id>OpenPCR.Host</id><version>{version}</version></metadata></package>')
+    def test_release_needs_a_clean_tagged_head(self):
+        with self.assertRaisesRegex(ValueError, 'tag v1.0.0'):
+            pack.check_release(self.repo)
+        self.git('tag', 'v1.0.0')
+        pack.check_release(self.repo)
+        (self.repo / 'new.cs').touch()
+        with self.assertRaisesRegex(ValueError, 'clean'):
+            pack.check_release(self.repo)
 
-    def test_explicit_packs_use_utc_milliseconds_and_never_overwrite(self):
-        output = self.root / 'feed'
-        first = datetime(2026, 12, 14, 1, 2, 3, 456789, tzinfo=timezone.utc)
-        with mock.patch.object(pack, 'datetime') as clock, mock.patch.object(pack.subprocess, 'run', self.fake_pack):
-            clock.now.side_effect = [first, first.replace(microsecond=457000), first]
-            a = pack.pack(self.repo, output)
-            b = pack.pack(self.repo, output)
-            self.assertEqual(a.name, 'OpenPCR.Host.1.0.0-wip.20261214010203456.nupkg')
-            self.assertEqual(b.name, 'OpenPCR.Host.1.0.0-wip.20261214010203457.nupkg')
-            original = a.stat().st_ino
-            with self.assertRaises(FileExistsError):
-                pack.pack(self.repo, output)
-            self.assertEqual(a.stat().st_ino, original)
-            self.assertEqual(set(output.iterdir()), {a, b})
-            clock.now.assert_called_with(timezone.utc)
+    def test_pack_never_overwrites_or_renames(self):
+        def fake(name):
+            return lambda command, **kwargs: (Path(command[command.index('-o') + 1]) / name).write_text('package')
 
-    def test_unexpected_version_never_enters_feed(self):
-        output = self.root / 'feed'
-        with mock.patch.object(pack.subprocess, 'run', lambda *a, **kw: self.fake_pack(*a, version='1.0.0', **kw)):
-            with self.assertRaisesRegex(ValueError, 'Invalid local package'):
-                pack.pack(self.repo, output)
-        self.assertEqual(list(output.iterdir()), [])
-
-    def test_dev_uses_the_resolved_commit_and_cannot_overwrite_it(self):
-        output = self.root / 'feed'
-        saved = self.root / 'saved'
-        (self.repo / 'src/file.cs').write_text('dirty')
-        commit = pack.snapshot(self.repo, saved, 'HEAD')
-        self.assertEqual((saved / 'src/file.cs').read_text(), 'committed')
-        with mock.patch.object(pack.subprocess, 'run', self.fake_pack):
-            package = pack.pack(saved, output, commit)
-            with self.assertRaises(FileExistsError):
-                pack.pack(saved, output, commit)
-        self.assertEqual(package.name, f'OpenPCR.Host.1.0.0-dev.g{self.git("rev-parse", "HEAD")}.nupkg')
+        for suffix, name in (('', 'OpenPCR.Host.1.0.0.nupkg'), ('dev.gabc', 'OpenPCR.Host.1.0.0-dev.gabc.nupkg')):
+            with self.subTest(name), mock.patch.object(pack.subprocess, 'run', fake(name)):
+                self.assertEqual(pack.pack(self.repo, self.output, suffix), self.output / name)
+                with self.assertRaises(FileExistsError):
+                    pack.pack(self.repo, self.output, suffix)
+        with mock.patch.object(pack.subprocess, 'run', fake('OpenPCR.Host.9.9.9.nupkg')), self.assertRaises(FileNotFoundError):
+            pack.pack(self.repo, self.root / 'empty')
+        self.assertEqual(list((self.root / 'empty').iterdir()), [])
 
 
 class PackageTests(unittest.TestCase):
@@ -118,41 +85,30 @@ class PackageTests(unittest.TestCase):
     def test_package(self):
         if not self.package:
             self.skipTest('Pass the packaged nupkg to run the consumer test')
-        root = REPO
         with ZipFile(self.package) as package:
             metadata = ET.fromstring(package.read('OpenPCR.Host.nuspec'))
             self.assertEqual(metadata.findtext('.//{*}id'), 'OpenPCR.Host')
             version = metadata.findtext('.//{*}version')
+            temp = tempfile.TemporaryDirectory()
+            self.addCleanup(temp.cleanup)
+            root = Path(temp.name)
             dev = re.search(r'-dev\.g([0-9a-f]{40})$', version)
-            if dev:
-                temp = tempfile.TemporaryDirectory()
-                self.addCleanup(temp.cleanup)
-                root = Path(temp.name)
-                self.assertEqual(pack.snapshot(REPO, root, dev[1]), dev[1])
+            commit = pack.snapshot(REPO, root, dev[1] if dev else 'v' + version)
+            self.assertEqual(metadata.find('.//{*}repository').get('commit'), None if dev else commit)
             props = ET.parse(root / 'Directory.Build.props')
             prefix = props.findtext('.//VersionPrefix')
-            self.assertRegex(version, rf'^{re.escape(prefix)}(-wip\.[0-9]{{17}}|-dev\.g[0-9a-f]{{40}})?$')
+            self.assertRegex(version, rf'^{re.escape(prefix)}(-dev\.g[0-9a-f]{{40}})?$')
             self.assertEqual(self.package.name, f'OpenPCR.Host.{version}.nupkg')
             components = ('BattleInputs', 'Checkpoint', 'Engine', 'Growth', 'Host', 'Platform', 'Runtime', 'Support')
             files = {f'OpenPCR.{part}.{extension}' for part in components for extension in ('dll', 'pdb')}
             for folder in ('lib/net10.0/', 'reference/optimized/'):
                 self.assertEqual({p.removeprefix(folder) for p in package.namelist() if p.startswith(folder)}, files)
             self.assertIn('buildTransitive/OpenPCR.Host.targets', package.namelist())
-            # An exported source directory has no Git index.
-            expected = set()
-            for name in pack.INPUTS:
-                path = root / name
-                if path.is_dir():
-                    expected.update(p.relative_to(root).as_posix() for p in path.rglob('*')
-                                    if p.is_file() and not {'bin', 'obj', '__pycache__'}.intersection(p.relative_to(root).parts))
-                else:
-                    expected.add(name)
+            expected = {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
             self.assertEqual({p.removeprefix('reference/src/') for p in package.namelist()
                               if p.startswith('reference/src/')}, expected)
             for name in expected:
-                source = root / name
-                self.assertEqual(source.resolve(), source)
-                self.assertEqual(package.read('reference/src/' + name), source.read_bytes(), name)
+                self.assertEqual(package.read('reference/src/' + name), (root / name).read_bytes(), name)
         with tempfile.TemporaryDirectory() as temp:
             # Keep restored reference/src files outside the consumer's default **/*.cs glob.
             root = Path(temp) / 'app'
