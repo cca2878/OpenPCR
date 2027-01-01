@@ -174,8 +174,8 @@ public sealed record GrowthInputs(string MasterVersion, int TeamLevel,
 	IReadOnlyList<int> ReadStoryIds, IReadOnlyDictionary<int, RawUnit> Units, IReadOnlyDictionary<int, RawExEquipment> ExEquipment,
 	RawTeamEnhance? Team, RawTeamEnhance? EnemyTeam, RawSupportUnit? Support = null)
 {
-	/// <summary>Result of the account's clan-battle release check when producing limited units.</summary>
-	public bool ConnectRankForClanBattle { get; init; }
+	/// <summary>Whether limited units above the team level keep their level. Defaults to true, the released state.</summary>
+	public bool ConnectRankForClanBattle { get; init; } = true;
 
 	internal void Validate()
 	{

@@ -14,7 +14,7 @@
 
 | 字段 | 取值及迁移影响 |
 | --- | --- |
-| `Player.Releases.ConnectRankForClanBattle` | 开放后填 true，公会战和训练场的自有角色保留原等级。缺省按队伍等级封顶。服务器导入按 `crcb` 与服务器时间判断。角色自身的 Connect Rank 是独立概念。 |
+| `Player.Releases.ConnectRankForClanBattle` | 缺省为 true，公会战和训练场的自有角色保留原等级。1.x 固定按队伍等级封顶，复现开放前的战斗时须填 false。服务器导入按 `crcb` 与服务器时间判断。角色自身的 Connect Rank 是独立概念。 |
 | `Player.Releases.UnitRoleMixedDamageUp` | 省略或填 false，物理和魔法的职能增伤分别计算。当前不支持合并为全伤害提升，true 在建场前拒绝。 |
 | `Settings.UbSkipMode` | 开启后，己方 UB 黑幕内一次宿主更新可推进多个战斗帧。默认关闭。 |
 | `Settings.PlayUbCutIn` | 独立控制己方 UB 影片。允许播放时可提前选择黑幕目标，影响随机数的消耗时点。默认关闭。 |
@@ -28,7 +28,7 @@
 | --- | --- |
 | `BattleReleases` 构造时传入旧开关 | 构造时仅传 `KnightEnhance`。需要时通过初始化器指定两个新属性。 |
 | 向 `BattleSimulator.OpenGrowth` 传入开放条件 | 改用无参数的 `OpenGrowth()`。 |
-| 在 `GrowthInputs` 传改星、技能同步开关 | 移除这两个参数。直接构造养成输入时用 `ConnectRankForClanBattle` 指定会战限级规则。 |
+| 在 `GrowthInputs` 传改星、技能同步开关 | 移除这两个参数。直接构造养成输入时，会战限级规则由 `ConnectRankForClanBattle` 指定，缺省为 true。 |
 | 为 `BattleEnvironment` 传入对数盾开放时间 | 删除 `SlipDamageLogBarrierReleaseUnixTime` 参数。 |
 | 将 `ServerAccount.ServerTime` 作为必有值使用 | 类型为 `long?`。导入账号时可显式提供服务器 Unix 秒。若下发了正的 `crcb`，则必须能取得服务器时间。 |
 

@@ -135,9 +135,11 @@ public sealed record BattleReleases([property: JsonRequired] bool KnightEnhance)
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool UnitRoleMixedDamageUp { get; init; }
 
-	/// <summary>Whether the clan-battle release keeps owned characters above the team level at their original level.</summary>
-	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-	public bool ConnectRankForClanBattle { get; init; }
+	/// <summary>
+	/// Whether owned characters above the team level keep their level in clan battles and the training ground.
+	/// Defaults to true, the released state. Always written, so that a request keeps an explicit false.
+	/// </summary>
+	public bool ConnectRankForClanBattle { get; init; } = true;
 
 	internal void Validate()
 	{

@@ -120,7 +120,7 @@ EX 部位 → EX 装备 → EX 点数
 本方角色 → 剧情
 ```
 
-- 公会战和训练场的自有角色默认以队伍等级为上限。[`Releases.ConnectRankForClanBattle`](#releases) 为 `true` 时保留原等级。生成 `LimitedUnitData` 时，UB 等级同步到该角色的最终等级，前两个主技能和首个 EX 只在技能已学时同步。
+- 公会战和训练场的自有角色默认保留原等级。[`Releases.ConnectRankForClanBattle`](#releases) 为 `false` 时以队伍等级为上限。生成 `LimitedUnitData` 时，UB 等级同步到该角色的最终等级，前两个主技能和首个 EX 只在技能已学时同步。
 - 无法取值的声明会被拒绝：专武 1 在角色等级达不到首次升阶要求时取 Max、在不存在的槽上写 Max、带库存序号的 EX 槽写 Max、`Skills` 与 `SkillLevels` 都写或都不写。
 - `BattleRarity`、`UnlockRarity6`、抗性、皮肤、职能精通、骑士天赋和队伍技能（`Player.Enhancements`）、功能开关都没有声明。6 星角色不读 `UnlockRarity6`。
 - 游戏内容的默认值（会战省略 `Map`、`LapNum`、`BossHp`、`LimitTime`，黎明界省略 `StartState`）不是声明，由规划阶段按游戏规则处理。
@@ -209,10 +209,10 @@ v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见
 v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全部波次生效。
 
 - `KnightEnhance` 为必填布尔值。主线 2-6 已通关（`home/index` 的 `quest_list` 中 11002006 的 `clear_flg > 0`）时填 `true`，影响天赋编成加成和天赋弱点倍率。玩家等级未达到要求时，填 `true` 会被拒绝。
-- `ConnectRankForClanBattle` 为可选布尔值。省略或填 `false` 时，公会战和训练场的自有角色以队伍等级为上限。填 `true` 时保留角色的原等级。两种情况下都使用会战 EX 槽并同步技能等级。训练场支援始终保留原等级。该开关不改变账号等级，角色的 `ConnectRank` 和 `ConnectRankLimit` 仍只接受 0。写出请求时省略 `false`。
+- `ConnectRankForClanBattle` 为可选布尔值，缺省为 `true`，对应国服当前已开放的状态。为 `true` 时，公会战和训练场的自有角色保留原等级，可以高于队伍等级。复现开放前的战斗时填 `false`，以队伍等级为上限。两种情况下都使用会战 EX 槽并同步技能等级。训练场支援始终保留原等级。该开关不影响其它玩法，也不改变账号等级。角色的 `ConnectRank` 和 `ConnectRankLimit` 仍只接受 0。写出请求时总会写明该字段。
 - `UnitRoleMixedDamageUp` 表示是否把职能伤害提升合并为全伤害提升。当前只能省略或填布尔值 `false`，按物理（102）和魔法（103）分别计算，写出请求时省略该字段。填 `true` 时，即使没有职能投入，建场前也会报错。填 `null`、数字或字符串会被拒绝。该开关由调用方显式指定，和 `KnightEnhance` 无关。
 
-[服务器导入](embedding.md#从服务器响应生成输入)根据 `load/index` 中的开放时间 `crcb` 计算 `ConnectRankForClanBattle`。`crcb` 为正且服务器时间已达到该值时开启，两者的单位都是 Unix 秒。`crcb` 缺失或非正时关闭。直接提交战斗请求时由调用方给出开关。
+[服务器导入](embedding.md#从服务器响应生成输入)不使用缺省值，而是根据 `load/index` 中的开放时间 `crcb` 计算 `ConnectRankForClanBattle`。`crcb` 为正且服务器时间已达到该值时为 `true`，两者的单位都是 Unix 秒。`crcb` 缺失或非正时为 `false`。
 
 v2 和 v3 的输入 Schema 将 `ChangeRarity`、`SkillLevelSync` 和 `SlipDamageLogBarrier` 标为弃用。读取时忽略这三个键的值，写出时省略。`Releases` 中其它未知键仍会被拒绝。旧 `BattleEnvironment` 中的 `SlipDamageLogBarrierReleaseUnixTime` 也会忽略。对数盾仍使用 `DamageBarrier` 的系数和阈值。
 

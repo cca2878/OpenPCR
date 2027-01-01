@@ -117,7 +117,7 @@ class RunnerCliTests(unittest.TestCase):
                 account = self.invoke('import', 'account', '--load', bare, '--home', home, '--server-time', str(current))
                 self.assertEqual(account.returncode, 0, account.stderr)
                 releases = json.loads(account.stdout)['Player']['Releases']
-                self.assertIs(releases.get('ConnectRankForClanBattle', False), enabled)
+                self.assertIs(releases['ConnectRankForClanBattle'], enabled)
 
     def test_resolve_rejects_requests_exit_1(self):
         with tempfile.TemporaryDirectory(prefix='openpcr-runner-resolve-') as directory:

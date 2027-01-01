@@ -79,7 +79,8 @@
     "Player": {
       "TeamLevel": 100,
       "Releases": {
-        "KnightEnhance": false
+        "KnightEnhance": false,
+        "ConnectRankForClanBattle": true
       },
       "EnergyRecoveryRateMax": 100,
       "DamageBarrier": {

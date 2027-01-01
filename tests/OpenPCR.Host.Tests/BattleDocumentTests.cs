@@ -111,11 +111,16 @@ internal static class BattleDocumentTests
 			var parent = upgrade ? request : request["Scenario"]!;
 			var releases = parent["Player"]!["Releases"]!;
 			BattleDocument Read() => upgrade ? BattleRequest.Parse(request.ToJsonString()).Upgrade() : BattleDocument.ParseExplicit(request.ToJsonString());
-			releases[clanSwitch] = false;
-			check(Read().ToJson() == currentV3, "A disabled clan-battle release should be omitted.");
-			releases[clanSwitch] = true;
-			check(BattleDocument.ParseExplicit(Read().ToJson()).Scenario.Player.Releases.ConnectRankForClanBattle,
-				"Clan-battle release was lost during a round trip.");
+			releases.AsObject().Remove(clanSwitch);
+			check(Read().Scenario.Player.Releases.ConnectRankForClanBattle && Read().ToJson() == currentV3, "An omitted clan-battle release should default to released.");
+			foreach (bool released in new[] { true, false })
+			{
+				releases[clanSwitch] = released;
+				var written = Read().ToJson();
+				check((bool?)JsonNode.Parse(written)!["Scenario"]!["Player"]!["Releases"]![clanSwitch] == released &&
+					BattleDocument.ParseExplicit(written).Scenario.Player.Releases.ConnectRankForClanBattle == released,
+					$"{clanSwitch}={released} was not written or changed during a round trip.");
+			}
 			var character = upgrade ? parent["Player"]!["unit_list"]![0]! : parent["Battle"]!["Party"]!["Slots"]![0]!;
 			string rank = upgrade ? "connect_rank" : "ConnectRank";
 			character[rank] = 1;
