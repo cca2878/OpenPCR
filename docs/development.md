@@ -84,7 +84,7 @@ pkg=$(python tools/packaging/pack.py --release --output ../packages)    # 正式
 python tools/tests/test_packaging.py "$pkg"
 ```
 
-`--release` 要求工作树干净，且 HEAD 带有与 `VersionPrefix` 一致的标签，例如 `v2.0.0`。[版本](versioning.md#构建版本)一节说明各种版本后缀。对外发布的正式包由公开仓库的 CI 在推送标签后用同一命令生成，见 [Releases](https://github.com/cca2878/OpenPCR/releases)。
+`--release` 要求工作树干净，且 HEAD 带有与 `VersionPrefix` 一致的标签，例如 `v2.1.0`。[版本](versioning.md#构建版本)一节说明各种版本后缀。对外发布的正式包由公开仓库的 CI 在推送标签后用同一命令生成，见 [Releases](https://github.com/cca2878/OpenPCR/releases)。
 
 测试按包的提交或标签核对版本、布局和源码，再用独立的 C# 项目还原、运行，并检查两种配置下 DLL 与 Portable PDB 是否匹配。
 

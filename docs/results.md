@@ -11,7 +11,7 @@
   "Status": "Completed",             // Running、ReadyToAdvance、Completed、FrameLimitReached、MissingParty、Faulted
   "Battles": [ { "Index": 0, "Battle": { }, "Settlement": { "Kind": "Arena" }, "Next": null } ],
   "Outcome": { "Kind": "ArenaSeries", "AttackerWins": 2, "DefenderWins": 0 },
-  "Engine": { "Version": "2.0.0", "GameTarget": "cn/12.6.1" }
+  "Engine": { "Version": "2.1.0", "GameTarget": "cn/12.6.1" }
 }
 ```
 
