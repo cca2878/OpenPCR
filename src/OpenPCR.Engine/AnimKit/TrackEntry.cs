@@ -63,7 +63,6 @@ namespace OpenPCR.AnimKit
 		[global::OpenPCR.ImplicitMigration("1d14461c-e5d5-40dd-a7a2-56f9c4a79c14")]
 		public Animation Animation => animation;
 
-		[global::OpenPCR.Migration("ea898d9d-030a-43d1-868e-0b0032c8753f")]
 		public float time
 		{
 			[global::OpenPCR.Migration("d9dcd049-acd3-433a-9bab-e9fdb160dbb1")]
@@ -79,7 +78,6 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
-		[global::OpenPCR.Migration("2c1c40d2-f301-4cb6-95d5-6a836914490f")]
 		public float lastTime
 		{
 			[global::OpenPCR.Migration("f40f7427-dad0-455f-8be7-e4778f300d4e")]
@@ -95,7 +93,6 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
-		[global::OpenPCR.Migration("9492ca3b-a104-4ca7-bdcb-e91ec0d12b74")]
 		public float AnimationTime
 		{
 			[global::OpenPCR.Migration("d56451a9-a3ed-4312-a3ad-373bb94ed438")]
@@ -115,7 +112,7 @@ namespace OpenPCR.AnimKit
 				return Math.Min(trackTime + animationStart, animationEnd);
 			}
 		}
-		[global::OpenPCR.ImplicitMigration("f943188a-bda8-465c-8aee-7386ae5c712e")][global::OpenPCR.Migration("e4624e65-53ba-4b91-8541-40e36a9c1ff4")] public bool IsComplete => trackTime >= animationEnd - animationStart;
+		[global::OpenPCR.ImplicitMigration("f943188a-bda8-465c-8aee-7386ae5c712e")] public bool IsComplete => trackTime >= animationEnd - animationStart;
 
 		[global::OpenPCR.Migration("3f25bb03-aecd-43dc-acad-de4eb241d82e")]
 		public TrackEntry()

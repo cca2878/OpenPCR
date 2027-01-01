@@ -82,7 +82,6 @@ namespace OpenPCR.AnimKit
 		[global::OpenPCR.ImplicitMigration("af42e30d-d8d1-44eb-a625-a0bf1b243c7f")]
 		public string Name => name;
 
-		[global::OpenPCR.Migration("2db12596-2a3b-445d-abe3-3555629d3577")]
 		public float Duration
 		{
 			[global::OpenPCR.Migration("b7c33a07-4828-4b98-bf3f-086190060b0f")]

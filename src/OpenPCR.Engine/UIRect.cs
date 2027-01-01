@@ -8,6 +8,7 @@ namespace OpenPCR.UICompat
 	public abstract class UIRect : MonoBehaviour
 	{
 		public abstract float alpha { get; set; }
+		[global::OpenPCR.Migration("4a22974c-dfff-47f1-935f-8060f84ff939")]
 		[Serializable]
 		public class AnchorPoint
 		{
@@ -17,6 +18,7 @@ namespace OpenPCR.UICompat
 
 		}
 
+		[global::OpenPCR.Migration("9178028d-7cae-4b2c-b670-8fb702f84157")]
 		public enum AnchorUpdate
 		{
 			OnEnable,

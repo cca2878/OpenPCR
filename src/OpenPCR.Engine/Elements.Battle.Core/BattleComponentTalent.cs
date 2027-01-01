@@ -17,7 +17,6 @@ namespace Elements.Battle.Core
 
 		private eBonusEffectState talentBonusState;
 
-		[global::OpenPCR.Migration("52ddd528-0857-47b6-9021-71a75247c350")]
 		public bool IsPlayTalentBonusEffect
 		{
 			[global::OpenPCR.Migration("96cf2115-07f3-4ea0-98be-074d3dec3522")]
@@ -26,7 +25,6 @@ namespace Elements.Battle.Core
 			set { talentBonusState = value ? eBonusEffectState.STANDBY : eBonusEffectState.FINISHED; }
 		}
 
-		[global::OpenPCR.Migration("6d09c573-87d2-4e6d-8457-80ebb8b65f0c")]
 		public bool IsTalentBonusEffectPlaying
 		{
 			[global::OpenPCR.Migration("2159dc52-85c4-4f4d-b152-df817411440d")]

@@ -20,6 +20,8 @@ public sealed class PreparedParameterProducts
 	public IReadOnlyList<int> ResourceUnitIds => definitions.Keys.Concat(enemies.Keys).ToArray();
 	public PreparedUnit Enemy(int id) => enemies.TryGetValue(id, out var product) ? Fresh(product) : throw new InvalidDataException("Missing prepared enemy definition: " + id);
 	/// <summary>Native consumer-time assembly from prepared rules and the actual owner; no raw growth lookup.</summary>
+	[global::OpenPCR.Migration("c7235179-0e1b-4252-a8da-9458a2f19cf6")]
+	[global::OpenPCR.Migration("a7133640-1046-41c6-a998-1eff20755582")]
 	public PreparedUnit CalculateSummon(object owner, int id, int level, bool equipment, bool evolved)
 	{
 		if (owner is not UnitParameter parameter) throw new InvalidDataException("Summon owner is not a UnitParameter.");

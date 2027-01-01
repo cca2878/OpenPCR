@@ -32,6 +32,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("e8e79028-aad1-4ee8-991b-271de590042b")]
 		private static void set_state_Injected(ref State value) { global::OpenPCR.Runtime.Impl.ScriptingRandom.Current = global::System.Runtime.CompilerServices.Unsafe.As<State, global::OpenPCR.Runtime.Impl.ScriptingRandom.State>(ref value); }
 
+		[global::OpenPCR.Migration("48a0dcfe-051f-44b9-a832-359970ccb8b5")]
 		[global::System.Serializable]
 		[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1, Size = 16)]
 		public struct State

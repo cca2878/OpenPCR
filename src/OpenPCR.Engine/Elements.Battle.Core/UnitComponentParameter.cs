@@ -46,7 +46,7 @@ namespace Elements.Battle.Core
 		public global::System.Int64 StartDebuffEnhance { get; set; } = 0L;
 		public global::System.Int64 StartHealEnhance { get; set; } = 0L;
 		public global::System.Double StartEnergyCharge { get; set; } = 0d;
-		[global::OpenPCR.Migration("d2d0092e-f279-4f7e-95cc-049d49acfa6d")] public global::System.Int64 StartMaxHpForDamagedEnergy { [global::OpenPCR.Migration("91efe46b-2905-4b0c-9207-0f09fbe41301")] get; [global::OpenPCR.Migration("94333dec-027a-4aae-a273-109aa485fe58")] set; } = 0L;
+		public global::System.Int64 StartMaxHpForDamagedEnergy { [global::OpenPCR.Migration("91efe46b-2905-4b0c-9207-0f09fbe41301")] get; [global::OpenPCR.Migration("94333dec-027a-4aae-a273-109aa485fe58")] set; } = 0L;
 		public global::System.Int64 DefForDamagedEnergy { get; set; } = 0L;
 		public global::System.Int64 MagicDefForDamagedEnergy { get; set; } = 0L;
 		public global::System.Int32 Level { get; set; } = 0;
@@ -91,14 +91,14 @@ namespace Elements.Battle.Core
 		public global::System.Double EnergyCharge { get; set; } = 0d;
 		public global::System.Single MoveSpeed { get; set; } = 0f;
 		public global::System.Int64 MaxHpAfterPassive { get; set; } = 0L;
-		[global::OpenPCR.Migration("e02d9788-766a-490f-b665-e4c451e00778")] public double Energy { [global::OpenPCR.Migration("328a34b7-97d6-412c-9fee-1ecd03e98154")] get; [global::OpenPCR.Migration("c7aa8c18-72d4-4183-a600-71872b59b89e")] private set; }
+		public double Energy { [global::OpenPCR.Migration("328a34b7-97d6-412c-9fee-1ecd03e98154")] get; [global::OpenPCR.Migration("c7aa8c18-72d4-4183-a600-71872b59b89e")] private set; }
 		public Action<float> OnEnergyChange { get; set; }
 		private Action<long> onHpChanged { get; set; }
 		private UnitComponentLog componentLog { get; set; }
 
-		[global::OpenPCR.ImplicitMigration("fb8d05f1-e10e-409c-a619-b1a45101df49")][global::OpenPCR.Migration("4d83c92e-8b2c-419b-ace4-0d812441ad8e")] public float EnegryAmount => (float)Energy / 1000f;
-		[global::OpenPCR.ImplicitMigration("cdf81501-20a0-4cf5-97c8-a7edb13e0342")][global::OpenPCR.Migration("0c0a4fdc-394d-4257-91c2-4608447dc77f")] public float LifeAmount => global::OpenPCR.Presentation.Noop<float>();
-		[global::OpenPCR.ImplicitMigration("64837f6a-c17b-4df2-af2b-1cea23a83983")][global::OpenPCR.Migration("90f62942-35d0-4232-960d-6295ad1d3052")] public float MaxLifeAmount => (float)(long)MaxHp / (float)(long)MaxHpAfterPassive;
+		[global::OpenPCR.ImplicitMigration("fb8d05f1-e10e-409c-a619-b1a45101df49")] public float EnegryAmount => (float)Energy / 1000f;
+		[global::OpenPCR.ImplicitMigration("cdf81501-20a0-4cf5-97c8-a7edb13e0342")] public float LifeAmount => global::OpenPCR.Presentation.Noop<float>();
+		[global::OpenPCR.ImplicitMigration("64837f6a-c17b-4df2-af2b-1cea23a83983")] public float MaxLifeAmount => (float)(long)MaxHp / (float)(long)MaxHpAfterPassive;
 
 		[global::OpenPCR.Migration("f674745c-5cdc-4984-ad60-ac000167bf83")]
 		public UnitComponentParameter(Action<long> _onHpChanged)

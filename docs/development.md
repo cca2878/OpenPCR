@@ -126,6 +126,7 @@ dotnet format OpenPCR.slnx --no-restore
 源码中的 `Migration`、`ImplicitMigration` 和 `Optimization` 属性各保存一个随机 UUID v4，用来标识声明。分析器在两个编译视图中检查 ID 格式、重复 ID、优化区域结构和成员覆盖：PCR001 表示登记或配置错误，PCR005 表示优化结构错误。
 
 - 修改已有登记的正文、重命名或移动它时保留原 ID。
+- 同一声明可以带多个 `Migration`，每个有自己的 ID；例如一个方法合并了几处登记时。
 - 新增独立登记时生成新的 UUID v4，例如 `python -c "import uuid; print(uuid.uuid4())"`；不要从类型名、内容或旧 ID 推导，也不要复制别的声明的 ID。
 - 性能优化只能写在 `OPENPCR_OPTIMIZED` 区域内，并保留完整的参照正文；新增成员必须独立登记，并符合分析器对访问性和成员种类的约束。
 - 属性上的登记可以覆盖单个完整访问器正文的替换；指向隐式字段或事件访问器的标记不能代替优化区域登记。

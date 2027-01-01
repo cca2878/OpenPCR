@@ -1,6 +1,7 @@
 using global::OpenPCR.AnimKit;
 namespace OpenPCR.AnimKit
 {
+	[global::OpenPCR.Migration("c947a184-5d42-493b-ac28-dddeafae5d6b")]
 	public interface AttachmentLoader
 	{
 		RegionAttachment NewRegionAttachment(Skin skin, string name, string path);

@@ -29,8 +29,8 @@ namespace Elements.Battle.Core
 		public bool WaitingAnotherEnvironmentEnd { get; set; }
 		public List<BasePartsData> TargetList { get; set; }
 		private float timer { get; set; }
-		[global::OpenPCR.ImplicitMigration("3197258f-ed94-43d7-bad9-3462122e95e9")][global::OpenPCR.Migration("4a6b4f1a-5fd2-4eb5-87cd-d6162a796ca6")] protected IBattleEffectPool battleEffectPool => staticBattleEffectPool;
-		[global::OpenPCR.ImplicitMigration("32f75014-12eb-45e4-b1c9-ef02563c72a6")][global::OpenPCR.Migration("48bdfd6d-dc41-4357-ad7d-11d34a720efe")] protected IBattleManagerForFieldDataBase battleManager => staticBattleManager;
+		[global::OpenPCR.ImplicitMigration("3197258f-ed94-43d7-bad9-3462122e95e9")] protected IBattleEffectPool battleEffectPool => staticBattleEffectPool;
+		[global::OpenPCR.ImplicitMigration("32f75014-12eb-45e4-b1c9-ef02563c72a6")] protected IBattleManagerForFieldDataBase battleManager => staticBattleManager;
 
 		[global::OpenPCR.Migration("12b2e075-b4e0-4e39-ab5d-a0ab4c925962")]
 		public EnvironmentData()

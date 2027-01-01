@@ -8,6 +8,7 @@ namespace OpenPCR.UICompat
 
 	public abstract class UITweener : MonoBehaviour
 	{
+		[global::OpenPCR.Migration("0dab7b0c-4564-4160-adbb-f99dd9ae4c08")]
 		public enum Method
 		{
 			Linear,
@@ -18,6 +19,7 @@ namespace OpenPCR.UICompat
 			BounceOut
 		}
 
+		[global::OpenPCR.Migration("19e7e32a-c572-441d-a77c-4c168ea95e65")]
 		public enum Style
 		{
 			Once,

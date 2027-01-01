@@ -7,7 +7,6 @@ namespace Elements
 	[global::OpenPCR.ImplicitMigration("f9cecdba-862c-47e9-81a7-9592073b55e4")]
 	public static class SkillDefine
 	{
-		[global::OpenPCR.Migration("d38a8403-d700-49ee-9bb3-aa93a1e09a41")]
 		public static readonly Dictionary<eActionType, Type> SkillActionTypeDictionary = new Dictionary<eActionType, Type>
 		{
 			{

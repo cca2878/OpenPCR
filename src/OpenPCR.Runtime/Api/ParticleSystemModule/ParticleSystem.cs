@@ -41,7 +41,6 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("97953553-ebf2-4847-96a1-a1c2c4fc8f9e")]
 		public void @Clear(bool @withChildren) { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 
-		[global::OpenPCR.Migration("2066b365-a708-4883-81c1-b414e6e93cd5")]
 		public bool @isPaused
 		{
 
@@ -51,7 +50,6 @@ namespace OpenPCR.Runtime.Api
 			get { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 		}
 
-		[global::OpenPCR.Migration("5df07482-358a-45b6-b6a4-f068d914d949")]
 		public float @time
 		{
 
@@ -66,7 +64,6 @@ namespace OpenPCR.Runtime.Api
 			set { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 		}
 
-		[global::OpenPCR.Migration("c56b6119-a270-4dba-b37e-54ca01408803")]
 		public global::OpenPCR.Runtime.Api.ParticleSystem.MainModule @main
 		{
 
@@ -75,7 +72,6 @@ namespace OpenPCR.Runtime.Api
 			get { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 		}
 
-		[global::OpenPCR.Migration("c522bdb3-d008-4240-a3eb-16cb54be3213")]
 		public global::OpenPCR.Runtime.Api.ParticleSystem.EmissionModule @emission
 		{
 
@@ -89,14 +85,12 @@ namespace OpenPCR.Runtime.Api
 		{
 
 
-			[global::OpenPCR.Migration("c4c52070-6997-47c3-a9f0-31f2c1a44933")]
 			internal global::OpenPCR.Runtime.Api.ParticleSystem @m_ParticleSystem;
 
 
 			[global::OpenPCR.Migration("2d4d29cf-8aa6-48c1-be4c-82f6a7e7af09")]
 			internal @MainModule(global::OpenPCR.Runtime.Api.ParticleSystem @particleSystem) { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 
-			[global::OpenPCR.Migration("844bb607-a560-40ac-91f8-6ac01f8035be")]
 			public float @startDelayMultiplier
 			{
 
@@ -110,7 +104,6 @@ namespace OpenPCR.Runtime.Api
 				set { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 			}
 
-			[global::OpenPCR.Migration("5c287e0b-5279-4bc0-b542-c93f47c008d5")]
 			public bool @playOnAwake
 			{
 
@@ -126,14 +119,12 @@ namespace OpenPCR.Runtime.Api
 		{
 
 
-			[global::OpenPCR.Migration("cb550549-a7d8-4f45-92df-d2591dd13ca4")]
 			internal global::OpenPCR.Runtime.Api.ParticleSystem @m_ParticleSystem;
 
 
 			[global::OpenPCR.Migration("5b1aeb09-4938-4cde-8ee9-08fc53d690ae")]
 			internal @EmissionModule(global::OpenPCR.Runtime.Api.ParticleSystem @particleSystem) { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 
-			[global::OpenPCR.Migration("5eea225c-aee6-46e9-93a3-866b58f064ff")]
 			public bool @enabled
 			{
 

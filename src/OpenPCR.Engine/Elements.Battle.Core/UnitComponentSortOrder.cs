@@ -15,7 +15,6 @@ namespace Elements.Battle.Core
 		private UnitComponentMultiPartsBoss componentMultiPartsBoss { get; set; }
 		public bool IsFront { get; set; }
 
-		[global::OpenPCR.Migration("ec80073e-53d9-4925-8fa8-ce7683f7c706")]
 		public int SortOrder
 		{
 			[global::OpenPCR.Migration("2efc8c6f-d0c4-4247-bb4a-1178cb585948")]

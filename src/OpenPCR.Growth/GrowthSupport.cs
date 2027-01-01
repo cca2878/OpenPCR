@@ -12,6 +12,10 @@ namespace OpenPCR.Growth;
 public sealed partial class GrowthCalculator
 {
 	/// <summary>Selected support as the trial support list holds it: original identity, Limited from UpdateLimitedUnitData(true, true).</summary>
+	[global::OpenPCR.Migration("615f9d6b-87a3-4703-8444-3519db93c797")]
+	[global::OpenPCR.Migration("6f0f7dce-c5c2-4094-9104-869b54f882c5")]
+	[global::OpenPCR.Migration("34dbb6f5-ec6c-4aec-8ef0-cb621893b982")]
+	[global::OpenPCR.Migration("d53edb09-bf0c-441f-8b1b-30518a4cc01c")]
 	public PreparedUnit CalculateSupport(int id)
 	{
 		var payload = ActiveInput.Support ?? throw new InvalidDataException("Missing selected support server payload.");

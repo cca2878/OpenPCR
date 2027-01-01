@@ -1,5 +1,6 @@
 namespace Elements
 {
+	[global::OpenPCR.Migration("a18e0d85-19da-4c5e-b833-ad4a75e44ce8")]
 	public enum eAnimKitCharacterAnimeId
 	{
 		NONE,

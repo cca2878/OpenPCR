@@ -9,7 +9,7 @@ namespace OpenPCR.Transcription
 	public static class AuditIds
 	{
 		public const string MigrationName = "OpenPCR.MigrationAttribute", ImplicitName = "OpenPCR.ImplicitMigrationAttribute";
-		private static bool ValidId(string value) => Guid.TryParseExact(value, "D", out var id) && id.ToString("D") == value && value[14] == '4' && "89ab".IndexOf(value[19]) >= 0;
+		public static bool ValidId(string value) => Guid.TryParseExact(value, "D", out var id) && id.ToString("D") == value && value[14] == '4' && "89ab".IndexOf(value[19]) >= 0;
 		public static void RequireSourceOnlyMetadata(params Compilation[] views)
 		{
 			const string symbol = "OPENPCR_EMIT_AUDIT_METADATA";

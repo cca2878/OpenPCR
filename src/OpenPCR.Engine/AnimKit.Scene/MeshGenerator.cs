@@ -10,6 +10,7 @@ namespace OpenPCR.AnimKit.Scene
 	[Serializable]
 	public class MeshGenerator
 	{
+		[global::OpenPCR.Migration("32de26ba-5dca-446b-9506-90cbb82ac3ae")]
 		[Serializable]
 		[StructLayout((LayoutKind)0, Pack = 1, Size = 28)]
 		public struct Settings

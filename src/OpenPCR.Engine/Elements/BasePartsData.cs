@@ -147,8 +147,8 @@ namespace Elements
 		public int StartAbnormalResistId { get; private set; }
 		public bool PassiveUbIsMagic { get; set; }
 		public int AbnormalResistIdSetCount { get; private set; }
-		[global::OpenPCR.ImplicitMigration("dd7fcade-1fc5-4f97-a226-6c8568145d52")][global::OpenPCR.Migration("373b0ecd-eaae-49de-bf2a-123034a4239c")] private Dictionary<eActionType, Dictionary<int, int>> abnormalResistStatusDictionary => abnormalResistIdDictionary[currentAbnormalResistId];
-		[global::OpenPCR.ImplicitMigration("54a98fe8-4304-4265-b80a-fc7659083dff")][global::OpenPCR.Migration("24167aef-6c42-4e66-af0c-0e4f6deeaf03")] public List<int> TalentWeaknessIds => global::OpenPCR.Presentation.Noop<global::System.Collections.Generic.List<int>>();
+		[global::OpenPCR.ImplicitMigration("dd7fcade-1fc5-4f97-a226-6c8568145d52")] private Dictionary<eActionType, Dictionary<int, int>> abnormalResistStatusDictionary => abnormalResistIdDictionary[currentAbnormalResistId];
+		[global::OpenPCR.ImplicitMigration("54a98fe8-4304-4265-b80a-fc7659083dff")] public List<int> TalentWeaknessIds => global::OpenPCR.Presentation.Noop<global::System.Collections.Generic.List<int>>();
 
 		private int currentDebuffResistId;
 		public float PositionX;
@@ -172,7 +172,6 @@ namespace Elements
 		protected UnitComponentParameter componentParameter { get; set; }
 		protected UnitComponentParameterClamped componentParameterClamped { get; set; }
 
-		[global::OpenPCR.Migration("95def0c3-5df3-4f78-9d08-b101a7e19d2d")]
 		public UnitCtrl Owner
 		{
 			[global::OpenPCR.Migration("cdcc6e1b-ed2b-4ac7-9428-18159e9abe17")]
@@ -190,7 +189,7 @@ namespace Elements
 		public int UbAttackHitCount { get; set; }
 		public bool IsBlackoutTarget { get; set; }
 		public int DebuffResistIdSetCount { get; private set; }
-		[global::OpenPCR.ImplicitMigration("f7b01925-8153-4ae1-ac6d-a64a8443a62a")][global::OpenPCR.Migration("e1a8ba92-53ef-48b5-800c-43daf35a9213")] private Dictionary<BuffParamKind, int> debuffResistStatusDictionary => debuffResistIdDictionary[currentDebuffResistId];
+		[global::OpenPCR.ImplicitMigration("f7b01925-8153-4ae1-ac6d-a64a8443a62a")] private Dictionary<BuffParamKind, int> debuffResistStatusDictionary => debuffResistIdDictionary[currentDebuffResistId];
 
 		[global::OpenPCR.Migration("71d6d84a-a964-407d-a62e-50396f272a3f")]
 		public BasePartsData()

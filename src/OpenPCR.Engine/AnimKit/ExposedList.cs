@@ -94,7 +94,6 @@ namespace OpenPCR.AnimKit
 
 		private int version;
 
-		[global::OpenPCR.Migration("aa4bf772-189a-45af-89cd-e268a4b8bc27")]
 		public int Capacity
 		{
 			[global::OpenPCR.Migration("1118a1fb-b6f4-4d94-be52-49dddf268b1c")]

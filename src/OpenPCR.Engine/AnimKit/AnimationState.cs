@@ -7,7 +7,9 @@ namespace OpenPCR.AnimKit
 {
 	public class AnimationState
 	{
+		[global::OpenPCR.Migration("ade0f9fd-d1cd-4d10-a18b-da1545881c8e")]
 		public delegate void TrackEntryDelegate(TrackEntry trackEntry);
+		[global::OpenPCR.Migration("082f2adc-3323-45f4-8a08-76fb95d047cf")]
 		public delegate void TrackEntryEventDelegate(TrackEntry trackEntry, Event e);
 		private AnimationStateData data;
 		private Pool<TrackEntry> trackEntryPool = new Pool<TrackEntry>();

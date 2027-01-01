@@ -12,7 +12,6 @@ namespace Elements
 		public UnitData UniqueData { get; set; }
 		public UnitDataForView UniqueDataForView { get; set; }
 
-		[global::OpenPCR.Migration("0479b50e-c5be-4047-9d5b-9c91595e8ba7")]
 		public UnitData LimitedUnitData
 		{
 			[global::OpenPCR.Migration("7a08fdec-7120-4cff-9c20-b56917a8ebc8")]

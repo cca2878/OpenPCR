@@ -35,7 +35,6 @@ namespace OpenPCR.AnimKit.Scene
 			{ throw new global::OpenPCR.MigrationPendingException("OpenPCR.AnimKit.Scene.SkeletonAnimation::get_AnimationState():OpenPCR.AnimKit.AnimationState", "Behavior implementation is not available."); }
 		}
 
-		[global::OpenPCR.Migration("53922b4e-4286-49e1-99de-7e7402595090")]
 		public string AnimationName
 		{
 			[global::OpenPCR.Migration("73adfe5b-d419-46fd-8a1f-ffff9c52fe5d")]

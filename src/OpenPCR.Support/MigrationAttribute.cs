@@ -5,7 +5,7 @@ namespace OpenPCR
 {
 	/// <summary>Source-only UUID registration; never emitted in the mirror.</summary>
 	[Conditional("OPENPCR_EMIT_AUDIT_METADATA")]
-	[AttributeUsage(AttributeTargets.All, AllowMultiple = false, Inherited = false)]
+	[AttributeUsage(AttributeTargets.All, AllowMultiple = true, Inherited = false)]
 	public sealed class MigrationAttribute : Attribute
 	{
 		public string Id { get; }

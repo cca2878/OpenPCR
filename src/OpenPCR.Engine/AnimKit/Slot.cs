@@ -17,7 +17,6 @@ namespace OpenPCR.AnimKit
 		internal float attachmentTime;
 		internal ExposedList<float> attachmentVertices = new ExposedList<float>();
 
-		[global::OpenPCR.Migration("5696a00a-a3b1-4f5f-810f-7c91ba2a9a34")]
 		public Attachment Attachment
 		{
 			[global::OpenPCR.Migration("5a75ca17-195d-4b7f-ac01-c1af84202ef1")]
@@ -73,7 +72,6 @@ namespace OpenPCR.AnimKit
 			Attachment = bone.skeleton.GetAttachment(data.index, data.attachmentName);
 		}
 
-		[global::OpenPCR.Migration("5adfaaee-c443-4409-813a-003b9ca6752c")]
 		public float AttachmentTime
 		{
 			[global::OpenPCR.Migration("46371835-315e-446b-92ba-666d51d092a1")]

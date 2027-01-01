@@ -10,7 +10,6 @@ namespace Elements.Battle.Core
 		private global::Elements.UnitCtrl target { get; }
 		private global::Elements.UnitCtrl source { get; }
 
-		[global::OpenPCR.Migration("275f417f-30b1-425d-8a8c-9d99f7cc4d5a")]
 		public bool IsEnable
 		{
 			[global::OpenPCR.Migration("b3c1a767-c0ee-4e48-9bef-74633deb95c0")]

@@ -10,6 +10,14 @@ namespace OpenPCR.Growth;
 
 public sealed partial class GrowthCalculator
 {
+	[global::OpenPCR.Migration("04bbafc2-894a-4f1b-8406-83d566dcc94a")]
+	[global::OpenPCR.Migration("4cafc488-5eb1-4a7f-9eb3-d9a7a2c3f77e")]
+	[global::OpenPCR.Migration("226314b4-a508-4913-9be9-6684d8944dee")]
+	[global::OpenPCR.Migration("128dc4e2-5418-483d-8114-cd201a1b4100")]
+	[global::OpenPCR.Migration("fe20dcd1-eadc-4ea2-9dd8-f148846fea9b")]
+	[global::OpenPCR.Migration("78cea6cd-668b-4352-a355-46a7c6bc02c9")]
+	[global::OpenPCR.Migration("db1249b4-082b-4806-9e7d-a1fa0fe9218c")]
+	[global::OpenPCR.Migration("c8aa9575-785d-497f-9461-ff4c71165948")]
 	public TeamEnhanceParameter? CalculateTeam(bool enemy = false)
 	{
 		var team = enemy ? ActiveInput.EnemyTeam : ActiveInput.Team;
@@ -76,6 +84,7 @@ public sealed partial class GrowthCalculator
 		RuntimeBinding.Set(output, "roleBuffParameter", roles);
 		return output;
 	}
+	[global::OpenPCR.Migration("e41eb363-755c-4f81-96ae-a1096284ae37")]
 	private int GetTalentSkillLatestPageNum(RawSkillNode[] infos, int minPage)
 	{
 		// Native FirstOrDefault reads the first node, even for a synthetic mixed-page list.

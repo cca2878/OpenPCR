@@ -13,7 +13,6 @@ namespace Elements.Battle.Core
 
 		private static Yggdrasil<UbAbnormalData> staticSingletonTree;
 		private static IBattleManagerForUbAbnormalData staticBattleManager;
-		[global::OpenPCR.Migration("21385cee-8e14-40f7-ab0e-2e9abf4fcd49")]
 		private IBattleManagerForUbAbnormalData battleManager
 		{
 			[global::OpenPCR.Migration("688e4606-fd6f-4b85-914e-d33548d98b79")]

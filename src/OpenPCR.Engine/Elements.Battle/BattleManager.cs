@@ -37,11 +37,9 @@ namespace Elements.Battle
 		[global::OpenPCR.Runtime.Api.SerializeField]
 		private double energyStackValueDefeat = 300d;
 
-		[global::OpenPCR.Migration("3f5ee294-6f98-45fd-9d7b-6b29a2aed41e")]
 		[global::OpenPCR.Runtime.Api.SerializeField]
 		private double energyStackRatioDamagedFront = 0.5d;
 
-		[global::OpenPCR.Migration("d4ceeaad-c1dc-48cb-8ea4-e5cafdd67a4a")]
 		[global::OpenPCR.Runtime.Api.SerializeField]
 		private double energyStackRatioDamagedMiddle = 0.75d;
 
@@ -127,38 +125,35 @@ namespace Elements.Battle
 
 		private bool wasJudgeAllUnitPuppet;
 
-		[global::OpenPCR.ImplicitMigration("62cea572-bbff-4084-85c9-ac1559ad9107")][global::OpenPCR.Migration("85b1b33f-7863-4ef0-bd94-52482726d657")] public bool IsTrialClanBattle => BattleCategory == eBattleCategory.TRIAL_CLAN_BATTLE;
+		[global::OpenPCR.ImplicitMigration("62cea572-bbff-4084-85c9-ac1559ad9107")] public bool IsTrialClanBattle => BattleCategory == eBattleCategory.TRIAL_CLAN_BATTLE;
 
 
-		[global::OpenPCR.Migration("991d7ab0-a2f7-4cb6-a96f-c282d1d678f2")]
 		[global::OpenPCR.Runtime.Api.SerializeField]
 		private double energyGainValueSkillFront;
 
-		[global::OpenPCR.ImplicitMigration("5fd133af-c9a3-4c43-abf4-6625ec966f35")][global::OpenPCR.Migration("17775c1e-b376-41ed-a858-38099a9fd08c")] public double EnergyGainValieSkillFront => energyGainValueSkillFront;
+		[global::OpenPCR.ImplicitMigration("5fd133af-c9a3-4c43-abf4-6625ec966f35")] public double EnergyGainValieSkillFront => energyGainValueSkillFront;
 
-		[global::OpenPCR.Migration("0abb88b6-544b-4580-aae9-d59b8a85aca5")]
 		[global::OpenPCR.Runtime.Api.SerializeField]
 		private double energyGainValueSkillMiddle;
 
-		[global::OpenPCR.ImplicitMigration("b6bcaceb-def5-4548-a912-adc11c91a01f")][global::OpenPCR.Migration("c877fa78-98c4-45a8-a260-bf436a956a4f")] public double EnergyGainValieSkillMiddle => energyGainValueSkillMiddle;
+		[global::OpenPCR.ImplicitMigration("b6bcaceb-def5-4548-a912-adc11c91a01f")] public double EnergyGainValieSkillMiddle => energyGainValueSkillMiddle;
 
-		[global::OpenPCR.Migration("cf05a43a-01a0-4331-aa50-291294ce9ef1")]
 		[global::OpenPCR.Runtime.Api.SerializeField]
 		private double energyGainValueSkillBack;
 
-		[global::OpenPCR.ImplicitMigration("787ae692-0406-4b17-9f6b-93acc448d373")][global::OpenPCR.Migration("3d300dff-6ce9-4677-8b30-9092103a3f13")] public double EnergyGainValieSkillBack => energyGainValueSkillBack;
+		[global::OpenPCR.ImplicitMigration("787ae692-0406-4b17-9f6b-93acc448d373")] public double EnergyGainValieSkillBack => energyGainValueSkillBack;
 
 
 
-		[global::OpenPCR.ImplicitMigration("f819479f-316b-4971-90c4-d0a85cec3573")][global::OpenPCR.Migration("ce852dc5-d810-4971-a05f-6d493dd05dbc")] public double EnergyStackRatioDamagedFront => energyStackRatioDamagedFront;
+		[global::OpenPCR.ImplicitMigration("f819479f-316b-4971-90c4-d0a85cec3573")] public double EnergyStackRatioDamagedFront => energyStackRatioDamagedFront;
 
 
 
-		[global::OpenPCR.ImplicitMigration("3d4412cd-cb1b-4b29-80fc-d4b2816ed80b")][global::OpenPCR.Migration("37ed2039-940f-4600-862a-24d781cf4d6f")] public double EnergyStackRatioDamagedMiddle => energyStackRatioDamagedMiddle;
+		[global::OpenPCR.ImplicitMigration("3d4412cd-cb1b-4b29-80fc-d4b2816ed80b")] public double EnergyStackRatioDamagedMiddle => energyStackRatioDamagedMiddle;
 
 
 
-		[global::OpenPCR.ImplicitMigration("301c34a1-b2eb-4de8-90cd-4beca3c4e2a3")][global::OpenPCR.Migration("ec0a2811-19a4-45b9-8d4f-ad11b00fb89b")] public double EnergyStackRatioDamagedBack => energyStackRationDamageBack;
+		[global::OpenPCR.ImplicitMigration("301c34a1-b2eb-4de8-90cd-4beca3c4e2a3")] public double EnergyStackRatioDamagedBack => energyStackRationDamageBack;
 
 		[global::OpenPCR.Migration("fbbd1e26-2945-4cd7-8864-ed1ef8612599")] public int GetTriggerHpPercent() => battleProcessor.GetTriggerHpPercent();
 
@@ -171,7 +166,7 @@ namespace Elements.Battle
 
 
 
-		[global::OpenPCR.ImplicitMigration("0206ad01-0be6-49fe-b5aa-f75cb21dd6a8")][global::OpenPCR.Migration("ff3a98a6-5bb9-4058-bd50-049cc3fae340")] public double EnergyStackValueDefeat => energyStackValueDefeat;
+		[global::OpenPCR.ImplicitMigration("0206ad01-0be6-49fe-b5aa-f75cb21dd6a8")] public double EnergyStackValueDefeat => energyStackValueDefeat;
 
 
 		[global::OpenPCR.Migration("82c97313-e55a-4891-9f80-2f972ecedd5a")]
@@ -243,7 +238,7 @@ namespace Elements.Battle
 		}
 
 
-		[global::OpenPCR.ImplicitMigration("1ffb2619-2c8c-4352-a960-f57512553a97")][global::OpenPCR.Migration("af368bb2-2ad8-4283-90b4-5b6ddbcb16b4")] public bool IsMiniRaidBattle => BattleCategory == (eBattleCategory)66;
+		[global::OpenPCR.ImplicitMigration("1ffb2619-2c8c-4352-a960-f57512553a97")] public bool IsMiniRaidBattle => BattleCategory == (eBattleCategory)66;
 
 		public bool IsMiniRaidExtraPhase { get; private set; }
 
@@ -355,7 +350,7 @@ namespace Elements.Battle
 		private UIPanel backgroundPanel;
 		[SerializeField]
 		private UIPanel foregroundPanel;
-		[global::OpenPCR.Migration("4224a66a-9438-4bc4-a61a-27e4a162acd7")] private BaseBattleProcessor battleProcessor;
+		private BaseBattleProcessor battleProcessor;
 		private BattleLog battleLog;
 		private BattleCameraEffect battleCameraEffect;
 		private BattleEffectPool battleEffectPool;
@@ -368,7 +363,7 @@ namespace Elements.Battle
 		private StoryBattleData storyBattleDataPrefab;
 		private GameObject focusObject;
 		private CustomUIButton focusButton;
-		[global::OpenPCR.ImplicitMigration("884184b2-0746-42b7-8949-48403ee17724")][global::OpenPCR.Migration("f0b0c358-6a09-45d3-abf7-cd24871ca48e")] public Vector3 PlayCameraPos0 => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_PlayCameraPos0():OpenPCR.Runtime.Api.Vector3: runtime capability is unavailable.");
+		[global::OpenPCR.ImplicitMigration("884184b2-0746-42b7-8949-48403ee17724")] public Vector3 PlayCameraPos0 => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_PlayCameraPos0():OpenPCR.Runtime.Api.Vector3: runtime capability is unavailable.");
 
 		private float specialBattleStartStoryCounter { get; set; }
 		private Dictionary<int, List<FieldDataBase>> fieldDataDictionary { get; set; }
@@ -382,9 +377,8 @@ namespace Elements.Battle
 		public List<int> KillOrder { get; private set; }
 		public global::System.Int32 FrameCount { get; private set; }
 		public eBattleGameState GameState { get; private set; }
-		[global::OpenPCR.ImplicitMigration("2837d68d-7efb-487b-b557-d4562055d812")][global::OpenPCR.Migration("cdf47191-ccfd-46f8-98ed-c3d2dc3b8541")] public UnitUiCtrl UnitUiCtrl => viewBattle.UnitUiCtrl;
+		[global::OpenPCR.ImplicitMigration("2837d68d-7efb-487b-b557-d4562055d812")] public UnitUiCtrl UnitUiCtrl => viewBattle.UnitUiCtrl;
 
-		[global::OpenPCR.Migration("2703b8bd-a95e-45bb-aaf5-909385a7f306")]
 		public BattleDefineData BattleDefineData
 		{
 			[global::OpenPCR.Migration("68f9ee9d-4727-472f-a27a-1b102ab0cab0")]
@@ -393,10 +387,10 @@ namespace Elements.Battle
 		}
 
 		public float TimeLimit { get; set; }
-		[global::OpenPCR.ImplicitMigration("586f4cac-c942-4c3c-95e9-356062a2e78a")][global::OpenPCR.Migration("68af79a8-46f7-4100-aba5-8ff328f28afb")] public float StartLimitTimeForDefense => battleProcessor.GetStartTimeLimitForDefense();
-		[global::OpenPCR.ImplicitMigration("ab42ad00-8350-405f-ba73-05319a660895")][global::OpenPCR.Migration("313e461f-98c1-48b8-8b8c-d173d1042b8e")] public float TakeOverTimeForDefense => battleProcessor.GetTakeOverTimeForDefense();
-		[global::OpenPCR.ImplicitMigration("009f8faf-1280-43c6-8d44-3752bc01fa7d")][global::OpenPCR.Migration("7a5f81ac-93b9-4904-98cf-a0a3c4435116")] public bool IsShowBossGauge => battleProcessor.IsShowBossGauge();
-		[global::OpenPCR.ImplicitMigration("cbec07b9-a270-4306-9173-ba6db05eb395")][global::OpenPCR.Migration("e7fb4096-ea97-4e91-922a-a5278ff6a928")] private bool isTimeUp => TimeLimit <= 0f;
+		[global::OpenPCR.ImplicitMigration("586f4cac-c942-4c3c-95e9-356062a2e78a")] public float StartLimitTimeForDefense => battleProcessor.GetStartTimeLimitForDefense();
+		[global::OpenPCR.ImplicitMigration("ab42ad00-8350-405f-ba73-05319a660895")] public float TakeOverTimeForDefense => battleProcessor.GetTakeOverTimeForDefense();
+		[global::OpenPCR.ImplicitMigration("009f8faf-1280-43c6-8d44-3752bc01fa7d")] public bool IsShowBossGauge => battleProcessor.IsShowBossGauge();
+		[global::OpenPCR.ImplicitMigration("cbec07b9-a270-4306-9173-ba6db05eb395")] private bool isTimeUp => TimeLimit <= 0f;
 		public int CurrentWave { get; set; }
 		public List<UnitCtrl> FadeOutUnitList { get; set; }
 		public List<UnitCtrl> UnitList { get; set; }
@@ -413,10 +407,9 @@ namespace Elements.Battle
 		public eChargeSkillTurn ChargeSkillTurn { get; set; }
 		public UnitCtrl UnionBurstUseUnit { get; set; }
 		public int ServerDeadFrame { get; set; }
-		[global::OpenPCR.Migration("dc28a45e-6196-4843-9963-858cf342694a")] public int FrameRate { [global::OpenPCR.Migration("ff69757e-3577-4e7f-90c0-6a1eae3ec660")] get; [global::OpenPCR.Migration("27c0faa1-2df5-4811-96b0-78b36ebf9f95")] private set; }
+		public int FrameRate { [global::OpenPCR.Migration("ff69757e-3577-4e7f-90c0-6a1eae3ec660")] get; [global::OpenPCR.Migration("27c0faa1-2df5-4811-96b0-78b36ebf9f95")] private set; }
 		public float DeltaTime { get; private set; }
 
-		[global::OpenPCR.Migration("aafe2afe-b5ad-4ee7-a4c7-c37189cc31c7")]
 		public bool IsPlayingPauseEffect
 		{
 			[global::OpenPCR.Migration("bfceb63a-1645-4508-975d-e3270e5da066")]
@@ -441,7 +434,6 @@ namespace Elements.Battle
 		public List<RewardData> RewardList { get; private set; }
 		public bool IsBossBattle { get; private set; }
 
-		[global::OpenPCR.Migration("9b7e0001-0b87-4e46-bac3-e48d6dece803")]
 		public bool IsClanBattle
 		{
 			[global::OpenPCR.Migration("1c7ae911-4ed8-4576-9dc4-f9cf76a5b0ba")]
@@ -456,7 +448,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("8baf1c63-20e2-4f5b-b06c-7f053419c0e0")]
 		public bool IsDispTotalDamageBattle
 		{
 			[global::OpenPCR.Migration("ce6b35a0-0a5e-4251-bdd2-8c08870916f6")]
@@ -469,10 +460,9 @@ namespace Elements.Battle
 
 		public long TotalBossDamage { get; set; }
 		public long SekaiAccumulateDamage { get; set; }
-		[global::OpenPCR.ImplicitMigration("bfeeb733-d578-4327-b2f8-457540fb1f4c")][global::OpenPCR.Migration("a5a123f4-afcc-4d53-8450-dd36a3ca73ca")] public bool IsHatsuneQuest => BattleCategory == eBattleCategory.HATSUNE_BATTLE;
-		[global::OpenPCR.ImplicitMigration("ae6a12ea-3a7f-4deb-aab1-172173298d90")][global::OpenPCR.Migration("613469dd-0680-41ea-8739-d28c193e0392")] public bool IsHatsuneBoss => BattleCategory == eBattleCategory.HATSUNE_BOSS_BATTLE;
+		[global::OpenPCR.ImplicitMigration("bfeeb733-d578-4327-b2f8-457540fb1f4c")] public bool IsHatsuneQuest => BattleCategory == eBattleCategory.HATSUNE_BATTLE;
+		[global::OpenPCR.ImplicitMigration("ae6a12ea-3a7f-4deb-aab1-172173298d90")] public bool IsHatsuneBoss => BattleCategory == eBattleCategory.HATSUNE_BOSS_BATTLE;
 
-		[global::OpenPCR.Migration("990098e0-7d5f-4bcc-b5de-37fb04eaa2a6")]
 		public bool IsHatsuneBattle
 		{
 			[global::OpenPCR.Migration("778983db-8b53-4f3f-8c55-ae0b0390f46a")]
@@ -482,9 +472,8 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.ImplicitMigration("f1961a94-873e-4a29-807a-792f91299ca1")][global::OpenPCR.Migration("83780aec-1bf2-4006-947c-892dfa185df6")] public bool IsSpecialBattle => battleProcessor.IsSpecialBattle();
+		[global::OpenPCR.ImplicitMigration("f1961a94-873e-4a29-807a-792f91299ca1")] public bool IsSpecialBattle => battleProcessor.IsSpecialBattle();
 
-		[global::OpenPCR.Migration("de07546f-7465-484d-b0e9-a5a1cf48db72")]
 		public bool IsEndlessBattle
 		{
 			[global::OpenPCR.Migration("de9fb8f4-95f9-4373-9e56-7ebb84c258da")]
@@ -494,10 +483,9 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.ImplicitMigration("7254b1b6-8d6b-4881-8925-80efb1e597a2")][global::OpenPCR.Migration("e7832ada-74c2-498c-ac1a-23dd4b86a888")] public bool IsDefenseBattle => battleProcessor.IsDefenseBattle();
-		[global::OpenPCR.ImplicitMigration("776625ad-bc17-4d8c-ade8-357b51b35aa6")][global::OpenPCR.Migration("dc2b8ee9-69e1-4090-97f0-7d3314570c62")] public bool IsDefenseBattleInMode => battleProcessor.IsDefenseBattleInMode();
+		[global::OpenPCR.ImplicitMigration("7254b1b6-8d6b-4881-8925-80efb1e597a2")] public bool IsDefenseBattle => battleProcessor.IsDefenseBattle();
+		[global::OpenPCR.ImplicitMigration("776625ad-bc17-4d8c-ade8-357b51b35aa6")] public bool IsDefenseBattleInMode => battleProcessor.IsDefenseBattleInMode();
 
-		[global::OpenPCR.Migration("b1061f93-0833-4050-b5a0-a60fe8fae921")]
 		public bool IsTowerContent
 		{
 			[global::OpenPCR.Migration("d0bed498-b780-4d48-931a-886e2b212138")]
@@ -512,9 +500,8 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.ImplicitMigration("6d1691b7-9510-4e0d-9777-fdd83ce2a54c")][global::OpenPCR.Migration("18548423-2b98-4eeb-a04c-42c39758015a")] public bool IsHighRarityQuest => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_IsHighRarityQuest():System.Boolean (outside supported first-phase input/lifecycle scope)");
+		[global::OpenPCR.ImplicitMigration("6d1691b7-9510-4e0d-9777-fdd83ce2a54c")] public bool IsHighRarityQuest => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_IsHighRarityQuest():System.Boolean (outside supported first-phase input/lifecycle scope)");
 
-		[global::OpenPCR.Migration("81c24a03-c563-417a-a76b-0553569a4c32")]
 		public bool IsTowerReplayContent
 		{
 			[global::OpenPCR.Migration("ebe6155c-30b9-4cde-96de-9775e3e2f1a0")]
@@ -530,9 +517,8 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.ImplicitMigration("89b78e6e-5ad8-44a9-bceb-ece861ee01ca")][global::OpenPCR.Migration("06f7a3c5-bc6a-4d80-b244-064a5afd7c32")] public bool IsDungeonSpecialBattle => BattleCategory == eBattleCategory.DUNGEON_SPECIAL;
+		[global::OpenPCR.ImplicitMigration("89b78e6e-5ad8-44a9-bceb-ece861ee01ca")] public bool IsDungeonSpecialBattle => BattleCategory == eBattleCategory.DUNGEON_SPECIAL;
 
-		[global::OpenPCR.Migration("ead9b5ae-df33-4348-ac77-0d586727a8a7")]
 		public bool IsMainStoryRaidBattle
 		{
 			[global::OpenPCR.Migration("bb160d76-6be0-4f04-9654-97a25ed18a3a")]
@@ -547,13 +533,12 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.ImplicitMigration("dc678c9c-4d6e-4131-a60c-b373d0982a00")][global::OpenPCR.Migration("fbcf94f5-32db-40f9-af80-d9c78f98c13b")] public bool IsSubStoryRaidBattle => BattleCategory == eBattleCategory.LEGION_BATTLE_SUB;
+		[global::OpenPCR.ImplicitMigration("dc678c9c-4d6e-4131-a60c-b373d0982a00")] public bool IsSubStoryRaidBattle => BattleCategory == eBattleCategory.LEGION_BATTLE_SUB;
 
-		[global::OpenPCR.ImplicitMigration("57045210-c9ec-40fc-9609-9ed7f532d7d3")][global::OpenPCR.Migration("b2d779b8-15ef-4d83-9fa7-be99f2ab9c8d")] public bool IsSevenBoss => unchecked((uint)((int)BattleCategory - 57)) < 2u;
-		[global::OpenPCR.ImplicitMigration("75da0dbd-fe93-4cf8-add0-3882d7550617")][global::OpenPCR.Migration("c4b0ddf8-7789-4565-82be-04c01b0c521b")] public bool IsAcnBossBattle => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_IsAcnBossBattle():System.Boolean (outside supported first-phase input/lifecycle scope)");
-		[global::OpenPCR.ImplicitMigration("7671a403-71f5-411c-8cc5-c70fbf90891f")][global::OpenPCR.Migration("28503b71-1745-4ad7-a73b-fc644f0e0076")] public bool IsAcnSpeicalBattle => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_IsAcnSpeicalBattle():System.Boolean (outside supported first-phase input/lifecycle scope)");
+		[global::OpenPCR.ImplicitMigration("57045210-c9ec-40fc-9609-9ed7f532d7d3")] public bool IsSevenBoss => unchecked((uint)((int)BattleCategory - 57)) < 2u;
+		[global::OpenPCR.ImplicitMigration("75da0dbd-fe93-4cf8-add0-3882d7550617")] public bool IsAcnBossBattle => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_IsAcnBossBattle():System.Boolean (outside supported first-phase input/lifecycle scope)");
+		[global::OpenPCR.ImplicitMigration("7671a403-71f5-411c-8cc5-c70fbf90891f")] public bool IsAcnSpeicalBattle => throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BattleManager::get_IsAcnSpeicalBattle():System.Boolean (outside supported first-phase input/lifecycle scope)");
 
-		[global::OpenPCR.Migration("ab16c4dd-5dfc-4876-9c8b-21b5e45340ad")]
 		public bool IsAcnUnknownBattle
 		{
 			[global::OpenPCR.Migration("568a67f6-86dd-4f75-8bc5-4f5658c20387")]
@@ -572,7 +557,6 @@ namespace Elements.Battle
 		public bool IsSuspendLose { get; set; }
 		public long StartBattleUnixTime { get; set; }
 
-		[global::OpenPCR.Migration("d8fe49da-9aee-44eb-ade9-1bec8023ee14")]
 		private bool isArenaContents
 		{
 			[global::OpenPCR.Migration("71380c5f-5b67-46eb-80ae-51c7b6b6712e")]
@@ -587,7 +571,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("b670e99d-bd12-42c8-b306-26502599f21c")]
 		public bool IsArenaBattle
 		{
 			[global::OpenPCR.Migration("86a2392c-2086-47bb-aa63-190cd07459a6")]
@@ -602,7 +585,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("858aa890-34c4-4962-8977-96718fe7b5b4")]
 		private bool isArenaReplay
 		{
 			[global::OpenPCR.Migration("6c9f1f0c-0678-4307-9c8d-8f5dd7053be2")]
@@ -617,7 +599,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("1b0447ae-6235-4c87-94e0-42603682e5ed")]
 		public bool CanAllSetMode
 		{
 			[global::OpenPCR.Migration("4f8f4134-3d3d-436a-ac73-63dd6365f909")]
@@ -630,7 +611,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("d25fcede-ffed-40c5-9be4-1ff1e1de1b06")]
 		public bool CanReserveSkill
 		{
 			[global::OpenPCR.Migration("387da0c9-6235-4c76-8fd3-c6a3a4eb9256")]
@@ -643,7 +623,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("00407b65-c48d-432d-8e20-51865f5bf80a")]
 		public bool IsColosseumBattle
 		{
 			[global::OpenPCR.Migration("09e9a1a1-12bc-494e-86e2-6e3360603574")]
@@ -653,7 +632,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("806f10e6-c850-43bf-9125-ca1f9f03e600")]
 		public bool IsDomeBattle
 		{
 			[global::OpenPCR.Migration("75dd292c-06a8-4f29-bcad-9880fcbb804c")]
@@ -663,7 +641,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("6ec55939-2328-4e4a-889f-fa83b96c0472")]
 		public bool IsLabyrinth
 		{
 			[global::OpenPCR.Migration("8be05df9-772d-4ad6-a8d4-cfd984bf6221")]
@@ -673,7 +650,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("b7889829-296a-4306-aa8a-1604666d9985")]
 		public bool IsReplayContents
 		{
 			[global::OpenPCR.Migration("a21e0bba-e959-4562-a5a4-49e3a0a70a4d")]
@@ -683,7 +659,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("6e61b232-12ad-4cd2-8d2e-8ead6f75b80d")]
 		public bool CanQuadruple
 		{
 			[global::OpenPCR.Migration("5b4cbffc-d129-4886-b170-34ead754de97")]
@@ -745,7 +720,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("df95b081-fdf3-49cd-bf65-a77eeff00487")]
 		public bool IsTalentBonusEffectPlaying
 		{
 			[global::OpenPCR.Migration("3876d733-786e-48f4-bfd1-78459f2a2797")]
@@ -755,7 +729,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("27581252-31f4-4ea6-9826-4ab75e6ad1ed")]
 		public bool IsActiveUnitTalentFormationBonus
 		{
 			[global::OpenPCR.Migration("7421d226-f1ca-4253-ab78-06fbcb662ed9")]
@@ -792,10 +765,9 @@ namespace Elements.Battle
 		public int UnitCount { get; set; }
 		public bool BattleLogEnable { get; set; }
 		public BattleVoiceFlagManager BattleVoiceFlagMgr { get; set; }
-		[global::OpenPCR.Migration("9715869a-b673-4cc0-bdbd-aa6e0e9fed54")] public double DodgeTPRecoverRatio { [global::OpenPCR.Migration("00287d56-a1e4-45b7-bea6-a47ff13d62d7")] get; [global::OpenPCR.Migration("4abeb640-1cb6-455d-a995-726d5e423516")] private set; }
+		public double DodgeTPRecoverRatio { [global::OpenPCR.Migration("00287d56-a1e4-45b7-bea6-a47ff13d62d7")] get; [global::OpenPCR.Migration("4abeb640-1cb6-455d-a995-726d5e423516")] private set; }
 		private GameObject backgroundEffect { get; set; }
 
-		[global::OpenPCR.Migration("5ffe48d8-0e01-449c-a68f-ee80230731ad")]
 		public BattleLog BattleLog
 		{
 			[global::OpenPCR.Migration("7f87e948-c265-4842-b20c-c52578ea7db9")]
@@ -806,12 +778,11 @@ namespace Elements.Battle
 		}
 
 		public bool BattleReady { get; private set; }
-		[global::OpenPCR.ImplicitMigration("53f8c0af-3e19-4949-894d-db1695d053bd")][global::OpenPCR.Migration("aeba26bf-f0fe-42c6-9341-8f140d5e2ff6")] public bool IsValid => isValid;
+		[global::OpenPCR.ImplicitMigration("53f8c0af-3e19-4949-894d-db1695d053bd")] public bool IsValid => isValid;
 		public BattleAnimKitController MiddleGroundSpine { get; set; }
 		public BattleAnimKitController ForeGroundSpine { get; set; }
-		[global::OpenPCR.Migration("8f7b45cd-47b7-433e-8ffc-14738ad11421")] public int EnergyRecoveryRateMax { [global::OpenPCR.Migration("2b682287-7fa7-4409-87fb-9a4fb4a5d826")] get; [global::OpenPCR.Migration("4dc65cc9-3495-4df1-84aa-e68b6ae2e3de")] set; }
+		public int EnergyRecoveryRateMax { [global::OpenPCR.Migration("2b682287-7fa7-4409-87fb-9a4fb4a5d826")] get; [global::OpenPCR.Migration("4dc65cc9-3495-4df1-84aa-e68b6ae2e3de")] set; }
 
-		[global::OpenPCR.Migration("a89e68ac-2228-4ad1-907a-bff8c549d344")]
 		public long AllLogBarrierEffectValue
 		{
 			[global::OpenPCR.Migration("0e942def-cef7-4438-a7a9-bcacbc71d0e6")]
@@ -821,7 +792,6 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("4ebb609f-44c7-474f-8d99-262760154ede")]
 		public long AllLogBarrierStartValue
 		{
 			[global::OpenPCR.Migration("87df2a1f-0cab-4837-97d8-bc7735f07ca7")]
@@ -831,9 +801,8 @@ namespace Elements.Battle
 			}
 		}
 
-		[global::OpenPCR.Migration("592eb798-19ed-4948-bdca-fc5bddf04cf4")] public bool NewAllLogBarrierEnabled { [global::OpenPCR.Migration("7e78e895-bdb8-4445-b6f6-ea55910f7216")] get; [global::OpenPCR.Migration("8c3432a8-74f2-4bb4-a2fa-4004d2a98b12")] set; }
+		public bool NewAllLogBarrierEnabled { [global::OpenPCR.Migration("7e78e895-bdb8-4445-b6f6-ea55910f7216")] get; [global::OpenPCR.Migration("8c3432a8-74f2-4bb4-a2fa-4004d2a98b12")] set; }
 
-		[global::OpenPCR.Migration("5c1031c1-17b8-4ed1-a148-33616120467f")]
 		public bool IsReleaseSlipDamageLogBarrier
 		{
 			[global::OpenPCR.Migration("c00517a7-cb73-42b4-834f-cd18e3522264")]
@@ -845,7 +814,7 @@ namespace Elements.Battle
 
 		private bool allStandByDone { get; set; }
 		private bool isPlayGuestCutin { get; set; }
-		[global::OpenPCR.Migration("de44dfe9-e93a-4691-a689-0e203aec4a93")] public bool IsGuestCutinPlaying { [global::OpenPCR.Migration("e35ae0c5-e160-4254-977e-9ca419c133d7")] get; [global::OpenPCR.Migration("ea287f07-a8cc-4911-856b-32566950e621")] set; }
+		public bool IsGuestCutinPlaying { [global::OpenPCR.Migration("e35ae0c5-e160-4254-977e-9ca419c133d7")] get; [global::OpenPCR.Migration("ea287f07-a8cc-4911-856b-32566950e621")] set; }
 		public long AbsorberValue { get; set; }
 
 		public bool MuteVoice { get; set; }
@@ -876,11 +845,11 @@ namespace Elements.Battle
 			});
 		}
 
-		[global::OpenPCR.ImplicitMigration("faba200c-3478-44ae-bcd5-3725e410939e")][global::OpenPCR.Migration("97b92a5e-c7e2-459e-9e53-650a7089b803")] public bool IsAdminChanging => isAdminChanging;
+		[global::OpenPCR.ImplicitMigration("faba200c-3478-44ae-bcd5-3725e410939e")] public bool IsAdminChanging => isAdminChanging;
 
-		[global::OpenPCR.ImplicitMigration("15aebd4a-b46b-45ad-98f1-89e52240a6b3")][global::OpenPCR.Migration("f8bedb22-47bf-48c9-8470-89729b6252bf")] public bool IsUekTowerBattleContent => BattleCategory == eBattleCategory.UEK_BOSS_BATTLE;
+		[global::OpenPCR.ImplicitMigration("15aebd4a-b46b-45ad-98f1-89e52240a6b3")] public bool IsUekTowerBattleContent => BattleCategory == eBattleCategory.UEK_BOSS_BATTLE;
 
-		[global::OpenPCR.ImplicitMigration("fa346e7c-c55c-471c-8a61-8a391b09ac25")][global::OpenPCR.Migration("ff2080b2-5431-4fa8-8ced-1327f73ded30")] public bool IsSpaceBattle => BattleCategory == eBattleCategory.SPACE_BATTLE;
+		[global::OpenPCR.ImplicitMigration("fa346e7c-c55c-471c-8a61-8a391b09ac25")] public bool IsSpaceBattle => BattleCategory == eBattleCategory.SPACE_BATTLE;
 
 		[global::OpenPCR.Migration("e4f457bb-2301-435c-9c0a-194829fafe3f")]
 		public UnitCtrl GetBossUnit()

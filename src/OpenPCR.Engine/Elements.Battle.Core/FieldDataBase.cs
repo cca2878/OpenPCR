@@ -25,12 +25,12 @@ namespace Elements.Battle.Core
 		public eFieldTargetType FieldTargetType { get; set; }
 		public List<BasePartsData> TargetList { get; set; }
 		public List<UnitCtrl> AllTargetList { get; set; }
-		[global::OpenPCR.ImplicitMigration("aade98c8-aef6-49c0-9a37-cb2a1f409896")][global::OpenPCR.Migration("72364d79-5a67-4b23-b4b0-e6082638b600")] protected IBattleManagerForFieldDataBase battleManager => staticBattleManager;
+		[global::OpenPCR.ImplicitMigration("aade98c8-aef6-49c0-9a37-cb2a1f409896")] protected IBattleManagerForFieldDataBase battleManager => staticBattleManager;
 		public UnitCtrl PauseTarget { get; set; }
 		public Skill Skill { get; set; }
 		public UnitCtrl Source { get; set; }
 		protected int fieldIndex { get; private set; }
-		[global::OpenPCR.ImplicitMigration("f3011440-33e0-48ab-9080-3ce70f65e0db")][global::OpenPCR.Migration("b5476143-fbb3-4a2b-a163-ba7f1d6810d1")] protected IBattleEffectPool battleEffectPool => staticBattleEffectPool;
+		[global::OpenPCR.ImplicitMigration("f3011440-33e0-48ab-9080-3ce70f65e0db")] protected IBattleEffectPool battleEffectPool => staticBattleEffectPool;
 		public GameObject UniqueEffectPrefab { get; set; }
 		public GameObject UniqueEffectPrefabLeft { get; set; }
 		private bool stopFlag { get; set; }

@@ -37,7 +37,6 @@ namespace Elements.Battle.Core
 		public global::Elements.UnitCtrl Source { get; set; }
 		public bool IsEnvironmentAbnormalState { get; set; }
 
-		[global::OpenPCR.Migration("89ce0e44-a691-4692-a4bb-95e3aae87c70")]
 		protected global::Elements.Battle.IBattleEffectPool battleEffectPool
 		{
 			[global::OpenPCR.Migration("b2225ba3-101e-4311-9f1e-1f42be7343fd")]

@@ -23,8 +23,8 @@ namespace Elements.Battle.Core
 		public float Duration { get; set; }
 		public List<ActionParameter> TargetActions { get; set; }
 		public Skill Skill { get; set; }
-		[global::OpenPCR.ImplicitMigration("72d33fd8-a61b-4d47-ad92-8ff45c768530")][global::OpenPCR.Migration("b81034f3-b05f-4f4a-97e4-75a62b5fb218")] protected IBattleEffectPool battleEffectPool => staticBattleEffectPool;
-		[global::OpenPCR.ImplicitMigration("98e0e726-6ac1-4b7b-ae17-aff3ee1e412a")][global::OpenPCR.Migration("63a791c5-43b1-4087-b66f-91ddd8a51e41")] private IBattleManagerForUnitActionController battleManager => staticBattleManager;
+		[global::OpenPCR.ImplicitMigration("72d33fd8-a61b-4d47-ad92-8ff45c768530")] protected IBattleEffectPool battleEffectPool => staticBattleEffectPool;
+		[global::OpenPCR.ImplicitMigration("98e0e726-6ac1-4b7b-ae17-aff3ee1e412a")] private IBattleManagerForUnitActionController battleManager => staticBattleManager;
 
 		[global::OpenPCR.Migration("d4a5b43e-c696-4c4b-91f8-5ffd5da46a35")]
 		public AllUnitSealDamageCutData()

@@ -1,5 +1,6 @@
 namespace Elements
 {
+	[global::OpenPCR.Migration("8ef2cfc6-76fa-4da5-bc09-8ecaa60641e8")]
 	public enum eAnimKitType
 	{
 		SD_NORMAL,

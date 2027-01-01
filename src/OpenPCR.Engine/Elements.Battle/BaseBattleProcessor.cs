@@ -47,7 +47,7 @@ namespace Elements.Battle
 			return null;
 		}
 
-		[global::OpenPCR.Migration("c9a24bdf-64e1-409e-8f0a-180d8c163298")] public abstract long GetTalentBonusPermyriad(int _talentId, int _count);
+		public abstract long GetTalentBonusPermyriad(int _talentId, int _count);
 		protected UserData userData;
 		protected TempData tempData;
 		protected SoundManager soundManager;
@@ -100,7 +100,7 @@ namespace Elements.Battle
 		public virtual void FinishWave()
 		{ throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BaseBattleProcessor::FinishWave():System.Void (outside first-phase wave boundary)"); }
 
-		[global::OpenPCR.Migration("574b2a1f-5247-4aad-b515-0fe55cd5ff3b")] public abstract void FinishBattle();
+		public abstract void FinishBattle();
 
 		[global::OpenPCR.Migration("e8154e94-fd13-4987-a7b6-8fa4bf9f3048")]
 		public virtual bool IsDisplayBossHpUi()
@@ -277,7 +277,7 @@ namespace Elements.Battle
 			_enemyList = tempData.BattleStageData.CurrentBattleWaves[_waveIdx];
 		}
 
-		[global::OpenPCR.Migration("d0eb311b-75b6-4274-bf08-7db987ccff77")] public abstract List<UnitParameter> GetGenerateExtraEffectEnemy(int _waveIndex);
+		public abstract List<UnitParameter> GetGenerateExtraEffectEnemy(int _waveIndex);
 		[global::OpenPCR.Migration("66178f00-6cfd-4eae-a61a-3729593ce048")]
 		protected List<UnitParameter> CreateExtraEffectEnemy(MasterExtraEffectData.ExtraEffectData _extraEffect)
 		{
@@ -410,7 +410,7 @@ namespace Elements.Battle
 			soundManager = null;
 		}
 
-		[global::OpenPCR.Migration("26822cf5-c340-46e6-8cbf-06f1ea38562f")] public abstract int GetSystemId();
+		public abstract int GetSystemId();
 		[global::OpenPCR.Migration("c6973788-9ebd-49b8-8965-5fe0ca2ecc6e")]
 		public virtual void PlayTimeup(Action _callback)
 		{
@@ -674,7 +674,7 @@ namespace Elements.Battle
 			return result;
 		}
 
-		[global::OpenPCR.Migration("e8f73d12-b43b-4553-a1dc-6d41b642b859")] public abstract List<BattleManager.BonusEnemyData> GetExtraEffectEnemyData(BattleDefine.eExtraEffectExecTiming _timing);
+		public abstract List<BattleManager.BonusEnemyData> GetExtraEffectEnemyData(BattleDefine.eExtraEffectExecTiming _timing);
 		[global::OpenPCR.Migration("c143c44c-a1d3-4cf6-b410-2b02c3778a86")]
 		public virtual int GetTimeStartStoryId()
 		{
@@ -703,7 +703,7 @@ namespace Elements.Battle
 			return battleManager.IsActiveUnitTalentFormationBonus && battleManager.CurrentWave < 1;
 		}
 
-		[global::OpenPCR.Migration("b8319f27-798f-49f9-b6aa-77a5537e1115")] public abstract bool IsShowEffectiveIcon(int _unitId);
+		public abstract bool IsShowEffectiveIcon(int _unitId);
 		[global::OpenPCR.Migration("e2e6819b-a5ee-46e6-ab41-b49c1de3a5c7")]
 		public virtual IEnumerator LoadWinTextResource()
 		{

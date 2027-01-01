@@ -9,8 +9,8 @@ namespace Elements
 	[Serializable]
 	public class SkillEffectBase
 	{
-		[global::OpenPCR.Migration("dec96a6f-966d-4d2e-8e85-993238143777")] public GameObject Prefab;
-		[global::OpenPCR.Migration("d35d04c7-ccc8-41f3-a01a-0efc4a817acc")] public GameObject PrefabLeft;
+		public GameObject Prefab;
+		public GameObject PrefabLeft;
 		public float[] ExecTime = new float[1];
 		public bool IsReaction;
 		public bool TargetActionIsReflexive;

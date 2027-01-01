@@ -37,6 +37,7 @@ public sealed partial class GrowthCalculator : IDisposable
 	}
 	public PreparedUnit CalculateUnit(int originalUnitId, bool isClanSupportOrReplay = false)
 		=> PrepareUnitProducts(PrepareOwnedGrowth(originalUnitId), isClanSupportOrReplay);
+	[global::OpenPCR.Migration("f82cbefa-7d30-45ed-8ea9-19441f60a942")]
 	private PreparedUnit PrepareUnitProducts(UnitData unique, bool isClanSupportOrReplay)
 	{
 		int originalUnitId = unique.Id;
@@ -92,12 +93,14 @@ public sealed partial class GrowthCalculator : IDisposable
 	}
 	internal int Rarity(UnitData unit) => (int)unit.UnitRarity != 5 || !ActiveInput.ChangeRarityReleased || (int)unit.BattleRarity == 0 ? (int)unit.UnitRarity : (int)unit.BattleRarity;
 	// UnitUtility.round: truncate, half threshold, relative double epsilon.
+	[global::OpenPCR.Migration("d1480b19-a6c6-4216-8e4e-60641e954561")]
 	internal static int round(double value)
 	{
 		int truncated = OpenPCR.NativeNumeric.ToInt32(value);
 		bool approximate = Math.Abs(value - (truncated + 0.5)) < Math.Max(1E-14 * Math.Max(Math.Abs(value), Math.Abs(truncated + 0.5)), 2.220446049250313E-16);
 		return value - truncated >= 0.5 || approximate ? unchecked(truncated + 1) : truncated;
 	}
+	[global::OpenPCR.Migration("140ebbd6-217c-435c-a313-279dc344e668")]
 	private static double DecimalDouble(float value) => (double)(decimal)value;
 	// Native CreateCopyData, before any immutable prepared binding exists.
 	internal static UnitData CopyForGrowth(UnitData source) => PreparedParameterProducts.Clone(source);
@@ -106,6 +109,9 @@ public sealed partial class GrowthCalculator : IDisposable
 		var result = new SkillLevelInfo(); result.SetSkillId(id); result.SetSkillLevel(level); result.SetSlotNumber(slot); return result;
 	}
 	private double Float(GrowthMasterData.Row? row, int type) => row?.Double(Columns[type - 1]) ?? 0;
+	[global::OpenPCR.Migration("6440bc6d-d209-4318-a746-563e7e67ca22")]
+	[global::OpenPCR.Migration("db32c2aa-b6e8-4137-bc23-6b0361ef94f7")]
+	[global::OpenPCR.Migration("0ea7dc31-89f5-48a6-8000-69cc16817484")]
 	internal int CalcUnitBaseParameter(int type, int id, int level, int rarity, int rank)
 	{
 		if (type is < 1 or > 17) return 0;
@@ -117,6 +123,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		double rankGrowth = type <= 6 ? growth * rank : 0;
 		return round(promotion + (growth * level + initial) + rankGrowth + DecimalDouble((float)Float(master.Find("promotion_bonus", "unit_id", id, "promotion_level", rank), type)));
 	}
+	[global::OpenPCR.Migration("310fbd56-3859-4bf5-8716-7e62edf6fef9")]
 	internal int calcUnitBaseParameterWithoutPromotionBonusRank(int type, int id, int level, int rarity, int rank)
 	{
 		if (type is < 1 or > 17) return 0;
@@ -130,6 +137,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		double rankGrowth = type <= 6 ? growth * v : 0;
 		return round(promotion + (growth * level + initial) + rankGrowth);
 	}
+	[global::OpenPCR.Migration("e32a5b22-a77c-46bb-9908-159e8ce7a0ab")]
 	private double calcEquipParameterWithoutUniqueEquip(int type, List<EquipSlot>? slots)
 	{
 		double sum = 0;
@@ -149,6 +157,8 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return sum;
 	}
+	[global::OpenPCR.Migration("a03e1365-59fb-4cf5-b593-b46b8112f7a4")]
+	[global::OpenPCR.Migration("d7047c7d-8155-4a20-8f07-65ebae539e4f")]
 	internal int CalcEquipParameter(int type, UnitData unit)
 	{
 		double sum = calcEquipParameterWithoutUniqueEquip(type, unit.EquipSlot);
@@ -212,6 +222,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return round(sum);
 	}
+	[global::OpenPCR.Migration("59dab0dc-2ade-4134-839f-1bb603e208c8")]
 	private void CalcParamAndSkill(UnitData unit, int? baseLevel = null, int? baseRarity = null, int? baseRank = null)
 	{
 		var parameter = new UnitParam();
@@ -223,6 +234,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		int converted = Conversion(unit.Id, unit.UnitRarity);
 		if (converted != (int)unit.Id) SetConversionSkill(unit, converted);
 	}
+	[global::OpenPCR.Migration("674d02c6-f171-4553-a594-dcedaf019bbd")]
 	private void SetConversionSkill(UnitData unit, int id)
 	{
 		var skills = master.Require("unit_skill_data", ("unit_id", id));
@@ -234,6 +246,9 @@ public sealed partial class GrowthCalculator : IDisposable
 		if (unit.ExSkill.Count == 0) unit.ExSkill.Add(new SkillLevelInfo());
 		unit.ExSkill[0].SetSkillId(skills.Int("ex_skill_evolution_1")); unit.ExSkill[0].SetSlotNumber(0);
 	}
+	[global::OpenPCR.Migration("76ad03ac-041e-42d7-8073-369497cd0ccc")]
+	[global::OpenPCR.Migration("c7b5d57a-2cf2-4203-8bff-4c9b4285a8f1")]
+	[global::OpenPCR.Migration("3df38844-e0ae-4648-b1f0-8a3903af2661")]
 	private void AddCharaStoryBonusParamEachUnit(UnitData unit)
 	{
 		unit.SetBonusParam(null!);
@@ -351,6 +366,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		object scalar = value.GetType().GetProperty((shortNames ? ShortFields : Fields)[type - 1])!.GetValue(value)!;
 		return type == 1 ? (long)scalar : (int)scalar;
 	}
+	[global::OpenPCR.Migration("1317cb8e-2d4a-4a00-b067-d1f6b457d5ce")]
 	private int HighRarityParameter(UnitData unit, int type)
 	{
 		var slots = unit.UnlockRarity6Item;
@@ -365,6 +381,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return sum;
 	}
+	[global::OpenPCR.Migration("f6180de6-b239-48ba-8b8e-55951889ad06")]
 	private int Unlock(UnitData unit, int type)
 	{
 		var slots = unit.UnlockRarity6Item;
@@ -378,6 +395,32 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return sum;
 	}
+	[global::OpenPCR.Migration("5c424408-6260-4525-9926-abfddcd5f44d")]
+	[global::OpenPCR.Migration("322aeda4-fe9c-4d17-b3b7-2fb08fb16534")]
+	[global::OpenPCR.Migration("356d371d-a5c0-4cc5-bdb7-6842d187d9bb")]
+	[global::OpenPCR.Migration("031b49ae-23f0-4ee0-b46c-5404e8e3098e")]
+	[global::OpenPCR.Migration("a324da66-151e-4dd2-a531-28c8a2f07ef1")]
+	[global::OpenPCR.Migration("7b2955f3-a86c-4035-a9c9-da25df8487d4")]
+	[global::OpenPCR.Migration("8c985a12-55eb-4b34-963b-8950399ccdea")]
+	[global::OpenPCR.Migration("6309f48f-f5f8-4dc2-934a-59447354ae96")]
+	[global::OpenPCR.Migration("86079df8-b2d0-42ec-9b61-d8189e70ba97")]
+	[global::OpenPCR.Migration("8144b9e1-cb50-4c0c-a66b-dab410392503")]
+	[global::OpenPCR.Migration("0a6c4301-ffaf-4d7b-be16-69e4abb0021e")]
+	[global::OpenPCR.Migration("daae5e4a-1170-411f-bf89-a7b2e3d61693")]
+	[global::OpenPCR.Migration("5077b6e1-85fe-4dfb-88f1-32aa4af1065a")]
+	[global::OpenPCR.Migration("af57c2cf-f915-423a-98da-a9166da81415")]
+	[global::OpenPCR.Migration("8d998ab1-f4d6-4619-ad3d-d61459f2b54e")]
+	[global::OpenPCR.Migration("6af576e7-2a45-454d-b52b-b4432238a004")]
+	[global::OpenPCR.Migration("8f31973c-fe18-445e-905c-5fee01fb57d0")]
+	[global::OpenPCR.Migration("458776ef-c5ae-4a26-9957-816dc2a0dc98")]
+	[global::OpenPCR.Migration("545ab656-a114-480c-8dc8-891c453045ad")]
+	[global::OpenPCR.Migration("e863750c-e106-4c0f-8a5b-078e6cf3cb3c")]
+	[global::OpenPCR.Migration("a368ad2b-be00-42cb-9051-604554059309")]
+	[global::OpenPCR.Migration("0c4c9f6d-8edf-43b9-a2fa-27c2092e700d")]
+	[global::OpenPCR.Migration("d6eb65b3-0a10-49ac-b4f1-5c015405537c")]
+	[global::OpenPCR.Migration("68424fe3-9b81-4ab4-ba1e-bf971ecf6734")]
+	[global::OpenPCR.Migration("82cde2b0-7d68-4b4f-9d56-073f8d6bd0d1")]
+	[global::OpenPCR.Migration("58fb99f6-2702-410c-a2a1-b4658c21d885")]
 	internal long GetTotalParam(UnitData unit, int type)
 	{
 		long sum = unchecked(ReadStatus(unit.UnitParam.BaseParam, type) + ReadStatus(unit.UnitParam.EquipParam, type));
@@ -396,6 +439,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return Math.Max(sum, 0);
 	}
+	[global::OpenPCR.Migration("47c0dca8-8669-4d17-bf78-63d2bf697eae")]
 	internal long CalcUnitParameterForDamagedEnergy(UnitData unit, int type)
 	{
 		long value = calcUnitBaseParameterWithoutPromotionBonusRank(type, unit.Id, unit.UnitLevel, Rarity(unit), (int)unit.PromotionLevel);

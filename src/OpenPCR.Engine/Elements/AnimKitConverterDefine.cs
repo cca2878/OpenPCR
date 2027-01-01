@@ -7,6 +7,7 @@ namespace Elements
 {
 	public class AnimKitConverterDefine
 	{
+		[global::OpenPCR.Migration("8063e4a4-18e7-4756-8ddb-fb77a16715cc")]
 		public delegate void CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion);
 
 		public class ConverterData

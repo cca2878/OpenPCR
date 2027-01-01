@@ -20,7 +20,6 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("2cfeaab6-b8c2-4f90-9fc9-0ab21df9cbd2")]
 		public global::System.Collections.IEnumerator @GetEnumerator() { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 
-		[global::OpenPCR.Migration("693e9626-60b5-44a7-b305-b2a58c3dcf1d")]
 		public bool @isPlaying
 		{
 
@@ -43,7 +42,6 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("12ace3fa-cffc-4902-ae9e-77867d9ea976")]
 		public @AnimationState() { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 
-		[global::OpenPCR.Migration("6fe38995-30a6-42be-8d11-e922c759781c")]
 		public float @speed
 		{
 
@@ -93,7 +91,6 @@ namespace OpenPCR.Runtime.Api
 	public unsafe struct @AnimatorStateInfo
 	{
 
-		[global::OpenPCR.Migration("f8f40b60-917a-464d-b1a9-d21f699eb64e")]
 		public float @normalizedTime
 		{
 

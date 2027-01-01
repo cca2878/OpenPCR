@@ -10,6 +10,8 @@ namespace OpenPCR.Growth;
 
 public sealed partial class GrowthCalculator
 {
+	[global::OpenPCR.Migration("2eb85d49-8b26-4e72-9dd0-e0d3f48249cc")]
+	[global::OpenPCR.Migration("f31af77c-0b3f-457c-bd5b-10ff55cdbf81")]
 	internal int getEquipmentParam(List<ExtraEquipSlot> slots, int index, int type)
 	{
 		if (slots.Count == 0) return 0;
@@ -29,6 +31,7 @@ public sealed partial class GrowthCalculator
 	}
 	private RawExEquipment InventoryEquipment(int serial) => ActiveInput.ExEquipment.TryGetValue(serial, out var item)
 		? item : throw new InvalidDataException("Missing EX inventory serial: " + serial);
+	[global::OpenPCR.Migration("bb4ab24b-493b-4041-8422-d241b2d8662a")]
 	private int InventoryEquipmentParam(int serial, int type)
 	{
 		var info = InventoryEquipment(serial);
@@ -42,6 +45,7 @@ public sealed partial class GrowthCalculator
 		return value;
 	}
 	private GrowthMasterData.Row[] EnhanceRows(int rarity) => master.GroupBy("ex_equipment_enhance_data", "rarity", rarity);
+	[global::OpenPCR.Migration("ca949f8f-8b1d-4992-b2cf-49ff53f27b3f")]
 	private int CalcExtraEquipEnhanceLv(int rarity, int point)
 	{
 		if (rarity > 4) return 0;
@@ -49,6 +53,8 @@ public sealed partial class GrowthCalculator
 		foreach (var row in rows) if (row.Int("total_point") > point) return row.Int("enhance_level") - 1;
 		return rows.Last().Int("enhance_level");
 	}
+	[global::OpenPCR.Migration("5ea5ec9e-f90a-484d-85c7-be54d3572d5a")]
+	[global::OpenPCR.Migration("bf8dd25e-db5a-4998-b34e-eaae5c2c9331")]
 	private int GetExEquipmentIntValue(GrowthMasterData.Row row, int type, int enhance)
 	{
 		int value = row.Int("default_" + Columns[type - 1]);
@@ -57,6 +63,7 @@ public sealed partial class GrowthCalculator
 		if (max == 0 || enhance < 0 || enhance > max) throw new InvalidDataException("EX enhancement outside Native cache range.");
 		return OpenPCR.NativeNumeric.ToInt32(Math.Ceiling(((double)enhance / max) * unchecked(row.Int("max_" + Columns[type - 1]) - value) + value));
 	}
+	[global::OpenPCR.Migration("30991ef0-929a-43b3-88e2-ba160b1cc829")]
 	private int SubValue(int group, int type, int step)
 	{
 		var row = master.Require("ex_equipment_sub_status", "group_id", group, "status", type);

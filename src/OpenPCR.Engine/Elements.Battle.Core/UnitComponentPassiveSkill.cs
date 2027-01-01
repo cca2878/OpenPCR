@@ -130,7 +130,7 @@ namespace Elements.Battle.Core
 		}
 
 		private long talentFormationBonusPermyriad;
-		[global::OpenPCR.ImplicitMigration("f203365a-257e-4682-8984-9e6941430c90")][global::OpenPCR.Migration("9e1f6416-ca01-4a5e-8ec5-52bbdf89198f")] public long TalentFormationBonusPermyriad => talentFormationBonusPermyriad;
+		[global::OpenPCR.ImplicitMigration("f203365a-257e-4682-8984-9e6941430c90")] public long TalentFormationBonusPermyriad => talentFormationBonusPermyriad;
 
 		[global::OpenPCR.Migration("8fe001a7-26b2-4193-be3e-79ec16b815a3")]
 		public void SetTalentFormationBonus(Dictionary<int, long> _talentFormationBonusDictionary)

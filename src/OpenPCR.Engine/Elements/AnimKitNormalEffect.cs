@@ -307,6 +307,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("471d0867-9a49-4499-b05b-d52ce288fbad")]
 		private enum eSortOrder
 		{
 			DEFAULT,
@@ -316,6 +317,7 @@ namespace Elements
 			TOP_BACK
 		}
 
+		[global::OpenPCR.Migration("776aae90-2f28-4dd6-ab4f-521f4f79ad46")]
 		private enum eSortOrderType
 		{
 			FRONT_OF_FX,

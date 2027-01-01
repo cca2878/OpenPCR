@@ -19,7 +19,7 @@ namespace Elements.Battle.Core
 		public OnActionEndDelegate OnActionEnd;
 		public bool IsSearchAndSorted;
 		public bool IsAlwaysChargeEnegry;
-		[global::OpenPCR.ImplicitMigration("f52d6e5c-b28b-44f5-b679-511d0b9ae2de")][global::OpenPCR.Migration("3d209a21-5081-476c-b3b2-f13246bb8394")] protected IBattleManagerForActionParameter battleManager => staticBattleManager;
+		[global::OpenPCR.ImplicitMigration("f52d6e5c-b28b-44f5-b679-511d0b9ae2de")] protected IBattleManagerForActionParameter battleManager => staticBattleManager;
 		public eTargetAssignment TargetAssignment { get; set; }
 		public int TargetNum { get; set; }
 		public int ActionDetail1 { get; set; }
@@ -31,7 +31,7 @@ namespace Elements.Battle.Core
 		public List<int> ActionChildrenIndexes { get; set; }
 		public List<NormalSkillEffect> ActionEffectList { get; set; }
 		public AbnormalStateFieldAction AbnormalStateFieldAction { get; set; }
-		[global::OpenPCR.Migration("115b232e-bee6-4dcb-81d2-ed775e66c58e")] public bool IsEnvironmentAbnormalState { [global::OpenPCR.Migration("04260fa8-3c4c-4a24-8120-1a0d5f305eae")] get; [global::OpenPCR.Migration("9bc59f5f-70cf-4786-8b55-5620d768c07c")] set; }
+		public bool IsEnvironmentAbnormalState { [global::OpenPCR.Migration("04260fa8-3c4c-4a24-8120-1a0d5f305eae")] get; [global::OpenPCR.Migration("9bc59f5f-70cf-4786-8b55-5620d768c07c")] set; }
 		public bool CancelByIfForAll { get; set; }
 		public int ContinuousTargetCount { get; set; }
 		public AnimationCurve KnockAnimationCurve { get; set; }
@@ -245,7 +245,6 @@ namespace Elements.Battle.Core
 			return value;
 		}
 
-		[global::OpenPCR.Migration("6c3063c7-c758-4065-ba48-1f3c085c7c4c")]
 		protected global::Elements.Battle.IBattleEffectPool battleEffectPool
 		{
 			[global::OpenPCR.Migration("3a76ee5a-b66d-4611-8931-a3c016375b08")]
@@ -255,7 +254,6 @@ namespace Elements.Battle.Core
 			}
 		}
 
-		[global::OpenPCR.Migration("ec2105eb-2242-428d-8932-63ae8bdbcf31")]
 		protected global::Elements.Battle.IBattleLog battleLog
 		{
 			[global::OpenPCR.Migration("7994eaa3-223b-42a7-854a-e9f5816b8383")]

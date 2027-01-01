@@ -6,6 +6,7 @@ namespace OpenPCR.AnimKit
 {
 	public class Pool<T> where T : class, new()
 	{
+		[global::OpenPCR.Migration("3deadf09-f33f-4b5d-8a79-fbee50bae622")]
 		public interface IPoolable
 		{
 			void Reset();

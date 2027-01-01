@@ -395,6 +395,6 @@ namespace Elements.Battle.Core
 			}
 		}
 
-		[global::OpenPCR.Migration("37c79964-3edb-4f7e-a3e7-426cb0e665b5")] public bool IsCoolDown { [global::OpenPCR.Migration("0acbeff2-7608-4589-a849-b5546492d686")] get { return unionBurstCoolDownTime > 0f; } }
+		public bool IsCoolDown { [global::OpenPCR.Migration("0acbeff2-7608-4589-a849-b5546492d686")] get { return unionBurstCoolDownTime > 0f; } }
 	}
 }

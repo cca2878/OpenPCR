@@ -22,7 +22,7 @@ namespace Elements
 			REFLEXIVE_NORMAL_NOT_CONSIDER_BODY_WIDTH
 		}
 
-		[global::OpenPCR.Migration("c1f71186-9b8e-4d01-bf12-215e0b6b587a")] public new FixedTransformMonoBehavior.FixedTransform transform;
+		public new FixedTransformMonoBehavior.FixedTransform transform;
 		public ActionParameterOnPrefabDetail AttackDetail;
 		public bool UseDefaultDelay = true;
 		public Skill Attack;
@@ -51,10 +51,10 @@ namespace Elements
 		public bool ContinuousActionEndDone { get; set; }
 		private bool isUnionBurstOnlyOwner { get; set; }
 		private bool updateBranchMotionRunning { get; set; }
-		[global::OpenPCR.ImplicitMigration("3d0836f0-1380-4ec4-85c3-5c0d0f01f03a")][global::OpenPCR.Migration("c50ee2f3-7ad8-436d-87f6-6037987e0fc4")] private IBattleManagerForUnitActionController battleManager => staticBattleManager;
-		[global::OpenPCR.ImplicitMigration("4d5b24a7-9115-4d45-a1b7-bd6777dd59f5")][global::OpenPCR.Migration("1cd47414-110b-4bee-91e3-9f01f4cdafc2")] private IBattleCameraEffectForUnitActionController battleCameraEffect => staticBattleCameraEffect;
-		[global::OpenPCR.ImplicitMigration("bb80bca6-b56a-4cd2-868f-511a253833cc")][global::OpenPCR.Migration("7dc03bc2-2f40-4dd3-9865-07ccdc590909")] private IBattleEffectPool battleEffectPool => staticBattleEffectPool;
-		[global::OpenPCR.ImplicitMigration("9fcf3172-80a1-4b66-99d2-daca0d988e2c")][global::OpenPCR.Migration("fec9fb3e-b9e5-4b8b-93d8-020d7f4db427")] private IBattleTimeScaleForUnitActionController battleTimeScale => staticBattleTimeScale;
+		[global::OpenPCR.ImplicitMigration("3d0836f0-1380-4ec4-85c3-5c0d0f01f03a")] private IBattleManagerForUnitActionController battleManager => staticBattleManager;
+		[global::OpenPCR.ImplicitMigration("4d5b24a7-9115-4d45-a1b7-bd6777dd59f5")] private IBattleCameraEffectForUnitActionController battleCameraEffect => staticBattleCameraEffect;
+		[global::OpenPCR.ImplicitMigration("bb80bca6-b56a-4cd2-868f-511a253833cc")] private IBattleEffectPool battleEffectPool => staticBattleEffectPool;
+		[global::OpenPCR.ImplicitMigration("9fcf3172-80a1-4b66-99d2-daca0d988e2c")] private IBattleTimeScaleForUnitActionController battleTimeScale => staticBattleTimeScale;
 
 		[global::OpenPCR.Migration("59383308-c56e-44ce-81df-32f8e509d2a1")]
 		public UnitActionController()

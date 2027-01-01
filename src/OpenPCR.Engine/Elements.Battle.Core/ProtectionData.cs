@@ -153,7 +153,6 @@ namespace Elements.Battle.Core
 		private int effectCounter { get; set; }
 		public bool IsEnchantProtect { get; set; }
 
-		[global::OpenPCR.Migration("809dfe4b-559b-460d-88da-dedb2d90b186")]
 		public bool HasCountLimit
 		{
 			[global::OpenPCR.Migration("3d2acdf6-255f-443d-9c65-5f81fb3b588b")]

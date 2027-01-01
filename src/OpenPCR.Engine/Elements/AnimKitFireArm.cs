@@ -12,6 +12,7 @@ namespace Elements
 {
 	public class AnimKitFireArm : FirearmCtrl
 	{
+		[global::OpenPCR.Migration("1eeded81-7d1c-45d3-87e9-491888ad0745")]
 		private enum eSortOrder
 		{
 			DEFAULT,
@@ -21,6 +22,7 @@ namespace Elements
 			TOP_BACK
 		}
 
+		[global::OpenPCR.Migration("c987cd32-6f77-428e-8f90-3c2151c5a350")]
 		private enum eSortOrderType
 		{
 			FRONT_OF_FX,

@@ -7,6 +7,7 @@ namespace OpenPCR.Foundation
 {
 	public class QualityManager : MonoBehaviour, IManager
 	{
+		[global::OpenPCR.Migration("89ffb9c6-8064-48f1-a9fb-9629843977b6")]
 		public enum GPUQualityLevel
 		{
 			Level_1,
@@ -15,6 +16,7 @@ namespace OpenPCR.Foundation
 			Level_4
 		}
 
+		[global::OpenPCR.Migration("a5bb8d8f-6487-4b70-8012-569323e44a9e")]
 		public enum IOQualityLevel
 		{
 			None = 0,

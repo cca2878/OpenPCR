@@ -18,7 +18,7 @@ namespace OpenPCR.AnimKit
 		internal ExposedList<float> curves = new ExposedList<float>();
 		internal ExposedList<float> lengths = new ExposedList<float>();
 		internal float[] segments = new float[10];
-		[global::OpenPCR.ImplicitMigration("5812a561-ae3a-49bc-88aa-80e57d49fba6")][global::OpenPCR.Migration("4d5010b8-5dc3-4251-a5e4-93c2e7b0fd89")] public int Order => data.order;
+		[global::OpenPCR.ImplicitMigration("5812a561-ae3a-49bc-88aa-80e57d49fba6")] public int Order => data.order;
 
 		[global::OpenPCR.Migration("e0ee8b8e-7941-4ef5-948d-2e356b586e2d")]
 		public PathConstraint(PathConstraintData data, Skeleton skeleton)

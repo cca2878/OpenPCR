@@ -297,7 +297,6 @@ namespace Elements
 		public bool IsRecreated { get; set; }
 		public bool MainSkill1Evolved { get; set; }
 
-		[global::OpenPCR.Migration("9b6a1dba-606c-44e4-b859-7b7b35bc09a1")]
 		public float DeltaTimeForPause
 		{
 			[global::OpenPCR.Migration("91e70a2d-b688-417c-90b0-50d1712d5f0a")]
@@ -330,7 +329,6 @@ namespace Elements
 		public UnitParameter UnitParameter { get; set; }
 		public bool IsOther { get; set; }
 
-		[global::OpenPCR.Migration("d5238664-8a96-4ed3-b8ff-5dc2dd97b90a")]
 		public bool IsBonusEnemy
 		{
 			[global::OpenPCR.Migration("d3689c71-e1dc-41e6-b8e6-653ac3ac986f")]
@@ -340,10 +338,9 @@ namespace Elements
 			}
 		}
 
-		[global::OpenPCR.ImplicitMigration("af17fc5d-4c94-4c69-90ad-f52c0f4d3fbb")][global::OpenPCR.Migration("5688055d-210b-4f2b-9701-624d5b5d9af1")] public bool IsPlayerUnit => IsOther == battleManager.IsDefenseReplayMode;
+		[global::OpenPCR.ImplicitMigration("af17fc5d-4c94-4c69-90ad-f52c0f4d3fbb")] public bool IsPlayerUnit => IsOther == battleManager.IsDefenseReplayMode;
 		public SummonAction.eSummonType SummonType { get; set; }
 
-		[global::OpenPCR.Migration("5300489a-c0fa-49a0-bda3-f15c817040d0")]
 		public bool IsSummonOrPhantom
 		{
 			[global::OpenPCR.Migration("f8127668-1b5c-4e14-af36-00be4118a058")]
@@ -360,15 +357,14 @@ namespace Elements
 
 		public bool IsGuest { get; set; }
 		public bool IsGuestFadeout { get; set; }
-		[global::OpenPCR.ImplicitMigration("4037c14d-0a63-4247-a517-ddd2d5fe1e5b")][global::OpenPCR.Migration("9172203d-9d6f-4d8a-babf-9389fb2088d9")] public bool IsDivision => SummonType == SummonAction.eSummonType.DIVISION;
-		[global::OpenPCR.ImplicitMigration("faec1b87-924c-46b8-b634-23250b8065c1")][global::OpenPCR.Migration("daa32a09-046f-40b7-a089-efff37499d56")] public bool IsPhantom => SummonType == SummonAction.eSummonType.PHANTOM;
+		[global::OpenPCR.ImplicitMigration("4037c14d-0a63-4247-a517-ddd2d5fe1e5b")] public bool IsDivision => SummonType == SummonAction.eSummonType.DIVISION;
+		[global::OpenPCR.ImplicitMigration("faec1b87-924c-46b8-b634-23250b8065c1")] public bool IsPhantom => SummonType == SummonAction.eSummonType.PHANTOM;
 		public bool IsShadow { get; set; }
 		public float OverlapPosX { get; set; }
 		public List<long> ActionsTargetOnMe { get; set; }
 		public List<FirearmCtrl> FirearmCtrlsOnMe { get; set; }
 		private int motionPrefix { get; set; }
 
-		[global::OpenPCR.Migration("a8af01cb-6701-4828-a4de-4175889113a9")]
 		public int MotionPrefix
 		{
 			[global::OpenPCR.Migration("96b3f3e2-61e7-4ade-8d6e-faa3cd277740")]
@@ -396,14 +392,13 @@ namespace Elements
 		public CutInFrameData CutInFrameSet { get; set; }
 		public int SkillEnableFrame { get; set; }
 		public Transform RotateCenter { get; set; }
-		[global::OpenPCR.ImplicitMigration("4390c36b-fdda-46e9-81bb-1e749892abab")][global::OpenPCR.Migration("2405f72a-a476-4502-b1e2-04a81d820924")] public Vector3 FixedCenterPos => new Vector3((IsLeftDir || IsForceLeftDirOrPartsBoss) ? (-fixedCenterPos.x) : fixedCenterPos.x, fixedCenterPos.y, fixedCenterPos.z);
+		[global::OpenPCR.ImplicitMigration("4390c36b-fdda-46e9-81bb-1e749892abab")] public Vector3 FixedCenterPos => new Vector3((IsLeftDir || IsForceLeftDirOrPartsBoss) ? (-fixedCenterPos.x) : fixedCenterPos.x, fixedCenterPos.y, fixedCenterPos.z);
 		private Vector3 fixedCenterPos { get; set; }
 		public Vector3 ColliderCenter { get; private set; }
 		public Vector3 ColliderSize { get; private set; }
 		public int CurrentSkillId { get; set; }
 		public Action OnIsFrontFalse { get; set; }
 
-		[global::OpenPCR.Migration("68e5f7ab-ad61-452b-ba09-43294b299bf1")]
 		public bool HasDieLoop
 		{
 			[global::OpenPCR.Migration("e576b98d-0a6f-43c4-8473-0bdfde576cd0")]
@@ -424,7 +419,6 @@ namespace Elements
 		public float BaseX { get; set; }
 		public bool IsDepthBack { get; set; }
 
-		[global::OpenPCR.Migration("bc041edc-3cf5-470b-9453-779dc36867a1")]
 		public bool IsForceLeftDirOrPartsBoss
 		{
 			[global::OpenPCR.Migration("2c8196cf-17ad-43be-83c5-80553011a6b6")]
@@ -444,7 +438,6 @@ namespace Elements
 		private Vector2 leftDirScale { get; set; }
 		private Vector2 rightDirScale { get; set; }
 
-		[global::OpenPCR.Migration("8b050557-2102-4f1d-be26-ae67dc947765")]
 		protected IBattleLog battleLog
 		{
 			[global::OpenPCR.Migration("9ce1e32f-f462-48e8-a47b-bd609f34ff5d")]
@@ -456,14 +449,13 @@ namespace Elements
 
 		private Dictionary<int, float> castTimeDictionary { get; set; }
 		public int UnitId { get; protected set; }
-		[global::OpenPCR.Migration("abcd0c90-6b51-4882-85a9-eaab422a906f")] public int OriginalUnitId { [global::OpenPCR.Migration("93f6e0af-d05b-42ea-a92f-47ad6b9f501b")] get; [global::OpenPCR.Migration("7b164e1a-c7f1-4177-ad3f-84fa84c24302")] private set; }
+		public int OriginalUnitId { [global::OpenPCR.Migration("93f6e0af-d05b-42ea-a92f-47ad6b9f501b")] get; [global::OpenPCR.Migration("7b164e1a-c7f1-4177-ad3f-84fa84c24302")] private set; }
 		public int SDSkin { get; private set; }
 		public int AtkType { get; protected set; }
 		public int UnionBurstSkillId { get; set; }
 		public float StartHpPercent { get; private set; }
 		public global::System.Boolean IsMoveSpeedForceZero { get; set; }
 
-		[global::OpenPCR.Migration("e2690679-57ec-429b-b716-cf6649603058")]
 		private BattleManager battleManager
 		{
 			[global::OpenPCR.Migration("34644085-dc15-4814-9f61-7d22afd1192b")]
@@ -473,7 +465,6 @@ namespace Elements
 			}
 		}
 
-		[global::OpenPCR.Migration("76eaef72-3811-4d1f-bd95-726f7e9ebc0b")]
 		public Transform BottomTransform
 		{
 			[global::OpenPCR.Migration("f5d85f18-fd30-4cf0-be9e-8bc0b079b440")]
@@ -488,7 +479,6 @@ namespace Elements
 			}
 		}
 
-		[global::OpenPCR.Migration("f2a1fee9-f450-4af9-bb01-dc4bc46aab6c")]
 		public bool Pause
 		{
 			[global::OpenPCR.Migration("fa906f8f-2da4-4c3f-9d91-712ae1573f2f")]
@@ -515,7 +505,7 @@ namespace Elements
 			}
 		}
 
-		[global::OpenPCR.ImplicitMigration("60b22ba2-2c0b-4d61-bab9-3bc9d8123d9e")][global::OpenPCR.Migration("61f949b0-3059-40e9-8a40-6d0ce22c047c")] public bool IsPartsBoss => BossPartsList.Count > 0;
+		[global::OpenPCR.ImplicitMigration("60b22ba2-2c0b-4d61-bab9-3bc9d8123d9e")] public bool IsPartsBoss => BossPartsList.Count > 0;
 
 		[global::OpenPCR.Migration("a341ef05-7c48-4b9b-8e7f-bc9324ac393e")]
 		public UnitCtrl()
@@ -1825,13 +1815,12 @@ namespace Elements
 		public int IconSkin { get; private set; }
 		public int Rarity { get; private set; }
 		public int BattleRarity { get; private set; }
-		[global::OpenPCR.Migration("19742905-a53f-46bb-b51a-7c0dfa45935b")] public ePromotionLevel PromotionLevel { [global::OpenPCR.Migration("befe1457-77d2-4044-be99-04bb058d61c6")] get; [global::OpenPCR.Migration("60d4e13c-cb52-4d07-83d8-369b3b44bd78")] private set; }
+		public ePromotionLevel PromotionLevel { [global::OpenPCR.Migration("befe1457-77d2-4044-be99-04bb058d61c6")] get; [global::OpenPCR.Migration("60d4e13c-cb52-4d07-83d8-369b3b44bd78")] private set; }
 		public float AtkRecastTime { get; private set; }
 		public List<int> TalentIds { get; private set; }
 		public int RoleId { get; private set; }
 		public bool IsDeadBySetCurrentHp { get; private set; }
 
-		[global::OpenPCR.Migration("cc2255cd-f7c3-45e9-baf8-9a533caa9ac0")]
 		protected Yggdrasil<UnitCtrl> singletonTree
 		{
 			[global::OpenPCR.Migration("ce06f98f-6a3a-4ced-847b-84c8b5843e57")]
@@ -1841,7 +1830,6 @@ namespace Elements
 			}
 		}
 
-		[global::OpenPCR.Migration("7aa1a307-7252-4ace-89de-65d06e3b5e40")]
 		protected IBattleCameraEffectForUnitCtrl battleCameraEffect
 		{
 			[global::OpenPCR.Migration("f7a0a991-6489-43cb-ae2b-d9c78f4856ed")]
@@ -1851,7 +1839,6 @@ namespace Elements
 			}
 		}
 
-		[global::OpenPCR.Migration("8b729ee8-46e5-4832-acf1-57a8a2980193")]
 		protected IBattleEffectPool battleEffectPool
 		{
 			[global::OpenPCR.Migration("43ee49a7-d40c-4f4a-be73-aeb0acb55995")]
@@ -1861,7 +1848,6 @@ namespace Elements
 			}
 		}
 
-		[global::OpenPCR.Migration("d5e31222-3655-4280-b74a-35936e2b5f36")]
 		protected IBattleTimeScaleForUnitCtrl battleTimeScale
 		{
 			[global::OpenPCR.Migration("9ababe56-2e4e-490d-b239-494dbe7e9475")]

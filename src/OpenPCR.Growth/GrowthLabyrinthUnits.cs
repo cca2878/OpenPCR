@@ -9,6 +9,8 @@ namespace OpenPCR.Growth;
 public sealed partial class GrowthCalculator
 {
 	/// <summary>Declared NPC: retain its explicit server bonus and rebuild the unclamped Labyrinth product.</summary>
+	[global::OpenPCR.Migration("7c6a0bea-79e6-40c2-ab88-fda720c1bbd2")]
+	[global::OpenPCR.Migration("71735a06-c41c-4ae5-9ee4-4455fa6ef98b")]
 	public PreparedUnit CalculateLabyrinthNpc(RawUnit npc, RawStatusShort? bonus)
 	{
 		_ = ActiveInput;

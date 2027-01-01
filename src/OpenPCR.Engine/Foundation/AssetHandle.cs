@@ -6,6 +6,7 @@ namespace OpenPCR.Foundation
 {
 	public class AssetHandle
 	{
+		[global::OpenPCR.Migration("6c6965d9-9638-4986-930c-f37efee1469d")]
 		public enum AssetType : byte
 		{
 			Manifests,
@@ -15,6 +16,7 @@ namespace OpenPCR.Foundation
 			Movie
 		}
 
+		[global::OpenPCR.Migration("9593a4d7-d30e-4499-8948-53305d492e24")]
 		public enum unloadType : byte
 		{
 			None,

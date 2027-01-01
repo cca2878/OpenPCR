@@ -541,7 +541,6 @@ namespace Elements.Battle.Core
 		public static readonly Dictionary<BuffParamKind, BuffDebuffConstData> BUFF_DEBUFF_ICON_DIC;
 		public static readonly Dictionary<BuffParamKind, eStateIconType> ADDITIONAL_BUFF_ICON_DIC;
 		public const float PREFAB_CREATE_OFFSET_TIME = 1f;
-		[global::OpenPCR.Migration("c4199ea2-3044-4df2-88b5-8c192bba9d87")]
 		public bool IsSpecialSleepStatus
 		{
 			[global::OpenPCR.Migration("c21a28f9-8809-4506-8e6f-07c03874a163")]
@@ -551,7 +550,6 @@ namespace Elements.Battle.Core
 			}
 		}
 
-		[global::OpenPCR.Migration("d06654c5-d0d0-4ec8-a7f4-957a5bdbf482")]
 		public bool IsRevivaling
 		{
 			[global::OpenPCR.Migration("7265df42-70be-4004-9ecb-897f04329abe")]
@@ -563,7 +561,6 @@ namespace Elements.Battle.Core
 		private global::System.Collections.IEnumerator knightGuardCoroutine { get; set; }
 		private global::System.Collections.IEnumerator debuffDamageUpCoroutine { get; set; }
 
-		[global::OpenPCR.Migration("194fbac5-2a2c-48ec-80dc-3528c5e8c922")]
 		public int OverwriteSpeedDataCount
 		{
 			[global::OpenPCR.Migration("c5984e3f-f700-4662-b3b5-432f6d303f9e")]

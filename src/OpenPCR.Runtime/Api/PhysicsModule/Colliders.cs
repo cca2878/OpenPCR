@@ -10,7 +10,6 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("7c9549f6-2882-426e-b89e-c3ac55e72dea")]
 		public @BoxCollider() { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 
-		[global::OpenPCR.Migration("e17323f1-7457-4b22-8265-3f5581f069c9")]
 		public global::OpenPCR.Runtime.Api.Vector3 @size
 		{
 
@@ -35,7 +34,6 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("f78585c8-f357-4f60-84de-7d4f59683c29")]
 		public @Collider() { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
 
-		[global::OpenPCR.Migration("64c223b2-0d04-4a7f-b94d-6762c01ab1ea")]
 		public bool @enabled
 		{
 

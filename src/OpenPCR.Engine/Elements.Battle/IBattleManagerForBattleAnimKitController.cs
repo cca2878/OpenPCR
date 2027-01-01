@@ -3,6 +3,7 @@ using System.Collections;
 
 namespace Elements.Battle
 {
+	[global::OpenPCR.Migration("e7b66882-a099-40e6-adcb-a712b02963e9")]
 	public interface IBattleManagerForBattleAnimKitController
 	{
 		float DeltaTime { get; }

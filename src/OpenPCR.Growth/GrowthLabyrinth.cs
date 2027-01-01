@@ -12,6 +12,17 @@ public sealed partial class GrowthCalculator
 	private static readonly string[] LabyrinthEffectIdColumns = ["effect_id_1", "effect_id_2", "effect_id_3", "effect_id_4", "effect_id_5"];
 
 	/// <summary>Native node/relic formulas and selection, using the complete declared ownership set.</summary>
+	[global::OpenPCR.Migration("187d77af-3f83-487f-bdd0-61ad2aca74b4")]
+	[global::OpenPCR.Migration("363a3a38-4838-480e-8e90-28d9ff017f94")]
+	[global::OpenPCR.Migration("66a2b521-ff11-4a76-a2af-a3c5342d132e")]
+	[global::OpenPCR.Migration("05a3644c-e621-409e-8b74-2643f7ab59fe")]
+	[global::OpenPCR.Migration("6432b5f4-24af-4935-8ed3-5b36c257913b")]
+	[global::OpenPCR.Migration("66312200-ac61-46b6-81f0-3a9ac6c36d26")]
+	[global::OpenPCR.Migration("d87054d0-107f-4cc7-afb7-a3a6cdbb0778")]
+	[global::OpenPCR.Migration("cad9ab32-b541-4297-b4b8-cb31711cf7b7")]
+	[global::OpenPCR.Migration("8bc15a46-66b4-4cba-aaa6-525d0f1e427d")]
+	[global::OpenPCR.Migration("f4b29f95-a0fc-4361-af96-ed09c35dc5a4")]
+	[global::OpenPCR.Migration("e597e41e-bb58-4bd6-9679-c1c2daa375f5")]
 	public PreparedLabyrinthProducts PrepareLabyrinthMode(LabyrinthGrowthContext context)
 	{
 		ArgumentNullException.ThrowIfNull(context);

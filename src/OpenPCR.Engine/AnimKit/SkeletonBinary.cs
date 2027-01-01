@@ -9,6 +9,7 @@ namespace OpenPCR.AnimKit
 	[global::OpenPCR.ImplicitMigration("339043d2-def6-47b8-a6ce-f7aa1c2b09b7")]
 	public class SkeletonBinary
 	{
+		[global::OpenPCR.Migration("4d22e405-6149-48c0-a325-30aacc27a606")]
 		[global::OpenPCR.ImplicitMigration("dd1029f3-2b97-47c1-bd9a-d6d3606d78ee")]
 		internal class Vertices
 		{

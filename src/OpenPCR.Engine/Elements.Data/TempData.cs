@@ -141,7 +141,7 @@ namespace Elements.Data
 			public global::Elements.eBattleCategory CurrentBattleCategory { get; set; }
 
 			private global::System.Collections.Generic.List<global::System.Collections.Generic.List<global::Elements.UnitParameter>> currentBattleWaves;
-			[global::OpenPCR.Migration("3cffc2f7-af16-4fee-a1f4-68d13b3cba05")] public global::System.Collections.Generic.List<global::System.Collections.Generic.List<global::Elements.UnitParameter>> CurrentBattleWaves { [global::OpenPCR.Migration("1ed623cd-cfd3-4ae3-ac6d-151fa8d18c68")] get => currentBattleWaves; [global::OpenPCR.Migration("f7bbdb77-5557-4fd1-9338-04ff91d77fac")] set => currentBattleWaves = value; }
+			public global::System.Collections.Generic.List<global::System.Collections.Generic.List<global::Elements.UnitParameter>> CurrentBattleWaves { [global::OpenPCR.Migration("1ed623cd-cfd3-4ae3-ac6d-151fa8d18c68")] get => currentBattleWaves; [global::OpenPCR.Migration("f7bbdb77-5557-4fd1-9338-04ff91d77fac")] set => currentBattleWaves = value; }
 			public global::Elements.BossInfo CurrentClanBattleBossInfo { [global::OpenPCR.Migration("636f64ff-3838-45cf-b0d3-6f326270f110")] get => currentClanBattleBossInfo; set => currentClanBattleBossInfo = value; }
 			public TeamEnhanceParameter UnitTeamEnhanceInfo { get; set; }
 			public TeamEnhanceParameter EnemyTeamEnhanceInfo { get; set; }

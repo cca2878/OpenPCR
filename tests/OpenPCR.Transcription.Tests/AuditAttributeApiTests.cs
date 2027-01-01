@@ -21,7 +21,7 @@ internal static class AuditAttributeApiTests
 		const BindingFlags declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 		foreach (var (type, targets, multiple) in new[]
 		{
-			(typeof(OpenPCR.MigrationAttribute), AttributeTargets.All, false),
+			(typeof(OpenPCR.MigrationAttribute), AttributeTargets.All, true),
 			(typeof(OpenPCR.ImplicitMigrationAttribute), AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Event | AttributeTargets.Property, true),
 			(typeof(OpenPCR.OptimizationAttribute), AttributeTargets.Method | AttributeTargets.Constructor | AttributeTargets.Property | AttributeTargets.Field, false)
 		})

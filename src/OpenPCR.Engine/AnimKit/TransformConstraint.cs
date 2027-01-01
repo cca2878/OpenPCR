@@ -12,7 +12,7 @@ namespace OpenPCR.AnimKit
 		internal float translateMix;
 		internal float scaleMix;
 		internal float shearMix;
-		[global::OpenPCR.ImplicitMigration("37a722f7-0ce3-481e-aead-250f3660c6df")][global::OpenPCR.Migration("9f3790d5-82b1-4893-a16f-91d9032cf89f")] public int Order => data.order;
+		[global::OpenPCR.ImplicitMigration("37a722f7-0ce3-481e-aead-250f3660c6df")] public int Order => data.order;
 
 		[global::OpenPCR.Migration("5e25b08b-ecff-425c-9272-27885dce70c7")]
 		public TransformConstraint(TransformConstraintData data, Skeleton skeleton)

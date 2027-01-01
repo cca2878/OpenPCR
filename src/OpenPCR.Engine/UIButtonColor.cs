@@ -8,6 +8,7 @@ namespace OpenPCR.UICompat
 
 	public class UIButtonColor : UIWidgetContainer
 	{
+		[global::OpenPCR.Migration("5ff0fe93-f8c8-404a-9306-63a20426bcf4")]
 		public enum State
 		{
 			Normal,

@@ -130,6 +130,7 @@ namespace OpenPCR.UICompat
 			}
 		}
 
+		[global::OpenPCR.Migration("c033c137-6142-49e8-88e0-63242b3aa475")]
 		public delegate void Callback();
 		[SerializeField]
 		private MonoBehaviour mTarget;

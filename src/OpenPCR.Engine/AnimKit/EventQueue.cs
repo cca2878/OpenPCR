@@ -30,6 +30,7 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
+		[global::OpenPCR.Migration("b5061348-0720-4f55-8168-34618c275d34")]
 		private enum EventType
 		{
 			NULL,

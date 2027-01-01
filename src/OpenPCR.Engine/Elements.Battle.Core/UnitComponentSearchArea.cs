@@ -5,12 +5,11 @@ namespace Elements.Battle.Core
 {
 	public class UnitComponentSearchArea : UnitComponentBase, IUnitComponent
 	{
-		[global::OpenPCR.Migration("b48dd8ca-997a-46bb-93c4-0cfaf8749415")] public float SearchAreaSize { [global::OpenPCR.Migration("a62a7f8c-9b5c-4ed5-b425-50ccef9bf2b6")] get; [global::OpenPCR.Migration("8765045c-cfee-4903-b713-01d26f578d85")] private set; }
+		public float SearchAreaSize { [global::OpenPCR.Migration("a62a7f8c-9b5c-4ed5-b425-50ccef9bf2b6")] get; [global::OpenPCR.Migration("8765045c-cfee-4903-b713-01d26f578d85")] private set; }
 		public float StartSearchAreaSize { get; private set; }
 		public Dictionary<int, float> SkillAreaWidthList { get; private set; }
 		public List<UnitCtrl> SkillTargetList { get; private set; }
 
-		[global::OpenPCR.Migration("51d19bbe-b19e-421c-8c8c-c6d17b9775aa")]
 		public bool HasSkillTarget
 		{
 			[global::OpenPCR.Migration("15d414a3-a101-4cef-8e60-d9be657de472")]
