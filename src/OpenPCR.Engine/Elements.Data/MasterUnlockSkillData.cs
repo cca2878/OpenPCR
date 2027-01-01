@@ -12,12 +12,14 @@ namespace Elements.Data
 			protected global::System.Int32 _unlock_skill;
 			[global::OpenPCR.ImplicitMigration("1cd9f0dc-b48d-477c-a77f-13ecb37ba77c")]
 			public global::System.Int32 promotion_level => _promotion_level;
+			[global::OpenPCR.Migration("78f74ec1-23e3-451b-8075-10342fde1581")]
 			public UnlockSkillData(int promotion_level = 0, int unlock_skill = 0)
 			{
 				_promotion_level = promotion_level;
 				_unlock_skill = unlock_skill;
 			}
 		}
+		[global::OpenPCR.Migration("0d242d90-c826-4a47-af4a-d953474bba45")]
 		public MasterUnlockSkillData(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, UnlockSkillData>();
@@ -37,6 +39,7 @@ namespace Elements.Data
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterUnlockSkillData::_StrictLoadAllEntries(): Native persistent MasterUnitDatabase row production; strict parameter read remains implemented");
 		}
+		[global::OpenPCR.Migration("56fba0cb-3171-465f-94e3-fe4b8a6a84e0")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

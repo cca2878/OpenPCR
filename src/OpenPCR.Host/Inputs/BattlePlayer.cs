@@ -20,6 +20,7 @@ public sealed record BattlePlayer(int TeamLevel, BattleReleases Releases, int En
 	{
 		if (TeamLevel <= 0 || Releases is null || LogSwitches is null || DamageBarrier is null || ReadStoryIds is null || ExInventory is null || Enhancements is null)
 			throw new InvalidDataException("A player requires a positive team level, release switches, logging and explicit growth inputs.");
+		Releases.Validate();
 		if (ExInventory.Any(e => e is null) || ExInventory.Select(e => e.SerialId).Distinct().Count() != ExInventory.Length)
 			throw new InvalidDataException("Player EX inventory serials must be unique.");
 		CheckTeam(Enhancements);

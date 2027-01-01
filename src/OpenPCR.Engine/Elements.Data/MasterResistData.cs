@@ -111,6 +111,7 @@ namespace Elements.Data
 			protected global::System.Int32 _ailment_99;
 			protected global::System.Int32 _ailment_100;
 			public int[] Ailments { get; set; }
+			[global::OpenPCR.Migration("39f55c4b-d1d5-4231-86a9-aa2704a4a624")]
 			public ResistData(System.Int32 resist_status_id = 0, System.Int32 ailment_1 = 0, System.Int32 ailment_2 = 0, System.Int32 ailment_3 = 0, System.Int32 ailment_4 = 0, System.Int32 ailment_5 = 0, System.Int32 ailment_6 = 0, System.Int32 ailment_7 = 0, System.Int32 ailment_8 = 0, System.Int32 ailment_9 = 0, System.Int32 ailment_10 = 0, System.Int32 ailment_11 = 0, System.Int32 ailment_12 = 0, System.Int32 ailment_13 = 0, System.Int32 ailment_14 = 0, System.Int32 ailment_15 = 0, System.Int32 ailment_16 = 0, System.Int32 ailment_17 = 0, System.Int32 ailment_18 = 0, System.Int32 ailment_19 = 0, System.Int32 ailment_20 = 0, System.Int32 ailment_21 = 0, System.Int32 ailment_22 = 0, System.Int32 ailment_23 = 0, System.Int32 ailment_24 = 0, System.Int32 ailment_25 = 0, System.Int32 ailment_26 = 0, System.Int32 ailment_27 = 0, System.Int32 ailment_28 = 0, System.Int32 ailment_29 = 0, System.Int32 ailment_30 = 0, System.Int32 ailment_31 = 0, System.Int32 ailment_32 = 0, System.Int32 ailment_33 = 0, System.Int32 ailment_34 = 0, System.Int32 ailment_35 = 0, System.Int32 ailment_36 = 0, System.Int32 ailment_37 = 0, System.Int32 ailment_38 = 0, System.Int32 ailment_39 = 0, System.Int32 ailment_40 = 0, System.Int32 ailment_41 = 0, System.Int32 ailment_42 = 0, System.Int32 ailment_43 = 0, System.Int32 ailment_44 = 0, System.Int32 ailment_45 = 0, System.Int32 ailment_46 = 0, System.Int32 ailment_47 = 0, System.Int32 ailment_48 = 0, System.Int32 ailment_49 = 0, System.Int32 ailment_50 = 0, System.Int32 ailment_51 = 0, System.Int32 ailment_52 = 0, System.Int32 ailment_53 = 0, System.Int32 ailment_54 = 0, System.Int32 ailment_55 = 0, System.Int32 ailment_56 = 0, System.Int32 ailment_57 = 0, System.Int32 ailment_58 = 0, System.Int32 ailment_59 = 0, System.Int32 ailment_60 = 0, System.Int32 ailment_61 = 0, System.Int32 ailment_62 = 0, System.Int32 ailment_63 = 0, System.Int32 ailment_64 = 0, System.Int32 ailment_65 = 0, System.Int32 ailment_66 = 0, System.Int32 ailment_67 = 0, System.Int32 ailment_68 = 0, System.Int32 ailment_69 = 0, System.Int32 ailment_70 = 0, System.Int32 ailment_71 = 0, System.Int32 ailment_72 = 0, System.Int32 ailment_73 = 0, System.Int32 ailment_74 = 0, System.Int32 ailment_75 = 0, System.Int32 ailment_76 = 0, System.Int32 ailment_77 = 0, System.Int32 ailment_78 = 0, System.Int32 ailment_79 = 0, System.Int32 ailment_80 = 0, System.Int32 ailment_81 = 0, System.Int32 ailment_82 = 0, System.Int32 ailment_83 = 0, System.Int32 ailment_84 = 0, System.Int32 ailment_85 = 0, System.Int32 ailment_86 = 0, System.Int32 ailment_87 = 0, System.Int32 ailment_88 = 0, System.Int32 ailment_89 = 0, System.Int32 ailment_90 = 0, System.Int32 ailment_91 = 0, System.Int32 ailment_92 = 0, System.Int32 ailment_93 = 0, System.Int32 ailment_94 = 0, System.Int32 ailment_95 = 0, System.Int32 ailment_96 = 0, System.Int32 ailment_97 = 0, System.Int32 ailment_98 = 0, System.Int32 ailment_99 = 0, System.Int32 ailment_100 = 0)
 			{
 				_resist_status_id = resist_status_id;
@@ -216,6 +217,7 @@ namespace Elements.Data
 				_ailment_100 = ailment_100;
 				SetUp();
 			}
+			[global::OpenPCR.Migration("bd895a16-e1ba-4ea1-91c0-6c374e5d3fb7")]
 			public void SetUp()
 			{
 				Ailments = new int[100];
@@ -321,6 +323,7 @@ namespace Elements.Data
 				Ailments[99] = _ailment_100;
 			}
 		}
+		[global::OpenPCR.Migration("cb1184d9-8457-4878-917f-706a137f1313")]
 		public MasterResistData(Elements.Data.MasterEnemyDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ResistData>();
@@ -342,6 +345,7 @@ namespace Elements.Data
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterResistData._SelectOne SQLite query production and ORM mapping");
 		}
+		[global::OpenPCR.Migration("bd912d6e-10fa-472e-a881-b15eadf682d6")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

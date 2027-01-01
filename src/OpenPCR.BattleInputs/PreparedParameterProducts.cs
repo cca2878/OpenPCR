@@ -27,6 +27,11 @@ public sealed class PreparedParameterProducts
 	}
 
 	// Preparation checks the same detached skill selection that the live summon will receive.
+	[global::OpenPCR.Migration("f3c4011c-f983-49a2-b550-c8e51ffe1251")]
+	[global::OpenPCR.Migration("ae932778-fb03-4d2b-8178-26b090e7c287")]
+	[global::OpenPCR.Migration("f9358f2f-68d2-4158-9f98-9b2ac95108e5")]
+	[global::OpenPCR.Migration("8baec1c2-5861-497d-b46c-c17788e7c390")]
+	[global::OpenPCR.Migration("af291c7c-5fc9-428e-95d5-853e4e396046")]
 	[global::OpenPCR.Migration("c7235179-0e1b-4252-a8da-9458a2f19cf6")]
 	[global::OpenPCR.Migration("a7133640-1046-41c6-a998-1eff20755582")]
 	internal PreparedUnit CalculateSummon(UnitData source, IReadOnlyList<int> specialSkills, int id, int level, bool equipment,
@@ -35,6 +40,13 @@ public sealed class PreparedParameterProducts
 		if (main1 is not (SkillDefine.eSkillEvolutionType.NORMAL or SkillDefine.eSkillEvolutionType.EVOLUTION) ||
 			main2 is not (SkillDefine.eSkillEvolutionType.NORMAL or SkillDefine.eSkillEvolutionType.EVOLUTION))
 			throw new OutOfBoundaryException($"Unsupported summon skill forms: {main1}, {main2}");
+		var data = new UnitData();
+		data.SetId(id);
+		data.SetUnitLevel(level);
+		data.SetUnitRarity(source.UnitRarity);
+		data.SetBattleRarity(source.BattleRarity);
+
+		// The first matching action supplies growth. SP entries are constructed with only their ID.
 		int rarity = source.GetCurrentRarity();
 		var groups = new[] { source.UnionBurst, source.MainSkill, source.ExSkill,
 			specialSkills.Select(skill => Skill(skill, 0)).ToList(), source.FreeSkill };
@@ -47,8 +59,10 @@ public sealed class PreparedParameterProducts
 				foreach (var action in entries)
 				{
 					if (action.UnitId != id) continue;
-					int value = action.EncodedRarityRank;
-					selected = ((int)skill.SkillLevel, value / 100 == 0 ? rarity : value / 100, value % 100 == 0 ? (int)source.PromotionLevel : value % 100);
+					int overrideRarity = action.EncodedRarityRank / 100;
+					int overrideRank = action.EncodedRarityRank % 100;
+					selected = (skill.SkillLevel, overrideRarity == 0 ? rarity : overrideRarity,
+						overrideRank == 0 ? (int)source.PromotionLevel : overrideRank);
 					break;
 				}
 				if (selected is not null) break;
@@ -56,7 +70,7 @@ public sealed class PreparedParameterProducts
 			if (selected is not null) break;
 		}
 		if (selected is not { } spec || !definitions.TryGetValue(id, out var definition)) throw new InvalidDataException("No prepared summon rule on owner for unit " + id);
-		var data = new UnitData(); data.SetId(id); data.SetUnitLevel(level); data.SetUnitRarity(source.UnitRarity); data.SetBattleRarity(source.BattleRarity);
+		// The birth level and promotion gates determine learned skills independently of the growth level.
 		var mainSkills = new List<SkillLevelInfo>();
 		for (int index = 0; index < definition.Main.Length; index++)
 		{
@@ -72,18 +86,26 @@ public sealed class PreparedParameterProducts
 			data.SetExSkill((rarity >= 5 ? new[] { definition.EvolvedEx } : definition.Ex).Where(skill => skill != 0).Select(skill => Skill(skill, level)).ToList());
 		var part = new UnitParam();
 		if (!definition.Curves.TryGetValue((spec.Rarity, spec.Rank), out var curves)) throw new InvalidDataException("Missing prepared summon growth curve: " + id + "/" + spec.Rarity + "/" + spec.Rank);
-		part.SetBaseParam(Status(type => curves[type - 1].At(spec.Level))); part.SetEquipParam(new StatusParam()); data.SetUnitParam(part);
+		part.SetBaseParam(Status(type => curves[type - 1].At(spec.Level)));
+		part.SetEquipParam(new StatusParam());
 		if (data.ExSkill.Count > 0 && (int)data.ExSkill[0].SkillLevel > 0) data.ExSkill[0].SetSkillId(rarity >= 5 ? definition.EvolvedEx : definition.Ex[0]);
 		if ((int)source.UnitRarity >= 6 && definition.Conversion is { } conversion)
 		{
 			data.UnionBurst[0].SetSkillId(conversion.UnionBurst);
-			while (data.MainSkill.Count < 2) data.MainSkill.Add(new SkillLevelInfo());
+			if (data.MainSkill.Count < 1) data.MainSkill.Add(new SkillLevelInfo());
 			data.MainSkill[0].SetSkillId(conversion.Main1); data.MainSkill[0].SetSlotNumber(0);
+			if (data.MainSkill.Count < 2) data.MainSkill.Add(new SkillLevelInfo());
 			data.MainSkill[1].SetSkillId(conversion.Main2); data.MainSkill[1].SetSlotNumber(1);
 			if (data.ExSkill.Count == 0) data.ExSkill.Add(new SkillLevelInfo());
 			data.ExSkill[0].SetSkillId(conversion.Ex); data.ExSkill[0].SetSlotNumber(0);
 		}
-		if (equipment) { data.SetBonusParam(source.BonusParam); data.UnitParam.SetEquipParam(source.UnitParam.EquipParam); }
+		data.SetUnitParam(part);
+		// Only the two parameter objects are inherited. Equipment slots stay empty on the summon.
+		if (equipment)
+		{
+			data.SetBonusParam(source.BonusParam);
+			data.UnitParam.SetEquipParam(source.UnitParam.EquipParam);
+		}
 		var totals = Enumerable.Range(1, 17).Select(type =>
 		{
 			long value = unchecked(Read(data.UnitParam.BaseParam, type) + Read(data.UnitParam.EquipParam, type));
@@ -103,14 +125,15 @@ public sealed class PreparedParameterProducts
 		return product with { Unique = unique, Limited = limited };
 	}
 	/// <summary>Native CreateCopyData: shallow copy with fresh skill-level and extra-equipment lists.</summary>
+	[global::OpenPCR.Migration("78f97772-e354-4205-9c26-55acef71834f")]
 	internal static UnitData Clone(UnitData source)
 	{
 		var result = RuntimeBinding.ShallowClone(source);
-		foreach (string name in new[] { "UnionBurst", "MainSkill", "ExSkill" })
-		{
-			var skills = (List<SkillLevelInfo>?)RuntimeBinding.Get(source, name);
-			if (skills is not null) RuntimeBinding.Set(result, name, skills.Select(skill => Skill(skill.SkillId, skill.SkillLevel, skill.SlotNumber)).ToList());
-		}
+		static List<SkillLevelInfo> Copy(List<SkillLevelInfo> skills) =>
+			skills.Select(skill => Skill(skill.SkillId, skill.SkillLevel, skill.SlotNumber)).ToList();
+		result.SetUnionBurst(Copy(source.UnionBurst));
+		if (source.MainSkill is not null) result.SetMainSkill(Copy(source.MainSkill));
+		if (source.ExSkill is not null) result.SetExSkill(Copy(source.ExSkill));
 		if (source.ExEquipSlot is not null) result.SetExEquipSlot(source.ExEquipSlot.Select(slot => new ExtraEquipSlot(slot)).ToList());
 		return result;
 	}
@@ -138,6 +161,8 @@ internal sealed record SummonDefinition(int PrefabId, int UnionBurst, SummonSkil
 	int[] Ex, int EvolvedEx, int? ExUnlockRank, SummonConversion? Conversion, Dictionary<(int Rarity, int Rank), PreparedGrowthCurve[]> Curves);
 internal sealed record PreparedGrowthCurve(double Promotion, double Growth, double Initial, double RankGrowth, double PromotionBonus)
 {
+	[global::OpenPCR.Migration("ee46f35e-1e44-4077-ac9a-72b94d5db299")]
+	[global::OpenPCR.Migration("6f77d037-7d3b-4ff9-b5a6-451d2ccf2647")]
 	internal int At(int level)
 	{
 		double value = Promotion + (Growth * level + Initial) + RankGrowth + PromotionBonus;

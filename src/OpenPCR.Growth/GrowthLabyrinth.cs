@@ -12,6 +12,8 @@ public sealed partial class GrowthCalculator
 	private static readonly string[] LabyrinthEffectIdColumns = ["effect_id_1", "effect_id_2", "effect_id_3", "effect_id_4", "effect_id_5"];
 
 	/// <summary>Native node/relic formulas and selection, using the complete declared ownership set.</summary>
+	[global::OpenPCR.Migration("c08b6357-3e7a-4448-b816-aad8dac08ed8")]
+	[global::OpenPCR.Migration("b94fd26b-aeba-4a0a-a984-20433c547c9b")]
 	[global::OpenPCR.Migration("187d77af-3f83-487f-bdd0-61ad2aca74b4")]
 	[global::OpenPCR.Migration("363a3a38-4838-480e-8e90-28d9ff017f94")]
 	[global::OpenPCR.Migration("66a2b521-ff11-4a76-a2af-a3c5342d132e")]
@@ -33,14 +35,14 @@ public sealed partial class GrowthCalculator
 		for (int i = 0; i < 5; i++)
 		{
 			int enemyId = difficulty.Int(LabyrinthEnemyIdColumns[i]);
-			if (enemyId != 0) { difficultyIds.Add(enemyId); timings.Add(difficulty.Int(LabyrinthExecTimingColumns[i])); }
+			if (enemyId != 0) { difficultyIds.Add(enemyId); timings.Add(unchecked((byte)difficulty.Int(LabyrinthExecTimingColumns[i]))); }
 		}
 		var targetValues = new Dictionary<int, int>(40) { [1] = context.OwnedUnits.Count, [30] = context.AlphaRupee };
 		Span<int> roleCounts = stackalloc int[10];
 		Span<int> talentCounts = stackalloc int[10];
 		foreach (var unit in context.OwnedUnits)
 		{
-			int role = master.Require("unit_role_data", "unit_id", unit.UnitId).Int("unit_role_id");
+			int role = unchecked((byte)master.Require("unit_role_data", "unit_id", unit.UnitId).Int("unit_role_id"));
 			if ((uint)role < 10) roleCounts[role]++;
 			var rows = master.GroupBy("unit_talent", "unit_id", unit.UnitId);
 			int seenTalents = 0;
@@ -91,7 +93,9 @@ public sealed partial class GrowthCalculator
 			var type = (eParamType)row.Int("effect_value_1"); int value = row.Int("effect_value_2"); int countType = row.Int("effect_value_3");
 			if (countType != 0)
 			{
-				int count = countType >= 100 ? marks.GetValueOrDefault(unchecked(countType - 100)) : targetValues[countType];
+				int count = countType >= 100 ? marks.GetValueOrDefault(countType - 100)
+					: targetValues.TryGetValue(countType, out int known) ? known
+					: throw new InvalidOperationException("Invalid Labyrinth target type: " + countType);
 				// Native multiplies two Int32 values and sign-extends the product for the Int64 accumulator.
 				value = unchecked(value * Math.Min(count, row.Int("effect_value_4")));
 			}

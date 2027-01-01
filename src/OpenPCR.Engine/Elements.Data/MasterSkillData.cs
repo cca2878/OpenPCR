@@ -341,12 +341,14 @@ namespace Elements.Data
 		private MasterSkillDatabase _db;
 		private Dictionary<int, SkillData> _lazyPrimaryKeyDictionary;
 
+		[global::OpenPCR.Migration("1a824d3e-f511-423e-9b29-5991987af7ff")]
 		public MasterSkillData(MasterSkillDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, SkillData>();
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("51c82929-8394-4496-bf83-495cb4cab892")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

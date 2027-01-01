@@ -9,8 +9,10 @@ namespace Elements.Data
 		{
 			protected global::System.Int32 _enemy_id;
 
+			[global::OpenPCR.ImplicitMigration("46a0a94f-4e82-4ece-b6e4-06d2352957b8")]
 			public global::System.Int32 enemy_id => _enemy_id;
 
+			[global::OpenPCR.Migration("3b059eef-1f2b-4264-96a0-f31e695e0b52")]
 			public EnemyIgnoreSkillRf(int enemy_id = 0)
 			{
 				_enemy_id = enemy_id;
@@ -21,6 +23,7 @@ namespace Elements.Data
 
 		private global::System.Collections.Generic.Dictionary<System.Int32, Elements.Data.MasterEnemyIgnoreSkillRf.EnemyIgnoreSkillRf> _lazyPrimaryKeyDictionary;
 
+		[global::OpenPCR.Migration("c9077067-265f-4b03-855d-f74b47e4de9c")]
 		public MasterEnemyIgnoreSkillRf(global::Elements.Data.MasterEnemyDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new global::System.Collections.Generic.Dictionary<System.Int32, Elements.Data.MasterEnemyIgnoreSkillRf.EnemyIgnoreSkillRf>();
@@ -52,6 +55,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("cdb47681-8076-4574-a25d-a184d683e3a4")]
 		private global::Elements.Data.MasterEnemyIgnoreSkillRf.EnemyIgnoreSkillRf _CreateCachedOrmByQueryResult(global::OpenPCR.DbStubs.Query query)
 		{
 			int id = query.GetInt(0);
@@ -64,6 +68,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("adb225c1-1b4f-4a14-b5e9-d77f19cc8312")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

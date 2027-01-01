@@ -928,6 +928,7 @@ namespace Elements
 			action(_data.SkillData.UnionBurstEvolutionIds, _data.UniqueData.UnionBurst, eAnimKitCharacterAnimeId.SKILL, SoundManager.eVoiceType.SKILL);
 			action(_data.SkillData.MainSkillIds, _data.UniqueData.MainSkill, eAnimKitCharacterAnimeId.SKILL, SoundManager.eVoiceType.SKILL);
 			action(_data.SkillData.MainSkillEvolutionIds, _data.UniqueData.MainSkill, eAnimKitCharacterAnimeId.SKILL, SoundManager.eVoiceType.SKILL);
+			action(_data.SkillData.MainSkillRevolutionIds, _data.UniqueData.MainSkill, eAnimKitCharacterAnimeId.SKILL, SoundManager.eVoiceType.SKILL);
 			List<SkillLevelInfo> list = new List<SkillLevelInfo>();
 			MasterSpskillLvInitializeData masterSpskillLvInitializeData = ManagerSingleton<MasterDataManager>.Instance.masterSpskillLvInitializeData;
 			for (int num4 = 0; num4 < _data.SkillData.SpSkillIds.Count; num4++)
@@ -939,6 +940,13 @@ namespace Elements
 				if (spskillLvInitializeData == null || !SkillLevels.ContainsKey(spskillLvInitializeData.base_skill_id))
 				{
 					skillLevelInfo.SetSkillLevel(this.ComponentParameter.Level);
+					if (num4 < _data.SkillData.SpSkillRevolutionIds.Count)
+					{
+						var specialized = new SkillLevelInfo();
+						specialized.SetSkillId(_data.SkillData.SpSkillRevolutionIds[num4]);
+						specialized.SetSkillLevel(ComponentParameter.Level);
+						list.Add(specialized);
+					}
 					if (num4 < _data.SkillData.SpSkillEvolutionIds.Count)
 					{
 						SkillLevelInfo skillLevelInfo2 = new SkillLevelInfo();
@@ -949,6 +957,14 @@ namespace Elements
 				}
 				else
 				{
+					if (num4 < _data.SkillData.SpSkillRevolutionIds.Count)
+					{
+						LevelFixedSpSkillIdList.Add(_data.SkillData.SpSkillRevolutionIds[num4]);
+						var specialized = new SkillLevelInfo();
+						specialized.SetSkillId(_data.SkillData.SpSkillRevolutionIds[num4]);
+						specialized.SetSkillLevel(searchSpSkillLevel(spskillLvInitializeData.base_skill_id, _data));
+						list.Add(specialized);
+					}
 					if (num4 < _data.SkillData.SpSkillEvolutionIds.Count)
 					{
 						LevelFixedSpSkillIdList.Add(_data.SkillData.SpSkillEvolutionIds[num4]);
@@ -967,6 +983,7 @@ namespace Elements
 
 			action(_data.SkillData.SpSkillIds, list, eAnimKitCharacterAnimeId.SPECIAL_SKILL, SoundManager.eVoiceType.SP_SKILL);
 			action(_data.SkillData.SpSkillEvolutionIds, list, eAnimKitCharacterAnimeId.SPECIAL_SKILL, SoundManager.eVoiceType.SP_SKILL);
+			action(_data.SkillData.SpSkillRevolutionIds, list, eAnimKitCharacterAnimeId.SPECIAL_SKILL, SoundManager.eVoiceType.SP_SKILL);
 			List<SkillLevelInfo> list2 = new List<SkillLevelInfo>();
 			for (int num6 = 0; num6 < _data.SkillData.SubUnionBurstIds.Count; num6++)
 			{
@@ -1218,7 +1235,7 @@ namespace Elements
 			if (index >= 0)
 			{
 				if (index < data.MainSkillRevolutionIds.Count && data.MainSkillRevolutionIds[index] != 0 &&
-					SkillLevels.TryGetValue(data.MainSkillRevolutionIds[index], out int specialized) && specialized != 0)
+					SkillLevels[data.MainSkillRevolutionIds[index]] != 0)
 					throw new global::OpenPCR.OutOfBoundaryException("Specialized main skill as SP skill base");
 				if (index < data.MainSkillEvolutionIds.Count)
 				{

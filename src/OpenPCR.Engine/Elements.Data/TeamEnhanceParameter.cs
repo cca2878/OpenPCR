@@ -55,6 +55,7 @@ namespace Elements.Data
 				case UnitRoleDefine.eRoleParamType.CRITICAL_DAMAGE_RATE:
 					return _isAtk ? eParamType.PHYSICAL_CRITICAL_DAMAGE_RATE : eParamType.MAGIC_CRITICAL_DAMAGE_RATE;
 				case UnitRoleDefine.eRoleParamType.DAMAGE_UP_PERCENT:
+					// Host accepts only the locked branch of UNIT_ROLE_MIXED_DAMAGE_UP (999010).
 					return _isAtk ? eParamType.PHYSICAL_DAMAGE_UP_PERCENT : eParamType.MAGIC_DAMAGE_UP_PERCENT;
 				case UnitRoleDefine.eRoleParamType.ABNORMAL_STATE_DODGE_HIT:
 					return eParamType.ABNORMAL_STATE_DODGE_HIT;
@@ -75,6 +76,7 @@ namespace Elements.Data
 			}
 		}
 
+		[global::OpenPCR.Migration("2080aadb-f291-45e6-acd1-cf9ccd5adc1e")]
 		public TeamEnhanceParameter(PrincessKnightInfo _princessKnightInfo, List<UnitRoleInfo> _unitRoleList, bool _isSkipCalculation = false)
 		{
 			PrincessKnightInfo = _princessKnightInfo;
@@ -83,6 +85,7 @@ namespace Elements.Data
 				Calculate();
 		}
 
+		[global::OpenPCR.Migration("352deca1-da06-46ed-b5ef-e82f50026c10")]
 		public void Calculate()
 		{
 			talentLevelParameter = calcTalentLevelParamDict(PrincessKnightInfo);
@@ -90,6 +93,7 @@ namespace Elements.Data
 			roleBuffParameter = calcRoleBuffParam(unitRoleInfoList);
 		}
 
+		[global::OpenPCR.Migration("5a60026f-ae96-4b57-95b4-20f3cd8b323a")]
 		private Dictionary<int, int> calcTalentLevelParamDict(PrincessKnightInfo _princessKnightInfo)
 		{
 			if (_princessKnightInfo == null)
@@ -97,6 +101,7 @@ namespace Elements.Data
 			throw new OpenPCR.OutOfBoundaryException("TeamEnhanceParameter.calcTalentLevelParamDict Master talent growth production");
 		}
 
+		[global::OpenPCR.Migration("04614c94-4873-4538-ba48-b50278e87a22")]
 		private Dictionary<int, Dictionary<eParamType, int>> calcTalentBuffParam(PrincessKnightInfo _princessKnightInfo)
 		{
 			var result = new Dictionary<int, Dictionary<eParamType, int>>();
@@ -105,6 +110,7 @@ namespace Elements.Data
 			throw new OpenPCR.OutOfBoundaryException("TeamEnhanceParameter.calcTalentBuffParam Master talent and KnightEnhanceUtility growth production");
 		}
 
+		[global::OpenPCR.Migration("034c0616-515f-497b-803e-cc7ea470ad19")]
 		private Dictionary<int, Dictionary<UnitRoleDefine.eRoleParamType, int>> calcRoleBuffParam(List<UnitRoleInfo> _unitRoleList)
 		{
 			var result = new Dictionary<int, Dictionary<UnitRoleDefine.eRoleParamType, int>>();

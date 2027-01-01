@@ -12,12 +12,14 @@ namespace Elements.Data
 			protected global::System.Int32 _story_id;
 			protected global::System.Int32 _quest_id;
 			protected global::System.String _dialog;
+			[global::OpenPCR.ImplicitMigration("8f65521f-c56e-4f68-8a44-0a4f821d3655")]
 			public global::System.Int32 system_id => _system_id;
 			[global::OpenPCR.ImplicitMigration("4fb5c2b4-78e7-4f72-9ea2-04e34ffbd1a9")]
 			public global::System.Int32 team_level => _team_level;
 			[global::OpenPCR.ImplicitMigration("2faf86d8-e323-4570-9314-1e4b584dd7a3")]
 			public global::System.Int32 quest_id => _quest_id;
 
+			[global::OpenPCR.Migration("ed5aa69e-bd28-4f87-b56d-0b95e5a16d1d")]
 			public ContentReleaseData(int system_id = 0, int team_level = 0, int story_id = 0, int quest_id = 0, string dialog = "")
 			{
 				_system_id = system_id;
@@ -41,11 +43,12 @@ namespace Elements.Data
 		public const int UNIT_ROLE_MIXED_DAMAGE_UP = 999010;
 		public static List<int> LockContentList = new List<int>();
 		[global::OpenPCR.Migration("58e73843-a916-4c0b-b4fd-47190660af71")]
-		public static bool HasLock(int _lockId) => LockContentList.Contains(_lockId);
+		public static bool HasLock(int lockId) => LockContentList.Contains(lockId);
 		private MasterEtcDatabase _db;
 		private Dictionary<int, ContentReleaseData> _strictPrimaryKeyDictionary;
 		private Dictionary<int, ContentReleaseData> _lazyPrimaryKeyDictionary;
 
+		[global::OpenPCR.Migration("f6c915a8-d2a2-4790-8d5d-3c5bb13b3dd0")]
 		public MasterContentReleaseData(MasterEtcDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ContentReleaseData>();
@@ -95,6 +98,7 @@ namespace Elements.Data
 			return result;
 		}
 
+		[global::OpenPCR.Migration("7e67b573-1601-4ef9-acea-4a077b122d6f")]
 		private ContentReleaseData _CreateCachedOrmByQueryResult(Query query)
 		{
 			ContentReleaseData value = null;
@@ -119,6 +123,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("a714dddd-0f65-4263-b5ca-96ddc33dfc0f")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

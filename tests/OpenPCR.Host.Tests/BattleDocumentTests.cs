@@ -53,6 +53,33 @@ internal static class BattleDocumentTests
 		}
 		check(BattleRequest.Parse(legacyV2.ToJsonString()).Upgrade().ToJson() == currentV3, "v2 upgrade honored a retired switch.");
 		check(BattleDocument.ParseExplicit(legacyV3.ToJsonString()).ToJson() == currentV3, "v3 honored a retired switch.");
+		// The mixed role bonus is a current input, distinct from the three ignored keys.
+		const string roleSwitch = nameof(BattleReleases.UnitRoleMixedDamageUp);
+		foreach (var (request, upgrade) in new[] { (legacyV2, true), (legacyV3, false) })
+		{
+			var releases = (upgrade ? request : request["Scenario"]!)["Player"]!["Releases"]!;
+			string Read() => upgrade ? BattleRequest.Parse(request.ToJsonString()).Upgrade().ToJson() : BattleDocument.ParseExplicit(request.ToJsonString()).ToJson();
+			releases[roleSwitch] = false;
+			check(Read() == currentV3, "Explicitly disabling mixed role damage changed the upgraded document.");
+			foreach (string value in new[] { "true", "null", "0", "1", "\"false\"", "{}", "[]" })
+			{
+				releases[roleSwitch] = JsonNode.Parse(value);
+				bool rejected = false;
+				try { Read(); }
+				catch (NotSupportedException error) when (value == "true" && error.Message.Contains(roleSwitch + "=true", StringComparison.Ordinal))
+				{ rejected = true; }
+				catch (JsonException error) when (value != "true" && error.Message.Contains(roleSwitch, StringComparison.Ordinal))
+				{ rejected = true; }
+				check(rejected, $"Missing field-specific rejection for {roleSwitch}={value}.");
+			}
+			releases.AsObject().Remove(roleSwitch);
+			var required = releases["KnightEnhance"]!;
+			releases.AsObject().Remove("KnightEnhance");
+			try { Read(); check(false, "Omitting KnightEnhance was accepted."); }
+			catch (JsonException) { check(true, "Missing KnightEnhance was rejected."); }
+			releases["KnightEnhance"] = required;
+		}
+
 		legacyV2["Player"]!["Releases"]!["UnknownSwitch"] = false;
 		try { BattleRequest.Parse(legacyV2.ToJsonString()); check(false, "v2 accepted an unknown release switch."); }
 		catch (JsonException) { check(true, "v2 rejected an unknown release switch."); }

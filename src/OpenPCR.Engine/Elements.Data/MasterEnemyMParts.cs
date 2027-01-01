@@ -40,12 +40,13 @@ namespace Elements.Data
 			private const int MAX_PARAMETRE_NUM = 5;
 			public const int INVALID_INDEX_ID = -1;
 			private int[] childEnemyParameter = new int[MAX_PARAMETRE_NUM];
-			public global::System.Int32 child_enemy_parameter_1 { get { return _child_enemy_parameter_1; } }
-			public global::System.Int32 child_enemy_parameter_2 { get { return _child_enemy_parameter_2; } }
-			public global::System.Int32 child_enemy_parameter_3 { get { return _child_enemy_parameter_3; } }
-			public global::System.Int32 child_enemy_parameter_4 { get { return _child_enemy_parameter_4; } }
-			public global::System.Int32 child_enemy_parameter_5 { get { return _child_enemy_parameter_5; } }
+			public global::System.Int32 child_enemy_parameter_1 { [global::OpenPCR.Migration("50940460-5bb4-433e-90a8-19454742f67c")] get { return _child_enemy_parameter_1; } }
+			public global::System.Int32 child_enemy_parameter_2 { [global::OpenPCR.Migration("8aafeac8-f7d5-4ab2-978d-e55fa2d0732d")] get { return _child_enemy_parameter_2; } }
+			public global::System.Int32 child_enemy_parameter_3 { [global::OpenPCR.Migration("fa1a6838-73ed-4eb8-bbf0-91d90b7822df")] get { return _child_enemy_parameter_3; } }
+			public global::System.Int32 child_enemy_parameter_4 { [global::OpenPCR.Migration("3a374e65-ebc0-4abd-b154-cafe5db0f53b")] get { return _child_enemy_parameter_4; } }
+			public global::System.Int32 child_enemy_parameter_5 { [global::OpenPCR.Migration("c95b8b7c-412d-4f57-96a1-06e92a6ea80a")] get { return _child_enemy_parameter_5; } }
 
+			[global::OpenPCR.Migration("a3072152-12b2-4c38-9c2e-38ca4391d456")]
 			public EnemyMParts(int enemy_id = 0, int child_enemy_parameter_1 = 0, int child_enemy_parameter_2 = 0, int child_enemy_parameter_3 = 0, int child_enemy_parameter_4 = 0, int child_enemy_parameter_5 = 0)
 			{
 				_enemy_id = enemy_id;
@@ -57,6 +58,7 @@ namespace Elements.Data
 				SetUp();
 			}
 
+			[global::OpenPCR.Migration("c2aa67ec-4649-42eb-ae2f-8238272ba602")]
 			public void SetUp()
 			{
 				childEnemyParameter[0] = child_enemy_parameter_1;
@@ -78,12 +80,14 @@ namespace Elements.Data
 		private MasterEnemyDatabase _db;
 		private Dictionary<int, EnemyMParts> _lazyPrimaryKeyDictionary;
 
+		[global::OpenPCR.Migration("b29f44aa-908f-4dfd-b01a-faa40974e379")]
 		public MasterEnemyMParts(MasterEnemyDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, EnemyMParts>();
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("1faea65e-6c5b-49f9-8e48-88002cd1c35b")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

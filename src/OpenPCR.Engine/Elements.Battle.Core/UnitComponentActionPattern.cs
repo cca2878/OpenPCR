@@ -45,167 +45,79 @@ namespace Elements.Battle.Core
 		public void CreateAttackPattern(MasterUnitSkillData.UnitSkillData _skillData, int _attackPatternId)
 		{
 			if (ActionPatternDictionary.ContainsKey(_attackPatternId))
-			{
 				return;
-			}
 
-			MasterUnitAttackPattern.UnitAttackPattern unitAttackPattern = ManagerSingleton<MasterDataManager>.Instance.masterUnitAttackPattern[_attackPatternId];
-			List<int> list = new List<int>();
-			for (int i = 0; i < (int)unitAttackPattern.loop_start - 1; i++)
+			var pattern = ManagerSingleton<MasterDataManager>.Instance.masterUnitAttackPattern[_attackPatternId];
+			var opening = new List<int>();
+			for (int i = 0; i < pattern.loop_start - 1; i++)
+				Append(opening, pattern.PatternList[i], false);
+			ActionPatternDictionary.Add(_attackPatternId, opening);
+
+			var loop = new List<int>();
+			if (pattern.loop_start > 0)
 			{
-				int num = unitAttackPattern.PatternList[i];
-				switch (num)
+				for (int i = pattern.loop_start - 1; i < pattern.loop_end; i++)
 				{
-					case 1:
-						list.Add(1);
-						componentAbnormal.AttackWhenSilence = true;
-						continue;
-					case 0:
-						continue;
+					int code = pattern.PatternList[i];
+					if (code == 0) break;
+					Append(loop, code, true);
+				}
+			}
+			ActionPatternLoopDictionary.Add(_attackPatternId, loop);
+
+			void Append(List<int> target, int code, bool inLoop)
+			{
+				if (code == 1)
+				{
+					target.Add(1);
+					componentAbnormal.AttackWhenSilence = true;
+					return;
 				}
 
-				switch (num / 1000)
+				int slot = code % 1000 - 1;
+				switch (code / 1000)
 				{
 					case 1:
 						{
-							int num5 = num % 1000 - 1;
-							int num6 = _skillData.MainSkillIds[num5];
-							int num7 = 0;
-							if (_skillData.MainSkillEvolutionIds.Count > num5)
+							int main = _skillData.MainSkillIds[slot];
+							int evolved = At(_skillData.MainSkillEvolutionIds, slot);
+							int revolved = At(_skillData.MainSkillRevolutionIds, slot);
+							if (skillLevelDictionary[main] == 0 && !Learned(evolved) && !Learned(revolved))
 							{
-								num7 = _skillData.MainSkillEvolutionIds[num5];
+								target.Add(1);
+								return;
 							}
-
-							if (skillLevelDictionary[num6] == 0 && (num7 == 0 || skillLevelDictionary[num7] == 0))
+							if (Learned(revolved))
+								throw new global::OpenPCR.OutOfBoundaryException("REVOLUTION main skill in attack pattern");
+							if (!Learned(evolved))
 							{
-								list.Add(1);
+								target.Add(main);
+								return;
 							}
-							else if (num7 != 0 && skillLevelDictionary[num7] != 0)
-							{
-								list.Add(num7);
-							}
-							else
-							{
-								list.Add(num6);
-							}
-
+							// Only a main skill in the loop changes the form inherited by summons.
+							if (inLoop && slot == 0)
+								unitController.MainSkill1EvolutionType = SkillDefine.eSkillEvolutionType.EVOLUTION;
+							else if (inLoop && slot == 1)
+								unitController.MainSkill2EvolutionType = SkillDefine.eSkillEvolutionType.EVOLUTION;
+							target.Add(evolved);
 							break;
 						}
-
 					case 2:
 						{
-							int num2 = num % 1000 - 1;
-							int num3 = 0;
-							if (_skillData.SpSkillEvolutionIds.Count > num2)
-							{
-								num3 = _skillData.SpSkillEvolutionIds[num2];
-							}
-
-							int num4 = 0;
-							if (_skillData.MainSkillEvolutionIds.Count > num2)
-							{
-								num4 = _skillData.MainSkillEvolutionIds[num2];
-							}
-
-							if (num3 != 0 && num4 != 0 && skillLevelDictionary[num4] != 0)
-							{
-								list.Add(num3);
-							}
-							else
-							{
-								list.Add(_skillData.SpSkillIds[num2]);
-							}
-
+							int evolved = At(_skillData.SpSkillEvolutionIds, slot);
+							int revolved = At(_skillData.SpSkillRevolutionIds, slot);
+							// SP levels may be set for inactive forms. The corresponding main skill selects the form.
+							if (revolved != 0 && Learned(At(_skillData.MainSkillRevolutionIds, slot)))
+								throw new global::OpenPCR.OutOfBoundaryException("REVOLUTION special skill in attack pattern");
+							target.Add(evolved != 0 && Learned(At(_skillData.MainSkillEvolutionIds, slot))
+								? evolved : _skillData.SpSkillIds[slot]);
 							break;
 						}
 				}
 			}
 
-			ActionPatternDictionary.Add(_attackPatternId, list);
-			List<int> list2 = new List<int>();
-			if ((int)unitAttackPattern.loop_start > 0)
-			{
-				for (int j = (int)unitAttackPattern.loop_start - 1; j < (int)unitAttackPattern.loop_end; j++)
-				{
-					int num8 = unitAttackPattern.PatternList[j];
-					switch (num8)
-					{
-						case 1:
-							list2.Add(1);
-							componentAbnormal.AttackWhenSilence = true;
-							continue;
-						default:
-							switch (num8 / 1000)
-							{
-								case 1:
-									{
-										int num12 = num8 % 1000 - 1;
-										int num13 = _skillData.MainSkillIds[num12];
-										int num14 = 0;
-										if (_skillData.MainSkillEvolutionIds.Count > num12)
-										{
-											num14 = _skillData.MainSkillEvolutionIds[num12];
-										}
-
-										if (skillLevelDictionary[num13] == 0 && (num14 == 0 || skillLevelDictionary[num14] == 0))
-										{
-											list2.Add(1);
-										}
-										else if (num14 != 0 && skillLevelDictionary[num14] != 0)
-										{
-											if (num12 == 0)
-												unitController.MainSkill1EvolutionType = SkillDefine.eSkillEvolutionType.EVOLUTION;
-											else if (num12 == 1)
-												unitController.MainSkill2EvolutionType = SkillDefine.eSkillEvolutionType.EVOLUTION;
-
-											list2.Add(num14);
-										}
-										else
-										{
-											list2.Add(num13);
-										}
-
-										break;
-									}
-
-								case 2:
-									{
-										int num9 = num8 % 1000 - 1;
-										int num10 = 0;
-										if (_skillData.SpSkillEvolutionIds.Count > num9)
-										{
-											num10 = _skillData.SpSkillEvolutionIds[num9];
-										}
-
-										int num11 = 0;
-										if (_skillData.MainSkillEvolutionIds.Count > num9)
-										{
-											num11 = _skillData.MainSkillEvolutionIds[num9];
-										}
-
-										if (num10 != 0 && num11 != 0 && skillLevelDictionary[num11] != 0)
-										{
-											list2.Add(num10);
-										}
-										else
-										{
-											list2.Add(_skillData.SpSkillIds[num9]);
-										}
-
-										break;
-									}
-							}
-
-							continue;
-						case 0:
-							break;
-					}
-
-					break;
-				}
-			}
-
-			ActionPatternLoopDictionary.Add(_attackPatternId, list2);
+			bool Learned(int id) => id != 0 && skillLevelDictionary[id] != 0;
+			static int At(List<int> ids, int slot) => ids.Count > slot ? ids[slot] : 0;
 		}
 
 		[global::OpenPCR.Migration("dde9feae-a2c8-4703-91fb-7bb563e0e588")]
@@ -231,6 +143,9 @@ namespace Elements.Battle.Core
 				if (!fixedIds.Contains(skill.SkillId))
 					skill.SetLevel(_spSkillLevel);
 			foreach (Skill skill in action.SpecialSkillEvolutionList)
+				if (!fixedIds.Contains(skill.SkillId))
+					skill.SetLevel(_spSkillLevel);
+			foreach (Skill skill in action.SpecialSkillRevolutionList)
 				if (!fixedIds.Contains(skill.SkillId))
 					skill.SetLevel(_spSkillLevel);
 			if (_limitTime > 0f)

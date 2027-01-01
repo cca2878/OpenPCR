@@ -88,10 +88,12 @@ namespace Elements.Battle
 				var counters = new List<SkillLimitCounter>();
 				foreach (var counter in unit.SkillUseCount)
 					if (counter.Value != 0) counters.Add(new SkillLimitCounter(counter.Key, counter.Value));
+				// The retired row keeps the battle ID. Damage belongs to the original unit.
 				int id = unit.UnitId;
 				var damage = tempData.EnemyDamageInfoList.Find(value => value.unit_id == unit.OriginalUnitId);
 				var parts = new PartsInfo[0];
-				labyrinthTempData.AlreadyDeadExEnemyList.Add(new DungeonQueryUnit(0, id, 1, 0, BattleUtil.DoubleToInt(energy), counters.ToArray(), damage.damage, parts));
+				var retired = new DungeonQueryUnit(0, id, 1, 0, BattleUtil.DoubleToInt(energy), counters.ToArray(), damage.damage, parts);
+				labyrinthTempData.AlreadyDeadExEnemyList.Add(retired);
 			}
 		}
 		[global::OpenPCR.Migration("d2543656-36b9-4fb4-b42c-44c99be433c3")]

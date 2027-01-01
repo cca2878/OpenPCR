@@ -44,6 +44,7 @@ var suites = new (string Name, Action Run)[]
 	("SkillEffectResourceIdentity", () => SkillEffectResourceIdentityTests.Run(Check)),
 	("EquipmentSkillResource", () => EquipmentSkillResourceTests.Run(Check)),
 	("SkillInput", () => SkillInputTests.Run(Check)),
+	("SkillPattern", () => SkillPatternTests.Run(Check)),
 	("BattleContract", () => BattleContractTests.Run(Check)),
 	("NegativeEffect", () => NegativeEffectTests.Run(Check)),
 	("DamagePipeline", () => DamagePipelineTests.Run(Check)),

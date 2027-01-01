@@ -61,6 +61,7 @@ namespace Elements.Data
 			public global::System.Int32 magic_penetrate => _magic_penetrate;
 			[global::OpenPCR.ImplicitMigration("41828c19-4a73-4894-8056-e997b9d98cf2")]
 			public global::System.Int32 physical_penetrate => _physical_penetrate;
+			[global::OpenPCR.ImplicitMigration("77930b34-b3cd-42bb-9edf-e06d0f8b4801")]
 			public global::System.Int32 promotion_level => _promotion_level;
 			[global::OpenPCR.ImplicitMigration("216cf8bd-89b9-42b1-8f08-22ff2cf17818")]
 			public global::System.Int32 wave_energy_recovery => _wave_energy_recovery;
@@ -70,6 +71,7 @@ namespace Elements.Data
 
 			protected global::System.Int32 _enemy_id;
 			protected global::System.Int32 _unit_id;
+			[global::OpenPCR.ImplicitMigration("4a1d80ad-7769-4e5c-8727-32066e7dbb92")]
 			public global::System.String name => _name;
 			protected global::System.String _name;
 			protected global::System.Int32 _level;
@@ -114,6 +116,7 @@ namespace Elements.Data
 			protected global::System.Int32 _break_durability;
 			protected global::System.Int64 _virtual_hp;
 
+			[global::OpenPCR.Migration("eac3ad78-07fb-4700-a742-04140aabcdf6")]
 			public EnemyParameter(int enemy_id = 0, int unit_id = 0, string name = "", int level = 0, int rarity = 0, int promotion_level = 0, long hp = 0L, int atk = 0, int magic_str = 0, int def = 0, int magic_def = 0, int physical_critical = 0, int magic_critical = 0, int wave_hp_recovery = 0, int wave_energy_recovery = 0, int dodge = 0, int physical_penetrate = 0, int magic_penetrate = 0, int life_steal = 0, int hp_recovery_rate = 0, int energy_recovery_rate = 0, int energy_reduce_rate = 0, int union_burst_level = 0, int main_skill_lv_1 = 0, int main_skill_lv_2 = 0, int main_skill_lv_3 = 0, int main_skill_lv_4 = 0, int main_skill_lv_5 = 0, int main_skill_lv_6 = 0, int main_skill_lv_7 = 0, int main_skill_lv_8 = 0, int main_skill_lv_9 = 0, int main_skill_lv_10 = 0, int ex_skill_lv_1 = 0, int ex_skill_lv_2 = 0, int ex_skill_lv_3 = 0, int ex_skill_lv_4 = 0, int ex_skill_lv_5 = 0, int resist_status_id = 0, int resist_variation_id = 0, int accuracy = 0, int unique_equipment_flag_1 = 0, int break_durability = 0, long virtual_hp = 0L)
 			{
 				_enemy_id = enemy_id;
@@ -183,12 +186,14 @@ namespace Elements.Data
 
 		private MasterEnemyDatabase _db;
 		private Dictionary<int, EnemyParameter> _lazyPrimaryKeyDictionary;
+		[global::OpenPCR.Migration("003a733a-0a83-4c84-89be-a278d9666e2e")]
 		public MasterEnemyParameter(MasterEnemyDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, EnemyParameter>();
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("c3a6a13c-d709-47fa-b35c-b77eeb58cabc")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

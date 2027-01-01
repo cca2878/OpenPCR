@@ -34,8 +34,9 @@ namespace Elements.Data
 			return global::OpenPCR.PreparedLabyrinthInputs.Require(this).TargetValue(unchecked((int)LabyrinthDefine.eRelicAdditiveValueType.RELIC_MARK_COUNT + _relicMarkId));
 		}
 
+		[global::OpenPCR.Migration("e1734949-c0b0-464d-b94d-2b2c8aecd6c2")]
 		public LabyrinthTempData()
-		{ throw new global::OpenPCR.MigrationPendingException("Elements.Data.LabyrinthTempData::.ctor()", "Behavior implementation is not available."); }
+		{ throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.LabyrinthTempData::.ctor (full Labyrinth account and map state)"); }
 	}
 
 }

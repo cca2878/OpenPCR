@@ -163,6 +163,8 @@ namespace Elements
 			}
 		}
 
+		public EquipSlot UniqueEquipSlot1 => GetUniqueEquipSlot(0);
+
 		[global::OpenPCR.ImplicitMigration("b4397e45-2211-4e02-8cb3-4bf5d3518116")] public EquipSlot UniqueEquipSlot2 => GetUniqueEquipSlot(1);
 
 		[global::OpenPCR.Migration("59be31f8-a71f-457a-890f-d6e192febe82")]

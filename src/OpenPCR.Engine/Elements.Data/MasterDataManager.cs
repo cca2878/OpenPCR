@@ -2,6 +2,8 @@ namespace Elements.Data
 {
 	public class MasterDataManager : ManagerSingleton<MasterDataManager>
 	{
+		private System.Collections.Generic.Dictionary<string, AbstractMasterDatabase> _databases = new System.Collections.Generic.Dictionary<string, AbstractMasterDatabase>();
+
 		public MasterEReduction masterEReduction { get; private set; }
 
 		public MasterLabyrinthRelicEffectGroup masterLabyrinthRelicEffectGroup { get; private set; }
@@ -99,14 +101,14 @@ namespace Elements.Data
 		public MasterExtraEffectData masterExtraEffectData { get; private set; }
 		public MasterExceptEr masterExceptEr { get; private set; }
 
+		[global::OpenPCR.Migration("a1d43b3e-68c3-4574-a769-f6769e418908")]
 		public MasterDataManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.Data.MasterDataManager::.ctor()", "full resource/database initialization outside this declaration dependency pass");
 		}
 
+		[global::OpenPCR.Migration("cec3f5a1-0ca2-41c1-88db-2cde89f92cfa")]
 		protected override void onInit()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.Data.MasterDataManager::onInit():System.Void", "full resource/database initialization outside this declaration dependency pass");
 		}
 	}
 }

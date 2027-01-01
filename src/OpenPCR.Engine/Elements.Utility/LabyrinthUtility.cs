@@ -12,9 +12,10 @@ namespace Elements.Utility
 				UnitCtrl unit = _enemyList.Find(value => value.UnitId == _targetEnemyInfoList[i].UnitId);
 				if (unit == null || unit.IsSummonOrPhantom) continue;
 				var parameter = unit.ComponentParameter;
+				bool alive = parameter.Hp > 0;
 				long hp = parameter.Hp;
-				long restored = BattleUtil.DoubleToLong((double)parameter.StartMaxHP / (double)parameter.MaxHp * (double)parameter.Hp);
-				if (restored < 1 && hp > 0) restored = 1;
+				long restored = BattleUtil.DoubleToLong((double)parameter.StartMaxHP / parameter.MaxHp * hp);
+				if (restored < 1 && alive) restored = 1;
 				_targetEnemyInfoList[i].SetHp(restored);
 				_targetEnemyInfoList[i].SetEnergy(0);
 			}
@@ -41,7 +42,11 @@ namespace Elements.Utility
 				int id = inputs.DifficultyEnemies[i];
 				var unit = _enemyList.Find(value => value.UnitId == id);
 				var skills = new List<(int, int)>();
-				foreach (int skill in unit.MainSkillIdList) if (skill != 0) skills.Add((skill, 0));
+				for (int slot = 0; slot < unit.MainSkillIdList.Count; slot++)
+				{
+					int skill = unit.MainSkillIdList[slot];
+					if (skill != 0) skills.Add((skill, 0));
+				}
 				result.Add(new Elements.Battle.BattleManager.BonusEnemyData { Id = id, SkillIdAndBonusIdList = skills });
 			}
 			return result;

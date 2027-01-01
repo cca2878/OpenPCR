@@ -62,6 +62,7 @@ namespace Elements.Data
 
 			public List<int> UnitIdList { get; private set; }
 
+			[global::OpenPCR.Migration("b84f9a1b-aad2-4c03-8039-0c79d39401e2")]
 			public UnitPosAdjustment(int unit_id = 0, int id_1 = 0, int id_2 = 0, int id_3 = 0, int home_1_pos_x = 0, int home_1_pos_y = 0, int home_1_depth = 0, int home_1_clip = 0, int home_2_pos_x = 0, int home_2_pos_y = 0, int home_2_depth = 0, int home_2_clip = 0, int home_3_pos_x = 0, int home_3_pos_y = 0, int home_3_depth = 0, int home_3_clip = 0, int profile_1_pos_x = 0, int profile_1_pos_y = 0, int profile_1_depth = 0, double profile_1_scale = 0.0, int profile_1_clip = 0, int profile_2_pos_x = 0, int profile_2_pos_y = 0, int profile_2_depth = 0, double profile_2_scale = 0.0, int profile_2_clip = 0, int profile_3_pos_x = 0, int profile_3_pos_y = 0, int profile_3_depth = 0, double profile_3_scale = 0.0, int profile_3_clip = 0, int actual_id1 = 0, int actual_1_pos_x = 0, int actual_1_pos_y = 0, int actual_1_depth = 0, int actual_1_clip = 0, int actual_id2 = 0, int actual_2_pos_x = 0, int actual_2_pos_y = 0, int actual_2_depth = 0, int actual_2_clip = 0, int actual_id3 = 0, int actual_3_pos_x = 0, int actual_3_pos_y = 0, int actual_3_depth = 0, int actual_3_clip = 0, int skip_position_x = 0, int friend_pos_x = 0, bool is_myprofile_image = false)
 			{
 				_unit_id = unit_id;
@@ -116,6 +117,7 @@ namespace Elements.Data
 				SetUp();
 			}
 
+			[global::OpenPCR.Migration("1b3ed751-f04f-44dc-8cd3-01cf1ad71dce")]
 			public void SetUp()
 			{
 				if (UnitIdList != null)
@@ -131,6 +133,7 @@ namespace Elements.Data
 			}
 		}
 
+		[global::OpenPCR.Migration("3896b88a-9e1a-48f6-ae07-c282811c9a05")]
 		public MasterUnitPosAdjustment(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, UnitPosAdjustment>();
@@ -155,6 +158,7 @@ namespace Elements.Data
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterUnitPosAdjustment._SelectOne SQLite prepared-query production and ORM row mapping");
 		}
 
+		[global::OpenPCR.Migration("10a6d4fc-79fb-4110-a030-8ffd157e6fe1")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

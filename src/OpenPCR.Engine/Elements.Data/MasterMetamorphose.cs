@@ -13,6 +13,7 @@ namespace Elements.Data
 			[global::OpenPCR.ImplicitMigration("c14db8c7-40cc-4960-a6b9-3316b1d6fc37")]
 			public global::System.Int32 prefab_id => throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterMetamorphose\u002BMetamorphose::get_prefab_id():System.Int32 (outside first-phase toad-table boundary)");
 
+			[global::OpenPCR.Migration("4f448dde-0fe1-44e1-b192-02cddecc0ecc")]
 			public Metamorphose(int type_id = 0, int condition_value = 0, int prefab_id = 0)
 			{
 				_type_id = type_id;
@@ -23,12 +24,14 @@ namespace Elements.Data
 		private MasterSkillDatabase _db;
 		private Dictionary<ulong, Metamorphose> _lazyPrimaryKeyDictionary;
 		private Dictionary<int, List<Metamorphose>> _dictionaryOfListWithTypeId;
+		[global::OpenPCR.Migration("aa35fb0e-74b2-4efb-8ef4-9a596e5e2c43")]
 		public MasterMetamorphose(MasterSkillDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<ulong, Metamorphose>();
 			_dictionaryOfListWithTypeId = new Dictionary<int, List<Metamorphose>>();
 			_db = db;
 		}
+		[global::OpenPCR.Migration("875925a8-26f3-4c8d-8cd8-10f0fb518fd3")]
 		public Metamorphose Get(ulong key) => Get(unchecked((int)key), unchecked((int)(key >> 32)));
 		[global::OpenPCR.Migration("7864569b-46fc-4370-86e0-ea6cd00726fa")]
 		public Metamorphose Get(int type_id, int condition_value)
@@ -67,6 +70,7 @@ namespace Elements.Data
 			return values;
 		}
 
+		[global::OpenPCR.Migration("60efc4b0-e6de-4b2f-b991-3875be5e07b0")]
 		private Metamorphose _CreateCachedOrmByQueryResult(Query query)
 		{
 			int type = query.GetInt(0);
@@ -82,6 +86,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("3170085f-e8e8-4033-9282-1027500d9121")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

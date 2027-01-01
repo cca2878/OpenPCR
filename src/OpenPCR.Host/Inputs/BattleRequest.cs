@@ -116,6 +116,7 @@ public sealed record BattlePlayerInput(
 	{
 		if (UserInfo is null || UnitList is null || ReadStoryIds is null || UnitRoleList is null || IniSetting is null || Releases is null)
 			throw new InvalidDataException("Player requires user_info, unit_list, read_story_ids, unit_role_list, ini_setting and Releases.");
+		Releases.Validate();
 		if (UserInfo.TeamLevel <= 0) throw new InvalidDataException("user_info.team_level must be positive.");
 		if (UnitList.Any(unit => unit is null) || UnitList.Select(unit => unit.Id).Distinct().Count() != UnitList.Length) throw new InvalidDataException("unit_list entries must be unique units.");
 		if (UserExEquip?.Any(item => item is null) == true) throw new InvalidDataException("Null EX inventory entry.");
@@ -126,10 +127,19 @@ public sealed record BattlePlayerInput(
 	}
 }
 
-/// <summary>Knight enhancement availability derived from the caller's quest progress.</summary>
+/// <summary>Content switches shared by both sides and all waves of one request.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record BattleReleases([property: JsonRequired] bool KnightEnhance)
 {
+	/// <summary>Whether role mastery uses a single damage bonus. Only the separate physical and magic bonuses are supported.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool UnitRoleMixedDamageUp { get; init; }
+
+	internal void Validate()
+	{
+		if (UnitRoleMixedDamageUp) throw new NotSupportedException("UnitRoleMixedDamageUp=true is not supported.");
+	}
+
 	// Recognize retired keys on older v2 and v3 requests without storing or emitting their values.
 	[JsonInclude, JsonIgnore] private object ChangeRarity { init { } }
 	[JsonInclude, JsonIgnore] private object SkillLevelSync { init { } }

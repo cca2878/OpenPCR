@@ -31,6 +31,7 @@ public static class InputSchemas
 
 	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => context.PropertyInfo?.AttributeProvider switch
 	{
+		PropertyInfo { Name: nameof(BattleReleases.UnitRoleMixedDamageUp) } p when p.DeclaringType == typeof(BattleReleases) => new JsonObject { ["const"] = false },
 		PropertyInfo { GetMethod: null, Name: "ConnectRank" or "ConnectRankLimit" } => new JsonObject { ["const"] = 0 },
 		PropertyInfo { GetMethod: null, Name: "IsSpecialized" } => new JsonObject { ["enum"] = new JsonArray(false, 0) },
 		_ => AllowNullElements(context, Declarations(context, MaxDeclarations(context, schema)))

@@ -13,6 +13,7 @@ namespace Elements.Data
 			[global::OpenPCR.ImplicitMigration("aafa26dc-5a19-4918-a96e-c8370565691f")]
 			public global::System.Int32 base_skill_id => _base_skill_id;
 
+			[global::OpenPCR.Migration("f8e771eb-00e3-439b-9400-1b879d05e50e")]
 			public SpskillLvInitializeData(int initialize_skill_id = 0, int base_skill_id = 0)
 			{
 				_initialize_skill_id = initialize_skill_id;
@@ -22,6 +23,7 @@ namespace Elements.Data
 
 		private MasterSkillDatabase _db;
 		private Dictionary<int, SpskillLvInitializeData> _lazyPrimaryKeyDictionary;
+		[global::OpenPCR.Migration("d8a09359-eba5-467e-81a8-d494a30cfbf1")]
 		public MasterSpskillLvInitializeData(MasterSkillDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, SpskillLvInitializeData>();
@@ -56,6 +58,7 @@ namespace Elements.Data
 			return result;
 		}
 
+		[global::OpenPCR.Migration("ada1d085-9d85-4703-ae9e-28c4d615850a")]
 		private SpskillLvInitializeData _CreateCachedOrmByQueryResult(Query query)
 		{
 			int key = query.GetInt(0);
@@ -70,6 +73,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("7f2e90f0-0c73-439d-a5a4-4573de73f40f")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

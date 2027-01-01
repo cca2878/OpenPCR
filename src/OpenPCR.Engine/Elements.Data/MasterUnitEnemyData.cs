@@ -47,56 +47,70 @@ namespace Elements.Data
 
 			public global::System.Int32 unit_id
 			{
+				[global::OpenPCR.Migration("c5c55e60-28c4-4167-af09-fc8d843917fe")]
 				get { return _unit_id; }
 			}
 			public global::System.String unit_name
 			{
+				[global::OpenPCR.Migration("a4b8644c-57c8-4b00-9b61-29b519344aa1")]
 				get { return _unit_name; }
 			}
 			public global::System.Int32 prefab_id
 			{
+				[global::OpenPCR.Migration("11b4e6b2-aa0c-490b-ba47-10a0ce6c38aa")]
 				get { return _prefab_id; }
 			}
 			public global::System.Int32 motion_type
 			{
+				[global::OpenPCR.Migration("b68cd879-f45a-4d97-b5dd-cd6ff614fab5")]
 				get { return _motion_type; }
 			}
 			public global::System.Int32 se_type
 			{
+				[global::OpenPCR.Migration("52f85c10-c573-413c-92ed-a47dea99e888")]
 				get { return _se_type; }
 			}
 			public global::System.Int32 move_speed
 			{
+				[global::OpenPCR.Migration("7912d3bb-bd1c-4848-b5c0-5bca63c9dee2")]
 				get { return _move_speed; }
 			}
 			public global::System.Int32 search_area_width
 			{
+				[global::OpenPCR.Migration("4067fba1-5337-493b-aaf2-cac6ee7858fd")]
 				get { return _search_area_width; }
 			}
 			public global::System.Int32 atk_type
 			{
+				[global::OpenPCR.Migration("14694019-bdae-4c0a-b543-124019255531")]
 				get { return _atk_type; }
 			}
 			public global::System.Double normal_atk_cast_time
 			{
+				[global::OpenPCR.Migration("11c0eee1-f216-4421-8647-77a084bf11c8")]
 				get { return _normal_atk_cast_time; }
 			}
 			public global::System.Int32 cutin
 			{
+				[global::OpenPCR.Migration("7ad513eb-272d-4e72-ba8f-01c99cca863a")]
 				get { return _cutin; }
 			}
 			public global::System.Int32 cutin_star6
 			{
+				[global::OpenPCR.Migration("2a983a64-9d32-4b2d-a46b-ab3fd06425fc")]
 				get { return _cutin_star6; }
 			}
 			public global::System.Int32 visual_change_flag
 			{
+				[global::OpenPCR.Migration("31617968-9a4f-4a0f-a122-b4f24fcba8ed")]
 				get { return _visual_change_flag; }
 			}
 			public global::System.String comment
 			{
+				[global::OpenPCR.Migration("d011dd57-58c1-4133-968a-7c642c3d971a")]
 				get { return _comment; }
 			}
+			[global::OpenPCR.Migration("05e05234-c0ba-44b3-9057-9030c246a15b")]
 			public UnitEnemyData(int unit_id = 0, string unit_name = "", int prefab_id = 0, int motion_type = 0, int se_type = 0, int move_speed = 0, int search_area_width = 0, int atk_type = 0, double normal_atk_cast_time = 0.0, int cutin = 0, int cutin_star6 = 0, int visual_change_flag = 0, string comment = "")
 			{
 				_unit_id = unit_id;
@@ -114,11 +128,13 @@ namespace Elements.Data
 				_comment = comment;
 			}
 		}
+		[global::OpenPCR.Migration("5af9df02-326e-495b-99ff-e1c9be2a850d")]
 		public MasterUnitEnemyData(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, UnitEnemyData>();
 			_db = db;
 		}
+		[global::OpenPCR.Migration("5d37feb0-5795-41f7-972b-f4099f0f31e6")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

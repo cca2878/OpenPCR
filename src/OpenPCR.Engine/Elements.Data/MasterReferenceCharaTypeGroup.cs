@@ -11,6 +11,7 @@ namespace Elements.Data
 			protected global::System.Int32 _group_id;
 			protected global::System.Int32 _chara_type;
 
+			[global::OpenPCR.Migration("78598a8a-ab84-42df-b079-ee08e8a5a30b")]
 			public ReferenceCharaTypeGroup(int target_id = 0, int group_id = 0, int chara_type = 0)
 			{
 				_target_id = target_id;
@@ -21,6 +22,7 @@ namespace Elements.Data
 		private MasterUnitDatabase _db;
 		private Dictionary<int, ReferenceCharaTypeGroup> _lazyPrimaryKeyDictionary;
 		private Dictionary<int, List<ReferenceCharaTypeGroup>> _dictionaryOfListWithGroupId;
+		[global::OpenPCR.Migration("5e13f5ef-9b87-41ea-aedb-cf51e635eb65")]
 		public MasterReferenceCharaTypeGroup(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ReferenceCharaTypeGroup>();
@@ -28,6 +30,7 @@ namespace Elements.Data
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("50db1739-90c6-4956-bb37-14ad1f0329c4")]
 		public ReferenceCharaTypeGroup Get(int target_id)
 		{
 			if (!_lazyPrimaryKeyDictionary.TryGetValue(target_id, out ReferenceCharaTypeGroup value))
@@ -39,6 +42,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("2caacd71-b912-442e-ae81-1e3f149c93d1")]
 		private ReferenceCharaTypeGroup _SelectOne(int target_id)
 		{
 			PreparedQuery query = _db.GetSelectQuery_ReferenceCharaTypeGroup();
@@ -72,6 +76,7 @@ namespace Elements.Data
 			return values;
 		}
 
+		[global::OpenPCR.Migration("124710e6-8da9-445c-99a0-909946e5a775")]
 		private ReferenceCharaTypeGroup _CreateCachedOrmByQueryResult(Query query)
 		{
 			int id = query.GetInt(0);
@@ -86,6 +91,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("602c9f83-6500-4e7e-91bd-ad50f4673339")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

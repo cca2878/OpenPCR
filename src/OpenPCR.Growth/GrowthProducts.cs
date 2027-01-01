@@ -30,6 +30,9 @@ public sealed partial class GrowthCalculator
 		foreach (var enemy in additionalEnemies) enemies.TryAdd(enemy.Unique.Id, enemy);
 		return new(catalog.Definitions, catalog.Relations, enemies);
 	}
+	[global::OpenPCR.Migration("8176965c-b92d-476e-8ed7-7aecbb5aa53e")]
+	[global::OpenPCR.Migration("94cd63fb-f409-4eef-a163-561eda7a3a8e")]
+	[global::OpenPCR.Migration("50420e0a-44de-4781-b397-ca13ef481a09")]
 	private GrowthMasterData.CachedSummonCatalog BuildSummonCatalog(bool allowLabyrinth)
 	{
 		var relations = new Dictionary<int, SummonActionSpec[]>();
@@ -38,11 +41,14 @@ public sealed partial class GrowthCalculator
 			List<SummonActionSpec>? values = null;
 			for (int index = 1; index <= SkillInputValidation.SlotCount; index++)
 			{
-				var action = master.Find("skill_action", "action_id", skill.Int("action_" + index));
+				int actionId = skill.Int("action_" + index);
+				if (actionId == 0) continue;
+				var action = master.Find("skill_action", "action_id", actionId);
 				if (action is not null && action.Int("action_type") == 15)
 				{
 					values ??= new List<SummonActionSpec>();
-					values.Add(new(action.Int("action_detail_2"), NativeNumeric.ToInt32(action.Float("action_value_4"))));
+					// Summon actions scale Value2 only. Value4 is narrowed to Single before truncation.
+					values.Add(new(action.Int("action_detail_2"), NativeNumeric.ToInt32((float)action.Double("action_value_4"))));
 				}
 			}
 			if (values is not null) relations.Add(skill.Int("skill_id"), values.ToArray());

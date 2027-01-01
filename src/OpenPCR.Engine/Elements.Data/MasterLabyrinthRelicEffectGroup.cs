@@ -17,11 +17,17 @@ namespace Elements.Data
 			protected int _effect_id_5;
 			public List<int> EffectIdList;
 
+			[global::OpenPCR.ImplicitMigration("819f3fd1-1e7f-4517-a00a-c59c17c55f88")]
 			public int effect_group_id => _effect_group_id;
+			[global::OpenPCR.ImplicitMigration("c929e3ff-4bc2-4445-b036-d6e975286e2f")]
 			public int effect_id_1 => _effect_id_1;
+			[global::OpenPCR.ImplicitMigration("d46c7e28-c8ee-4903-b5c7-87267a697739")]
 			public int effect_id_2 => _effect_id_2;
+			[global::OpenPCR.ImplicitMigration("0e0884a8-b2c2-4770-b6f9-05afe09f92ca")]
 			public int effect_id_3 => _effect_id_3;
+			[global::OpenPCR.ImplicitMigration("1665af60-3fef-4833-8de9-64a96bf30f3e")]
 			public int effect_id_4 => _effect_id_4;
+			[global::OpenPCR.ImplicitMigration("25fb28f8-f156-45c9-a965-8e3cc744c39e")]
 			public int effect_id_5 => _effect_id_5;
 
 			[global::OpenPCR.Migration("4df524a6-2292-45d7-9cbc-98187f9d4445")]

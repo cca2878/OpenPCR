@@ -15,6 +15,7 @@ namespace Elements.Data
 			protected global::System.Int32 _value_3;
 			protected global::System.Int32 _value_4;
 			public int[] DebuffDecrement { get; set; }
+			[global::OpenPCR.Migration("929c2694-a3ec-474f-99a9-83019d51d72f")]
 			public ResistVariationData(System.Int32 resist_variation_id = 0, System.Int32 value_1 = 0, System.Int32 value_2 = 0, System.Int32 value_3 = 0, System.Int32 value_4 = 0)
 			{
 				_resist_variation_id = resist_variation_id;
@@ -24,6 +25,7 @@ namespace Elements.Data
 				_value_4 = value_4;
 				SetUp();
 			}
+			[global::OpenPCR.Migration("d12a19c3-db90-413c-95d2-eed413fa5039")]
 			public void SetUp()
 			{
 				DebuffDecrement = new int[4];
@@ -33,6 +35,7 @@ namespace Elements.Data
 				DebuffDecrement[3] = _value_4;
 			}
 		}
+		[global::OpenPCR.Migration("d85e80c8-19f2-4e03-98ee-888975cb1c70")]
 		public MasterResistVariationData(Elements.Data.MasterEnemyDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ResistVariationData>();
@@ -46,6 +49,7 @@ namespace Elements.Data
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterResistVariationData._SelectOne SQLite query production and ORM mapping");
 		}
+		[global::OpenPCR.Migration("05a8a010-2d72-4702-bf6d-04e8a1354e8b")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

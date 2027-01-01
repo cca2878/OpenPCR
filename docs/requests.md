@@ -186,7 +186,7 @@ v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见
 | `ini_setting.battle_log_type` | 是 | `load/index` | 战斗日志各类型的开关，值为 1 开启 |
 | `ini_setting.log_barrier` | 是 | `load/index` | `coefficient`、`threshold` |
 | `errm` | 是 | `load/index` | TP 回复上限 |
-| `Releases` | 是 | 由调用方得出 | 骑士强化是否开放，见 [Releases](#releases) |
+| `Releases` | 是 | 由调用方给出 | 骑士强化与职能伤害提升开关，见 [Releases](#releases) |
 | `princess_knight_info` | 否 | `load/index` | 天赋与队伍技能；省略时没有天赋加成 |
 | `user_ex_equip[]` | 装了 EX 装备时 | `load/index` | 按 `serial_id` 解析角色的 EX 装备 |
 
@@ -205,7 +205,10 @@ v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见
 
 ### Releases
 
-v2 与 v3 的 `Player.Releases` 只需要 `KnightEnhance`。主线 2-6 已通关（`home/index` 的 `quest_list` 中 11002006 的 `clear_flg > 0`）时填 `true`，影响天赋编成加成和天赋弱点倍率。玩家等级未达到要求时，填 `true` 会被拒绝。
+v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全部波次生效。
+
+- `KnightEnhance` 为必填布尔值。主线 2-6 已通关（`home/index` 的 `quest_list` 中 11002006 的 `clear_flg > 0`）时填 `true`，影响天赋编成加成和天赋弱点倍率。玩家等级未达到要求时，填 `true` 会被拒绝。
+- `UnitRoleMixedDamageUp` 表示是否把职能伤害提升合并为全伤害提升。当前只能省略或填布尔值 `false`，按物理（102）和魔法（103）分别计算，写出请求时省略该字段。填 `true` 时，即使没有职能投入，建场前也会报错。填 `null`、数字或字符串会被拒绝。该开关由调用方显式指定，和 `KnightEnhance` 无关。
 
 读取旧请求时忽略 `ChangeRarity`、`SkillLevelSync` 和 `SlipDamageLogBarrier`，写出时省略这三项。旧 `BattleEnvironment` 中的 `SlipDamageLogBarrierReleaseUnixTime` 也会忽略。对数盾仍使用 `DamageBarrier` 的系数和阈值。
 

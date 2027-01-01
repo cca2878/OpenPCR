@@ -15,6 +15,7 @@ namespace Elements.Data
 			protected global::System.Int32 _ailment_detail_1;
 			public global::System.Int32 ailment_action { [global::OpenPCR.Migration("b2350052-9ecc-437f-a9da-136e264dc131")] get => _ailment_action; }
 			public global::System.Int32 ailment_detail_1 { [global::OpenPCR.Migration("9b79a0ab-8ad8-42df-ae00-33423f087787")] get => _ailment_detail_1; }
+			[global::OpenPCR.Migration("6c4c800d-02d6-484e-b114-700ebd4c1f20")]
 			public AilmentData(System.Int32 ailment_id = 0, System.Int32 ailment_action = 0, System.Int32 ailment_detail_1 = 0)
 			{
 				_ailment_id = ailment_id;
@@ -22,6 +23,7 @@ namespace Elements.Data
 				_ailment_detail_1 = ailment_detail_1;
 			}
 		}
+		[global::OpenPCR.Migration("a5eb717d-cdc1-4cc9-842c-15486df9cb0c")]
 		public MasterAilmentData(Elements.Data.MasterEnemyDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, AilmentData>();
@@ -48,6 +50,7 @@ namespace Elements.Data
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterAilmentData._SelectOne SQLite query production and ORM mapping");
 		}
+		[global::OpenPCR.Migration("d880f7b6-03ba-48bf-9023-42a93cac9e77")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

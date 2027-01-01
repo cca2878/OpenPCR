@@ -223,7 +223,7 @@ internal sealed class RuntimeMasterData : IDisposable
 		foreach (int id in requested)
 		{
 			if (RuntimeBinding.Call(Manager.masterEnemyParameter, "Get", id) is not null) continue;
-			foreach (string name in new[] { "event", "tower", "sekai", "shiori", "sre", "talent_quest", "abyss", "acn", "mirage", "seven", "labyrinth", "mre" })
+			foreach (string name in new[] { "event", "tower", "sekai", "shiori", "sre", "talent_quest", "abyss", "acn", "mirage", "seven", "labyrinth", "mre", "invasion", "hunt", "empress" })
 			{
 				if (!enemyRowPresence.GetOrAdd((identity, name, id), _ =>
 				{

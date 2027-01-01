@@ -30,15 +30,19 @@ namespace Elements.Data
 
 			protected global::System.String _EndTime;
 
+			[global::OpenPCR.ImplicitMigration("7fd2bed0-b8db-47e4-8dec-f22739ee1bff")]
 			public global::System.Int32 Id => _Id;
 
 			[global::OpenPCR.ImplicitMigration("3941835b-fbea-44fc-a782-ae9918034c5a")]
 			public global::System.Int32 Type => throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterItemData\u002BItemData::get_Type():System.Int32 (outside first-phase quest-drops boundary)");
 
+			[global::OpenPCR.ImplicitMigration("da9fd0c9-1bc7-4e74-9dd1-9c0fd69d576f")]
 			public global::System.Int32 Value => _Value;
 
+			[global::OpenPCR.ImplicitMigration("ca3dfcb8-89f4-46a3-a021-9247a9d1b2c9")]
 			public global::System.String StartTime => _StartTime;
 
+			[global::OpenPCR.Migration("27433bc7-086f-4eb8-a9b6-a5ac63c3902e")]
 			public ItemData(int Id = 0, string Name = "", string Description = "", int PromotionLevel = 0, int Type = 0, int Value = 0, int Price = 0, int LimitNum = 0, int GojuonOrder = 0, int SellCheckDisp = 0, string StartTime = "", string EndTime = "")
 			{
 				_Id = Id;
@@ -62,12 +66,17 @@ namespace Elements.Data
 
 		private global::System.Collections.Generic.Dictionary<System.Int32, Elements.Data.MasterItemData.ItemData> _lazyPrimaryKeyDictionary;
 
+		private Dictionary<int, List<ItemData>> _dictionaryOfListWithItemType;
+
+		[global::OpenPCR.Migration("b16b564a-d5b4-4c05-865c-5bf463a53550")]
 		public MasterItemData(global::Elements.Data.MasterInventoryDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ItemData>();
+			_dictionaryOfListWithItemType = new Dictionary<int, List<ItemData>>();
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("fa423396-748d-4375-9e92-900ae8b962d9")]
 		public global::Elements.Data.MasterItemData.ItemData Get(int Id)
 		{
 			if (_strictPrimaryKeyDictionary != null) { _strictPrimaryKeyDictionary.TryGetValue(Id, out ItemData value); return value; }
@@ -79,6 +88,7 @@ namespace Elements.Data
 			return row;
 		}
 
+		[global::OpenPCR.Migration("c79c36b3-72b6-43ab-ba96-02c9edc29efa")]
 		private global::Elements.Data.MasterItemData.ItemData _SelectOne(int Id)
 		{
 			PreparedQuery query = _db.GetSelectQuery_ItemData();
@@ -88,6 +98,7 @@ namespace Elements.Data
 			return row;
 		}
 
+		[global::OpenPCR.Migration("703f09ba-ac6b-4660-b20c-ffc983de6449")]
 		private global::Elements.Data.MasterItemData.ItemData _CreateCachedOrmByQueryResult(global::OpenPCR.DbStubs.Query query)
 		{
 			int keyValue = query.GetInt(0);
@@ -111,10 +122,12 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("44f42ea2-43df-44ed-829b-c935d6d211d6")]
 		public override void Unload()
 		{
-			_strictPrimaryKeyDictionary = null;
 			_lazyPrimaryKeyDictionary = null;
+			_strictPrimaryKeyDictionary = null;
+			_dictionaryOfListWithItemType = null;
 		}
 
 		[global::OpenPCR.Migration("94352739-4364-4297-8d34-52d9d82d35fd")]

@@ -17,6 +17,7 @@ namespace Elements.Data
 			[global::OpenPCR.ImplicitMigration("67b53477-360a-4482-a8f9-11de08681626")]
 			public global::System.Int32 unit_id => _unit_id;
 
+			[global::OpenPCR.Migration("ed73bd3a-1c75-43f6-974e-494f4598bca7")]
 			public UnitConversion(int original_unit_id = 0, int unit_id = 0)
 			{
 				_original_unit_id = original_unit_id;
@@ -24,6 +25,7 @@ namespace Elements.Data
 			}
 		}
 
+		[global::OpenPCR.Migration("952849b4-1c94-400f-b0f1-741c8ccc12ae")]
 		public MasterUnitConversion(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, UnitConversion>();
@@ -67,6 +69,7 @@ namespace Elements.Data
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterUnitConversion::_SelectWithUnitId(System.Int32): Native persistent MasterUnitDatabase query/ORM producer; prepared conversion read cache remains implemented");
 		}
 
+		[global::OpenPCR.Migration("5ffd4f10-4c8d-48c7-926a-76df98634876")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

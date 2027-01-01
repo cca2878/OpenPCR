@@ -15,6 +15,12 @@ public sealed partial class GrowthCalculator
 	/// <summary>Labyrinth enemy/hidden actor product from its dedicated table, before battle initialization.</summary>
 	public PreparedUnit CalculateLabyrinthEnemy(int enemyId)
 		=> CalculateEnemy(master.Require("labyrinth_enemy_parameter", "enemy_id", enemyId), enemyId);
+	[global::OpenPCR.Migration("62a8a62c-f402-4e72-b615-1283f93dbf60")]
+	[global::OpenPCR.Migration("6ab0023d-c668-460d-a13c-560452510e9c")]
+	[global::OpenPCR.Migration("27061a0f-c131-4e61-91d7-4fc75ed51c76")]
+	[global::OpenPCR.Migration("d9eb465f-8755-4f32-ab3b-7b2382cd7019")]
+	[global::OpenPCR.Migration("16b02800-4ea1-4d4a-ada7-3f67cc2e06ad")]
+	[global::OpenPCR.Migration("891755da-82fe-469a-891d-1fdc5527ac8a")]
 	[global::OpenPCR.Migration("618c98d2-832b-4eae-9cf3-eac8be4c0184")]
 	private PreparedUnit CalculateEnemy(GrowthMasterData.Row enemy, int enemyId)
 	{

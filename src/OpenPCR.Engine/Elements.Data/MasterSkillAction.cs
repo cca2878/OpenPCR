@@ -187,6 +187,7 @@ namespace Elements.Data
 				}
 			}
 
+			[global::OpenPCR.Migration("4c0639e0-d9e7-428e-a00a-ca34d7e366c1")]
 			public SkillAction(int action_id = 0, int class_id = 0, ushort action_type = 0, int action_detail_1 = 0, int action_detail_2 = 0, int action_detail_3 = 0, double action_value_1 = 0.0, double action_value_2 = 0.0, double action_value_3 = 0.0, double action_value_4 = 0.0, double action_value_5 = 0.0, double action_value_6 = 0.0, double action_value_7 = 0.0, int target_assignment = 0, int target_area = 0, int target_range = 0, int target_type = 0, int target_number = 0, int target_count = 0, string description = "", string level_up_disp = "")
 			{
 				_action_id = action_id;
@@ -216,12 +217,14 @@ namespace Elements.Data
 		private Dictionary<int, SkillAction> _lazyPrimaryKeyDictionary;
 		private Dictionary<int, SkillAction> _strictPrimaryKeyDictionary;
 
+		[global::OpenPCR.Migration("aeed7ea6-c1c4-4a6e-815d-e0dcae9044dd")]
 		public MasterSkillAction(MasterSkillDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, SkillAction>();
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("1200ea7b-324a-46f4-b0fd-5e1807059fc4")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

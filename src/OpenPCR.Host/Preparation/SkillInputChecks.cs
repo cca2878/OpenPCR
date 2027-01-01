@@ -224,7 +224,9 @@ internal sealed class SkillInputChecks(SqliteConnection database, PrefabInputs? 
 			var pattern = rows.Require("unit_attack_pattern", "pattern_id", UnitUtility.GetDefaultActionPatternId(resourceId));
 			for (int i = pattern.Int("loop_start"); i > 0 && i <= pattern.Int("loop_end"); i++)
 			{
-				int action = pattern.Int("atk_pattern_" + i);
+				// UnitAttackPattern.SetUp appends columns 1..13 and 15..20.
+				int column = i < 14 ? i : i + 1;
+				int action = pattern.Int("atk_pattern_" + column);
 				if (action == 0) break;
 				if (action == 1000 + index) return Evolution.EVOLUTION;
 			}

@@ -10,10 +10,12 @@ namespace Elements.Data
 		{
 			protected global::System.Int32 _unit_id;
 			protected global::System.Byte _unit_role_id;
+			[global::OpenPCR.ImplicitMigration("e4b5b89e-42be-4a93-b3e9-4562eab5f9d2")]
 			public global::System.Int32 unit_id => _unit_id;
 			[global::OpenPCR.ImplicitMigration("0461c59e-b716-4023-9a21-b751757b1639")]
 			public global::System.Byte unit_role_id => _unit_role_id;
 
+			[global::OpenPCR.Migration("ad2a7107-f3b7-4c13-9715-fe606790823a")]
 			public UnitRoleData(int unit_id = 0, byte unit_role_id = 0)
 			{
 				_unit_id = unit_id;
@@ -23,6 +25,7 @@ namespace Elements.Data
 
 		private MasterUnitRoleDatabase _db;
 		private Dictionary<int, UnitRoleData> _lazyPrimaryKeyDictionary;
+		[global::OpenPCR.Migration("1fca60a8-ceee-455c-97cf-65b0e9039e7c")]
 		public MasterUnitRoleData(MasterUnitRoleDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, UnitRoleData>();
@@ -57,6 +60,7 @@ namespace Elements.Data
 			return result;
 		}
 
+		[global::OpenPCR.Migration("69422b13-68fa-4317-a8b5-120062edd7b9")]
 		private UnitRoleData _CreateCachedOrmByQueryResult(Query query)
 		{
 			int key = query.GetInt(0);
@@ -78,6 +82,7 @@ namespace Elements.Data
 			return data != null ? (byte)data.unit_role_id : -1;
 		}
 
+		[global::OpenPCR.Migration("0c8445b3-d749-4ed4-8d0f-a999084a8177")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

@@ -157,6 +157,8 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return sum;
 	}
+	[global::OpenPCR.Migration("b200e24d-37af-4e38-a43c-46352bbe7940")]
+	[global::OpenPCR.Migration("3a17358c-938b-4f01-b3f4-aca3d4bf6030")]
 	[global::OpenPCR.Migration("7edb0ff9-64ea-477e-9bbd-52a71e2d31b9")]
 	[global::OpenPCR.Migration("a03e1365-59fb-4cf5-b593-b46b8112f7a4")]
 	[global::OpenPCR.Migration("d7047c7d-8155-4a20-8f07-65ebae539e4f")]
@@ -174,7 +176,7 @@ public sealed partial class GrowthCalculator : IDisposable
 				int id = slot.Id, level = slot.EnhancementLevel;
 				var row = master.Find("unique_equipment_data", "equipment_id", id);
 				if (row is null) continue;
-				double baseValue = DecimalDouble(row.Float(column));
+				double baseValue;
 				var normal = master.Find("equipment_enhance_rate", "equipment_id", id);
 				var segments = master.GroupBy("unique_equip_enhance_rate", "equipment_id", id);
 				GrowthMasterData.Row? segment = null;
@@ -191,6 +193,11 @@ public sealed partial class GrowthCalculator : IDisposable
 				double addition;
 				if (segment is not null)
 				{
+					if (slotIndex == 0 && slot.IsSpecialized)
+						throw new OutOfBoundaryException("Specialized unique equipment");
+					// ItemUtil.GetParamFloat prefers ordinary gear and truncates its value before widening.
+					var equipment = master.Find("equipment_data", "equipment_id", id) ?? row;
+					baseValue = DecimalDouble((float)NativeNumeric.ToInt32(equipment.Float(column)));
 					int segmentMinLv = segment.Int("min_lv");
 					double start = 0;
 					for (int i = 0; i < segments.Length; i++)
@@ -205,6 +212,7 @@ public sealed partial class GrowthCalculator : IDisposable
 				}
 				else
 				{
+					baseValue = DecimalDouble(row.Float(column));
 					var rate = normal ?? master.Find("unique_equipment_enhance_rate", "equipment_id", id);
 					addition = Math.Ceiling(rate is null ? 0 : DecimalDouble(rate.Float(column)) * (level + (normal is null ? -1 : 0)));
 				}
@@ -219,23 +227,32 @@ public sealed partial class GrowthCalculator : IDisposable
 		var parameter = new UnitParam();
 		parameter.SetBaseParam(Status(type => CalcUnitBaseParameter(type, unit.Id, baseLevel ?? (int)unit.UnitLevel, baseRarity ?? Rarity(unit), baseRank ?? (int)unit.PromotionLevel)));
 		parameter.SetEquipParam(Status(type => CalcEquipParameter(type, unit)));
-		unit.SetUnitParam(parameter);
-		var skills = master.Require("unit_skill_data", ("unit_id", unit.Id));
-		if (unit.ExSkill.Count > 0 && (int)unit.ExSkill[0].SkillLevel > 0) unit.ExSkill[0].SetSkillId(skills.Int(Rarity(unit) >= 5 ? "ex_skill_evolution_1" : "ex_skill_1"));
+		if (unit.ExSkill.Count > 0 && (int)unit.ExSkill[0].SkillLevel > 0)
+		{
+			var skills = master.Require("unit_skill_data", ("unit_id", unit.Id));
+			unit.ExSkill[0].SetSkillId(skills.Int(Rarity(unit) >= 5 ? "ex_skill_evolution_1" : "ex_skill_1"));
+		}
 		int converted = Conversion(unit.Id, unit.UnitRarity);
 		if (converted != (int)unit.Id) SetConversionSkill(unit, converted);
+		unit.SetUnitParam(parameter);
 	}
 	[global::OpenPCR.Migration("674d02c6-f171-4553-a594-dcedaf019bbd")]
 	private void SetConversionSkill(UnitData unit, int id)
 	{
 		var skills = master.Require("unit_skill_data", ("unit_id", id));
 		unit.UnionBurst[0].SetSkillId(skills.Int("union_burst_evolution"));
-		while (unit.MainSkill.Count < 2) unit.MainSkill.Add(new SkillLevelInfo());
-		unit.MainSkill[0].SetSkillId(skills.Int("main_skill_evolution_1")); unit.MainSkill[0].SetSlotNumber(0);
-		bool second = unit.UniqueEquipSlot is { Count: > 1 } && unit.UniqueEquipSlot[1].IsSlot;
-		unit.MainSkill[1].SetSkillId(skills.Int(second ? "main_skill_evolution_2" : "main_skill_2")); unit.MainSkill[1].SetSlotNumber(1);
+		if (unit.MainSkill.Count == 0) unit.MainSkill.Add(new SkillLevelInfo());
+		if (unit.UniqueEquipSlot1 is { IsSpecialized: true })
+			throw new OutOfBoundaryException("Specialized unique equipment on a converted unit");
+		unit.MainSkill[0].SetSkillId(skills.Int("main_skill_evolution_1"));
+		unit.MainSkill[0].SetSlotNumber(0);
+		if (unit.MainSkill.Count < 2) unit.MainSkill.Add(new SkillLevelInfo());
+		bool second = unit.UniqueEquipSlot2 is { IsSlot: true };
+		unit.MainSkill[1].SetSkillId(skills.Int(second ? "main_skill_evolution_2" : "main_skill_2"));
+		unit.MainSkill[1].SetSlotNumber(1);
 		if (unit.ExSkill.Count == 0) unit.ExSkill.Add(new SkillLevelInfo());
-		unit.ExSkill[0].SetSkillId(skills.Int("ex_skill_evolution_1")); unit.ExSkill[0].SetSlotNumber(0);
+		unit.ExSkill[0].SetSkillId(skills.Int("ex_skill_evolution_1"));
+		unit.ExSkill[0].SetSlotNumber(0);
 	}
 	[global::OpenPCR.Migration("76ad03ac-041e-42d7-8073-369497cd0ccc")]
 	[global::OpenPCR.Migration("c7b5d57a-2cf2-4203-8bff-4c9b4285a8f1")]

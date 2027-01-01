@@ -60,6 +60,7 @@ namespace Elements.Data
 			[global::OpenPCR.ImplicitMigration("feac0375-7116-40c5-9c73-fb08a783ab8d")]
 			public global::System.Int32 Skill2 => _Skill2;
 
+			[global::OpenPCR.Migration("cb82ef39-b6db-4153-b9bc-4c8b35b46667")]
 			public ExEquipmentData(int ex_equipment_id = 0, string name = "", string description = "", int rarity = 0, int category = 0, int restriction_id = 0, int clan_battle_equip_flag = 0, bool is_force_protected = false, bool max_rank_flag = false, int talent_id = 0, int DefaultHp = 0, int MaxHp = 0, int DefaultAtk = 0, int MaxAtk = 0, int DefaultMagicStr = 0, int MaxMagicStr = 0, int DefaultDef = 0, int MaxDef = 0, int DefaultMagicDef = 0, int MaxMagicDef = 0, int DefaultCritical = 0, int MaxCritical = 0, int DefaultMagicCritical = 0, int MaxMagicCritical = 0, int DefaultWaveHpRecovery = 0, int MaxWaveHpRecovery = 0, int DefaultWaveEnergyRecovery = 0, int MaxWaveEnergyRecovery = 0, int DefaultDodge = 0, int MaxDodge = 0, int DefaultPenetrate = 0, int MaxPenetrate = 0, int DefaultMagicPenetrate = 0, int MaxMagicPenetrate = 0, int DefaultLifeSteal = 0, int MaxLifeSteal = 0, int DefaultHpRecoveryRate = 0, int MaxHpRecoveryRate = 0, int DefaultEnergyRecoveryRate = 0, int MaxEnergyRecoveryRate = 0, int DefaultEnergyReduceRate = 0, int MaxEnergyReduceRate = 0, int DefaultAccuracy = 0, int MaxAccuracy = 0, int Skill1 = 0, int Skill2 = 0, int SkillPower = 0)
 			{
 				_ex_equipment_id = ex_equipment_id;
@@ -115,6 +116,7 @@ namespace Elements.Data
 		private MasterInventoryDatabase _db;
 		private Dictionary<int, ExEquipmentData> _lazyPrimaryKeyDictionary;
 		private Dictionary<int, ExEquipmentData> _strictPrimaryKeyDictionary;
+		[global::OpenPCR.Migration("1aba41d5-f317-41f3-b696-06567436352a")]
 		public MasterExEquipmentData(MasterInventoryDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ExEquipmentData>();
@@ -155,6 +157,7 @@ namespace Elements.Data
 			return result;
 		}
 
+		[global::OpenPCR.Migration("55cf5138-8e7b-40e6-9e41-8d4236bc7c0b")]
 		private ExEquipmentData _CreateCachedOrmByQueryResult(Query query)
 		{
 			int key = query.GetInt(0);
@@ -220,6 +223,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("0439a5f1-4058-40f4-baba-4d48d136c2ba")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

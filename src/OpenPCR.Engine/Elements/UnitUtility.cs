@@ -250,6 +250,7 @@ namespace Elements
 			return value;
 		}
 
+		[global::OpenPCR.Migration("5b89a3e9-5dac-4cac-8f11-0b8287a65440")]
 		private static bool isDoubleApproximately(double _a, double _b)
 		{
 			return Math.Abs(_b - _a) < Math.Max(1E-14 * Math.Max(Math.Abs(_a), Math.Abs(_b)), 2.220446049250313E-16);
@@ -264,18 +265,19 @@ namespace Elements
 		[global::OpenPCR.Migration("7398af7e-e802-4f6d-bb61-9f2063c7bab7")]
 		public static int CalcOverall(int _unitId, int _level, int _rarity, int _rank, UnitData _unitUniqueData)
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::CalcOverall(System.Int32,System.Int32,System.Int32,System.Int32,Elements.UnitData):System.Int32") /* Native Master/account growth parameter or display-power producer; complete Native capture retained; prepared battle parameters required, full growth calculator outside current scope */;
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::CalcOverall(System.Int32,System.Int32,System.Int32,System.Int32,Elements.UnitData):System.Int32");
 		}
 
+		[global::OpenPCR.Migration("2fca545f-7508-4b50-817a-9823feabc424")]
 		public static int CalcUnitBaseParameter(eParamType _paramType, int _unitId, int _level, int _rarity, int _rank)
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::CalcUnitBaseParameter(Elements.eParamType,System.Int32,System.Int32,System.Int32,System.Int32):System.Int32") /* Native Master/account growth parameter or display-power producer; complete Native capture retained; prepared battle parameters required, full growth calculator outside current scope */;
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::CalcUnitBaseParameter(Elements.eParamType,System.Int32,System.Int32,System.Int32,System.Int32):System.Int32");
 		}
 
 		[global::OpenPCR.Migration("7e23746f-5479-48f7-8e4a-6ad3652f6911")]
 		private static int calcEquipParameter(eParamType _paramType, List<EquipSlot> _equipSlotList, List<EquipSlot> _uniqueEquipSlotList)
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::calcEquipParameter(Elements.eParamType,System.Collections.Generic.List`1<Elements.EquipSlot>,System.Collections.Generic.List`1<Elements.EquipSlot>):System.Int32") /* Native Master/account growth parameter or display-power producer; complete Native capture retained; prepared battle parameters required, full growth calculator outside current scope */;
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::calcEquipParameter(Elements.eParamType,System.Collections.Generic.List`1<Elements.EquipSlot>,System.Collections.Generic.List`1<Elements.EquipSlot>):System.Int32");
 		}
 
 		[global::OpenPCR.Migration("66e2adb1-99f5-4afd-b713-23ac3b863c00")]
@@ -418,6 +420,8 @@ namespace Elements
 				_unitData.MainSkill.Add(item);
 			}
 
+			if (_unitData.UniqueEquipSlot1 is { IsSpecialized: true })
+				throw new global::OpenPCR.OutOfBoundaryException("Specialized unique equipment on a converted unit");
 			_unitData.MainSkill[0].SetSkillId(unitSkillData.MainSkillEvolutionIds[0]);
 			_unitData.MainSkill[0].SetSlotNumber(0);
 			if (_unitData.MainSkill.Count < 2)
@@ -625,7 +629,7 @@ namespace Elements
 		[global::OpenPCR.Migration("73f482bb-54bd-4ae9-9f3e-099c58aea546")]
 		private static int calcOverallEnemy(StatusParam _baseParam, UnitData _unitData)
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::calcOverallEnemy(Elements.StatusParam,Elements.UnitData):System.Int32") /* Native Master/account growth parameter or display-power producer; complete Native capture retained; prepared battle parameters required, full growth calculator outside current scope */;
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::calcOverallEnemy(Elements.StatusParam,Elements.UnitData):System.Int32");
 		}
 
 		[global::OpenPCR.Migration("ebc1bb3a-1d90-45b1-b73d-e053352d5149")]

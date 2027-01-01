@@ -10,10 +10,12 @@ namespace Elements.Data
 		{
 			protected global::System.Int32 _unit_id;
 			protected global::System.Int32 _voice_id;
+			[global::OpenPCR.ImplicitMigration("fc431673-ed4a-475f-a197-fbea7ab5d8ea")]
 			public global::System.Int32 unit_id => _unit_id;
 			[global::OpenPCR.ImplicitMigration("6cc2c06e-3a01-41fe-9f78-7ea0488d8d56")]
 			public global::System.Int32 voice_id => _voice_id;
 
+			[global::OpenPCR.Migration("4132342a-394c-4ac0-883f-8fbc507d6a9a")]
 			public EnemyEnableVoice(int unit_id = 0, int voice_id = 0)
 			{
 				_unit_id = unit_id;
@@ -24,6 +26,7 @@ namespace Elements.Data
 		private MasterEnemyDatabase _db;
 		private Dictionary<int, EnemyEnableVoice> _lazyPrimaryKeyDictionary;
 		private Dictionary<int, EnemyEnableVoice> _strictPrimaryKeyDictionary;
+		[global::OpenPCR.Migration("85c67341-5ca3-4f68-a44f-0e16a9fabd6e")]
 		public MasterEnemyEnableVoice(MasterEnemyDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, EnemyEnableVoice>();
@@ -64,6 +67,7 @@ namespace Elements.Data
 			return result;
 		}
 
+		[global::OpenPCR.Migration("67ea65c3-1fd4-4af6-b6d3-ec9157e58fec")]
 		private EnemyEnableVoice _CreateCachedOrmByQueryResult(Query query)
 		{
 			int key = query.GetInt(0);
@@ -84,6 +88,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("4444eb36-7025-4d09-82f0-8f811970ef31")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

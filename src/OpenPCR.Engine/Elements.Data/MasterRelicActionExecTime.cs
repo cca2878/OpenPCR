@@ -14,8 +14,11 @@ namespace Elements.Data
 			protected int _action_id;
 			protected double _exec_time;
 
+			[global::OpenPCR.ImplicitMigration("c9c9b36e-2534-44de-bdc3-035147a0c525")]
 			public int id => _id;
+			[global::OpenPCR.ImplicitMigration("de410701-16ee-4e57-9b90-55de4cbedc11")]
 			public int action_id => _action_id;
+			[global::OpenPCR.ImplicitMigration("99fc11da-fbb4-40b2-9c7e-fb8a8d863b69")]
 			public double exec_time => _exec_time;
 
 			[global::OpenPCR.Migration("93e7ef5e-176c-444b-b550-61bc90adbf11")]

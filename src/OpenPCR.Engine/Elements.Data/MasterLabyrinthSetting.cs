@@ -11,8 +11,10 @@ namespace Elements.Data
 		{
 			protected global::System.Int32 _setting_id;
 			protected global::System.Int32 _value;
+			[global::OpenPCR.ImplicitMigration("3ce6978e-6e21-45d7-b93b-4775197501a4")]
 			public global::System.Int32 value => _value;
 
+			[global::OpenPCR.Migration("df1af5c6-21d0-4e48-b096-2f88b58cd4c2")]
 			public LabyrinthSetting(int setting_id = 0, int value = 0)
 			{
 				_setting_id = setting_id;
@@ -20,6 +22,7 @@ namespace Elements.Data
 			}
 		}
 
+		[global::OpenPCR.Migration("6ac49c9a-1b6b-4d0a-be26-7e17e1995c4b")]
 		public MasterLabyrinthSetting(MasterLabyrinthDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, LabyrinthSetting>();
@@ -61,6 +64,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("72f1c358-cbf3-42e7-982c-4bb6d2490139")]
 		private LabyrinthSetting _CreateCachedOrmByQueryResult(Query query)
 		{
 			int id = query.GetInt(0);
@@ -74,6 +78,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("b6b46582-1253-455b-9085-14102683bcc2")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

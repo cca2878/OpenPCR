@@ -198,12 +198,14 @@ namespace Elements.Data
 
 		private MasterUnitDatabase _db;
 		private Dictionary<int, UnitSkillData> _lazyPrimaryKeyDictionary;
+		[global::OpenPCR.Migration("5a0eaf4e-894c-47f3-88b1-326633e7f109")]
 		public MasterUnitSkillData(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, UnitSkillData>();
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("eec05fee-29ea-4bf7-8deb-87208b3012f1")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

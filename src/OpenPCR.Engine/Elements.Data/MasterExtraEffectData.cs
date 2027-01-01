@@ -25,17 +25,18 @@ namespace Elements.Data
 			protected global::System.Int32 _enemy_id_4;
 			protected global::System.Int32 _enemy_id_5;
 			public global::System.Int32 target_value_2 { [global::OpenPCR.Migration("d4870356-1e04-4653-aef1-d18081189c1e")] get { return _target_value_2; } }
-			public global::System.Byte exec_timing_1 { get { return _exec_timing_1; } }
-			public global::System.Int32 enemy_id_1 { get { return _enemy_id_1; } }
-			public global::System.Byte exec_timing_2 { get { return _exec_timing_2; } }
-			public global::System.Int32 enemy_id_2 { get { return _enemy_id_2; } }
-			public global::System.Byte exec_timing_3 { get { return _exec_timing_3; } }
-			public global::System.Int32 enemy_id_3 { get { return _enemy_id_3; } }
-			public global::System.Byte exec_timing_4 { get { return _exec_timing_4; } }
-			public global::System.Int32 enemy_id_4 { get { return _enemy_id_4; } }
-			public global::System.Byte exec_timing_5 { get { return _exec_timing_5; } }
-			public global::System.Int32 enemy_id_5 { get { return _enemy_id_5; } }
+			public global::System.Byte exec_timing_1 { [global::OpenPCR.Migration("d4d471ff-7c34-48dc-8b0a-979597c56059")] get { return _exec_timing_1; } }
+			public global::System.Int32 enemy_id_1 { [global::OpenPCR.Migration("3d25358b-e981-4ae6-859f-a3224eb90bd3")] get { return _enemy_id_1; } }
+			public global::System.Byte exec_timing_2 { [global::OpenPCR.Migration("3f609fc1-c7f8-4f11-bce8-0f26df988c73")] get { return _exec_timing_2; } }
+			public global::System.Int32 enemy_id_2 { [global::OpenPCR.Migration("cc8547b7-6b3b-4626-bdc0-1af294e117f7")] get { return _enemy_id_2; } }
+			public global::System.Byte exec_timing_3 { [global::OpenPCR.Migration("bebe1f4a-ee13-4437-85aa-3b41cf1d74d4")] get { return _exec_timing_3; } }
+			public global::System.Int32 enemy_id_3 { [global::OpenPCR.Migration("b4653b0f-1035-42d2-a7f0-217c57eec3b6")] get { return _enemy_id_3; } }
+			public global::System.Byte exec_timing_4 { [global::OpenPCR.Migration("0687ab90-057f-4994-8351-460d41c4d28c")] get { return _exec_timing_4; } }
+			public global::System.Int32 enemy_id_4 { [global::OpenPCR.Migration("431d861e-d545-47f3-a3e9-f3f9e3ee18c8")] get { return _enemy_id_4; } }
+			public global::System.Byte exec_timing_5 { [global::OpenPCR.Migration("31c57f54-8629-4b70-a469-dac8c519aff1")] get { return _exec_timing_5; } }
+			public global::System.Int32 enemy_id_5 { [global::OpenPCR.Migration("5aea4f50-35b7-445b-9c97-a7dadcd2bf72")] get { return _enemy_id_5; } }
 
+			[global::OpenPCR.Migration("ee296a25-7551-4dc5-9ef1-348fb16129dc")]
 			public void SetUp()
 			{
 				if ((int)enemy_id_1 != 0)
@@ -65,6 +66,7 @@ namespace Elements.Data
 				}
 			}
 
+			[global::OpenPCR.Migration("268e1668-0f0f-40bc-b45c-c94f88f1f3a5")]
 			public ExtraEffectData(int extra_effect_id = 0, int content_type = 0, int target_value_1 = 0, int target_value_2 = 0, int set_id = 0, byte exec_timing_1 = 0, byte exec_timing_2 = 0, byte exec_timing_3 = 0, byte exec_timing_4 = 0, byte exec_timing_5 = 0, int enemy_id_1 = 0, int enemy_id_2 = 0, int enemy_id_3 = 0, int enemy_id_4 = 0, int enemy_id_5 = 0)
 			{
 				_extra_effect_id = extra_effect_id;
@@ -111,6 +113,7 @@ namespace Elements.Data
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterExtraEffectData::_ListSelectWithContentTypeAndTargetValue1(Int32,Int32): Native MasterQuestDatabase.GetSelectQueryWithIndex_ExtraEffectData_ContentType_TargetValue1 requires the SQLite master provider; subsequent BindInt(1,content_type)/BindInt(2,target_value_1), Step/ORM cache insertion and Reset remain at this producer boundary.");
 		}
 
+		[global::OpenPCR.Migration("cce51869-c1b4-4a79-80df-bbb12e8bdb90")]
 		public MasterExtraEffectData(MasterQuestDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ExtraEffectData>();
@@ -118,6 +121,7 @@ namespace Elements.Data
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("61da864a-59df-4eb2-962f-d843814fa39d")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

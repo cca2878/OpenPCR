@@ -225,6 +225,14 @@ namespace Elements
 				}
 			}
 
+			// A configured third form is dormant until its main skill is enabled.
+			// Special skills have a derived level even when this form cannot be selected.
+			foreach (int id in skillData.MainSkillRevolutionIds)
+			{
+				if (id != 0 && Owner.SkillLevels[id] != 0)
+					throw new global::OpenPCR.OutOfBoundaryException("REVOLUTION skill " + id);
+			}
+
 			List<int> spSkillIds = skillData.SpSkillIds;
 			int num4 = 0;
 			for (int count3 = spSkillIds.Count; num4 < count3 && spSkillIds[num4] != 0; num4++)

@@ -90,6 +90,7 @@ namespace Elements.Data
 				PatternList.Add(_atk_pattern_20);
 			}
 		}
+		[global::OpenPCR.Migration("dd38a6f9-ab7c-48f0-a2bd-ba4555bb34a0")]
 		public MasterUnitAttackPattern(Elements.Data.MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, UnitAttackPattern>();
@@ -112,6 +113,7 @@ namespace Elements.Data
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.Data.MasterUnitAttackPattern._SelectOne SQLite query production and ORM mapping");
 		}
+		[global::OpenPCR.Migration("8821420d-59cc-4671-8c7b-822945ef4d75")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

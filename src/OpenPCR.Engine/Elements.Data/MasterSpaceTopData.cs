@@ -17,6 +17,7 @@ namespace Elements.Data
 			protected global::System.String _skip_battle_time;
 			protected global::System.String _name;
 
+			[global::OpenPCR.Migration("0af00d98-2db6-4c4a-ba6a-9b3a259a266a")]
 			public SpaceTopData(int id = 0, int space_id = 0, int space_battle_id = 0, int part_flag = 0, int story_id = 0, string time_from = "", string time_to = "", string skip_battle_time = "", string name = "")
 			{
 				_id = id;
@@ -34,6 +35,7 @@ namespace Elements.Data
 		private Dictionary<int, SpaceTopData> _lazyPrimaryKeyDictionary;
 		private Dictionary<int, List<SpaceTopData>> _dictionaryOfListWithSpaceId;
 		private Dictionary<int, List<SpaceTopData>> _dictionaryOfListWithStoryId;
+		[global::OpenPCR.Migration("509faa6f-0ffb-432d-9780-ee8593868686")]
 		public MasterSpaceTopData(MasterSpaceDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, SpaceTopData>();
@@ -42,9 +44,12 @@ namespace Elements.Data
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("9ac28397-4455-4785-b873-569e0300cfd7")]
 		public override void Unload()
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("Elements.MasterSpaceTopData::Unload()");
+			_lazyPrimaryKeyDictionary = null;
+			_dictionaryOfListWithSpaceId = null;
+			_dictionaryOfListWithStoryId = null;
 		}
 	}
 }

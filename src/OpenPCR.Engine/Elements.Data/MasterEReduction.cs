@@ -19,7 +19,7 @@ namespace Elements.Data
 			protected global::System.Double _Value4;
 			protected global::System.Int32 _Threshold5;
 			protected global::System.Double _Value5;
-			public global::System.Int32 Id { get => _Id; }
+			public global::System.Int32 Id { [global::OpenPCR.Migration("f097f1ef-39cb-4779-a458-c6e8c9a8fed9")] get => _Id; }
 			public global::System.Int32 Border { [global::OpenPCR.Migration("c3cf9b91-ec7b-4842-95bc-06a5964f54cd")] get => _Border; }
 			public global::System.Int32 Threshold1 { [global::OpenPCR.Migration("13f83198-3b18-4504-ae0e-79588e5f3c30")] get => _Threshold1; }
 			public global::System.Double Value1 { [global::OpenPCR.Migration("6986c3c6-79c4-49af-ac7e-438d42f72706")] get => _Value1; }
@@ -61,6 +61,7 @@ namespace Elements.Data
 				return _strictPrimaryKeyDictionary;
 			}
 		}
+		[global::OpenPCR.Migration("f67b59d6-f8d1-4f12-aac7-4da6e5ba238e")]
 		public MasterEReduction(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, EReduction>();

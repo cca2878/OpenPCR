@@ -13,6 +13,7 @@ namespace Elements.Data
 			[global::OpenPCR.ImplicitMigration("44f387ba-6e98-4993-b0d9-4bfd9aa5764f")]
 			public global::System.Int32 unit_id => _unit_id;
 
+			[global::OpenPCR.Migration("f45b567e-6b52-4782-94b9-629554882049")]
 			public ExtraEffectUnitGroup(int target_id = 0, int group_id = 0, int unit_id = 0)
 			{
 				_target_id = target_id;
@@ -23,6 +24,7 @@ namespace Elements.Data
 		private MasterUnitDatabase _db;
 		private Dictionary<int, ExtraEffectUnitGroup> _lazyPrimaryKeyDictionary;
 		private Dictionary<int, List<ExtraEffectUnitGroup>> _dictionaryOfListWithGroupId;
+		[global::OpenPCR.Migration("a07a6792-b2a6-44da-8cfd-6b2fa7155eee")]
 		public MasterExtraEffectUnitGroup(MasterUnitDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, ExtraEffectUnitGroup>();
@@ -30,6 +32,7 @@ namespace Elements.Data
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("d05733bd-a8ed-4ccc-823f-114fbc189f1c")]
 		public ExtraEffectUnitGroup Get(int target_id)
 		{
 			if (!_lazyPrimaryKeyDictionary.TryGetValue(target_id, out ExtraEffectUnitGroup value))
@@ -41,6 +44,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("4177286f-a5b5-420a-bfe6-0f9d90192485")]
 		private ExtraEffectUnitGroup _SelectOne(int target_id)
 		{
 			PreparedQuery query = _db.GetSelectQuery_ExtraEffectUnitGroup();
@@ -74,6 +78,7 @@ namespace Elements.Data
 			return values;
 		}
 
+		[global::OpenPCR.Migration("99e373d7-f5a8-413e-b4ef-8e2ecbb5c163")]
 		private ExtraEffectUnitGroup _CreateCachedOrmByQueryResult(Query query)
 		{
 			int id = query.GetInt(0);
@@ -88,6 +93,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("961c3391-d72d-4f20-8b5c-c18e6e38ae6d")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;

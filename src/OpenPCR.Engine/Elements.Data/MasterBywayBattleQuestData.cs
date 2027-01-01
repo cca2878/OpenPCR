@@ -12,6 +12,7 @@ namespace Elements.Data
 			public List<int> WaveEndStoryIds { get; private set; }
 			public List<int> WaveGroupIds { get; private set; }
 
+			[global::OpenPCR.Migration("0b5ced97-b7c8-426a-b588-65fddaa88305")]
 			public void SetUp()
 			{
 				WaveStartStoryIds = new List<int>
@@ -60,17 +61,28 @@ namespace Elements.Data
 			protected global::System.Int32 _enemy_image_3;
 			protected global::System.Int32 _enemy_image_4;
 			protected global::System.Int32 _enemy_image_5;
+			[global::OpenPCR.ImplicitMigration("9da679f3-3bdc-44e1-b80f-49d35e140584")]
 			public global::System.Int32 auto_restrict_type => _auto_restrict_type;
+			[global::OpenPCR.ImplicitMigration("a5dcf056-94fc-4829-aa04-c0ef1715cacc")]
 			public global::System.Int32 story_id_wavestart_1 => _story_id_wavestart_1;
+			[global::OpenPCR.ImplicitMigration("2b3f6270-e920-4170-b080-d45a58f86f88")]
 			public global::System.Int32 story_id_wavestart_2 => _story_id_wavestart_2;
+			[global::OpenPCR.ImplicitMigration("92598128-9644-470d-a987-6768f6a072a9")]
 			public global::System.Int32 story_id_wavestart_3 => _story_id_wavestart_3;
+			[global::OpenPCR.ImplicitMigration("0062d1ab-3674-433a-a074-18a88940ec91")]
 			public global::System.Int32 story_id_waveend_1 => _story_id_waveend_1;
+			[global::OpenPCR.ImplicitMigration("55556b44-11ef-4ff3-858a-a958b6672e1d")]
 			public global::System.Int32 story_id_waveend_2 => _story_id_waveend_2;
+			[global::OpenPCR.ImplicitMigration("66c219a2-ae78-4be5-840f-7b8adc580d3c")]
 			public global::System.Int32 story_id_waveend_3 => _story_id_waveend_3;
+			[global::OpenPCR.ImplicitMigration("6fed54cd-3b1e-4645-ab21-c920e0e7dba5")]
 			public global::System.Int32 wave_group_id_1 => _wave_group_id_1;
+			[global::OpenPCR.ImplicitMigration("f91a0216-c3dc-4275-b33a-f900ccd64658")]
 			public global::System.Int32 wave_group_id_2 => _wave_group_id_2;
+			[global::OpenPCR.ImplicitMigration("bbef67eb-087a-4a4f-9473-ba81511a92e6")]
 			public global::System.Int32 wave_group_id_3 => _wave_group_id_3;
 
+			[global::OpenPCR.Migration("e4ec5037-f9c6-44c7-a559-8bb3174d778d")]
 			public BywayBattleQuestData(int quest_id = 0, int auto_restrict_type = 0, int limit_time = 0, int background_1 = 0, int wave_group_id_1 = 0, string wave_bgm_sheet_id_1 = "", string wave_bgm_que_id_1 = "", int story_id_wavestart_1 = 0, int story_id_waveend_1 = 0, int background_2 = 0, int wave_group_id_2 = 0, string wave_bgm_sheet_id_2 = "", string wave_bgm_que_id_2 = "", int story_id_wavestart_2 = 0, int story_id_waveend_2 = 0, int background_3 = 0, int wave_group_id_3 = 0, string wave_bgm_sheet_id_3 = "", string wave_bgm_que_id_3 = "", int story_id_wavestart_3 = 0, int story_id_waveend_3 = 0, int enemy_image_1 = 0, int enemy_image_2 = 0, int enemy_image_3 = 0, int enemy_image_4 = 0, int enemy_image_5 = 0)
 			{
 				_quest_id = quest_id;
@@ -105,12 +117,14 @@ namespace Elements.Data
 
 		private MasterBywayQuestDatabase _db;
 		private Dictionary<int, BywayBattleQuestData> _lazyPrimaryKeyDictionary;
+		[global::OpenPCR.Migration("0a13b304-46ca-4c23-aa36-b6c6221b426b")]
 		public MasterBywayBattleQuestData(MasterBywayQuestDatabase db) : base(db)
 		{
 			_lazyPrimaryKeyDictionary = new Dictionary<int, BywayBattleQuestData>();
 			_db = db;
 		}
 
+		[global::OpenPCR.Migration("93042626-9528-482d-904e-d9f13a654c5c")]
 		public BywayBattleQuestData Get(int quest_id)
 		{
 			BywayBattleQuestData value = null;
@@ -123,6 +137,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("0a42929e-61c7-4d59-8112-c51b2d6eb702")]
 		private BywayBattleQuestData _SelectOne(int quest_id)
 		{
 			PreparedQuery query = _db.GetSelectQuery_BywayBattleQuestData();
@@ -137,6 +152,7 @@ namespace Elements.Data
 			return result;
 		}
 
+		[global::OpenPCR.Migration("7e618b53-f242-4898-a9bd-57bc35700848")]
 		private BywayBattleQuestData _CreateCachedOrmByQueryResult(Query query)
 		{
 			int key = query.GetInt(0);
@@ -175,6 +191,7 @@ namespace Elements.Data
 			return value;
 		}
 
+		[global::OpenPCR.Migration("0e4f45a3-067a-4a42-ae19-67e358ce2dbf")]
 		public override void Unload()
 		{
 			_lazyPrimaryKeyDictionary = null;
