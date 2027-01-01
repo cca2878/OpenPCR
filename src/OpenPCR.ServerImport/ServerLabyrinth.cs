@@ -20,13 +20,7 @@ public static class ServerLabyrinth
 		int quest = questId ?? (resume.Require("status").TryGetProperty("quest_id", out var id) && id.GetInt32() > 0
 			? id.GetInt32() : throw new InvalidDataException("labyrinth/resume status has no quest; give the quest ID explicitly."));
 		var units = resume.Require<LabyrinthUnitInput[]>("unit_list");
-		var roster = units.Select(unit => unit.UnitType switch
-		{
-			1 => new LabyrinthMember(account.Unit(unit.UnitId), LabyrinthUnitSource.Player),
-			2 when unit.UnitData is { } data && data.Id == unit.UnitId => new LabyrinthMember(BattleCharacter.FromUnit(data), LabyrinthUnitSource.Npc),
-			2 => throw new InvalidDataException("Labyrinth NPC requires unit_data with the same id: " + unit.UnitId),
-			_ => throw new InvalidDataException("Labyrinth unit_type must be 1 (USER) or 2 (NPC): " + unit.UnitId)
-		}).ToArray();
+		var roster = units.Select(unit => unit.ToMember(account.Unit)).ToArray();
 		var owned = roster.Where(m => m.Source == LabyrinthUnitSource.Npc && account.Units.ContainsKey(m.Character.Id)).Select(m => account.Units[m.Character.Id]).ToArray();
 		return new LabyrinthContext(quest, top.Require("difficulty").GetInt32(), resume.Require("alpha_rupee").GetInt32(), roster,
 			resume.Require<LabyrinthRelicInput[]>("relic_list"), EnhanceNodes(top), startState)

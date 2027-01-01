@@ -125,7 +125,18 @@ public sealed record ClanTrialRequest(BattlePlayer Player, BattleDeviceSettings 
 }
 
 public enum LabyrinthUnitSource { Player = 1, Npc = 2 }
-public sealed record LabyrinthMember(BattleCharacter Character, LabyrinthUnitSource Source);
+public sealed record LabyrinthMember(BattleCharacter Character, LabyrinthUnitSource Source)
+{
+	/// <summary>The first rank cap on an unranked NPC. Omit for player units and products without a cap.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public int ConnectRankLimit { get; init; }
+
+	internal static void ValidateLimit(LabyrinthUnitSource source, int limit)
+	{
+		if (limit != 0 && (source != LabyrinthUnitSource.Npc || limit != GrowthCalculator.UnrankedLabyrinthNpcLimit))
+			throw new NotSupportedException($"ConnectRankLimit (connect_rank_limit) must be zero except for a Labyrinth NPC with limit {GrowthCalculator.UnrankedLabyrinthNpcLimit}.");
+	}
+}
 public sealed record LabyrinthContext(int QuestId, int Difficulty, int AlphaRupee, LabyrinthMember[] Roster,
 	LabyrinthRelicInput[] Relics, int[] EnhanceNodes, LabyrinthExState? StartState = null)
 {
@@ -146,6 +157,7 @@ public sealed record LabyrinthRequest(BattlePlayer Player, BattleDeviceSettings 
 			roster.Select(m => m.Character.Id).Distinct().Count() != roster.Length || Labyrinth.OtherOwned is null ||
 			Labyrinth.OtherOwned.Any(c => c is null) || Labyrinth.Relics is null || Labyrinth.Relics.Any(r => r is null) || Labyrinth.EnhanceNodes is null)
 			throw new InvalidDataException("Invalid Labyrinth roster or mode inputs.");
+		foreach (var member in roster) LabyrinthMember.ValidateLimit(member.Source, member.ConnectRankLimit);
 		var accountIds = Labyrinth.AccountUnits.Select(c => c.Id).ToArray();
 		if (accountIds.Distinct().Count() != accountIds.Length) throw new InvalidDataException("Duplicate Labyrinth account character.");
 		foreach (var unit in roster.Select(m => m.Character).Concat(Labyrinth.OtherOwned)) unit.Validate();

@@ -50,7 +50,7 @@ v3 文档只能连同资源读取：`BattleDocument.Read(path, resources)`、`Ba
 
 角色是 `BattleCharacter`：`Id`、`Level`、`Rarity`、`Rank`、`Skills` 必需；`BattleRarity`、`ExceedStage`、`ResistStatusId`、`ResistVariationId`、`UnlockRarity6`、`Skin`、`Bonus`、`Equipment`、`UniqueEquipment`、`ExEquipment`、`ClanExEquipment` 可省略，省略时为 0、null 或空表。`ExEquipment` 和 `ClanExEquipment` 是 3 个槽或空表。
 
-角色的 `ConnectRank`、`ConnectRankLimit` 只接受 0，装备槽的 `IsSpecialized` 只接受 `false` 或 0。这些字段可以省略。v2 和服务器导入使用 `connect_rank`、`connect_rank_limit`、`is_specialized`。
+角色的 `ConnectRank`、`ConnectRankLimit` 只接受 0，装备槽的 `IsSpecialized` 只接受 `false` 或 0。这些字段可以省略。v2 和服务器导入使用 `connect_rank`、`connect_rank_limit`、`is_specialized`。仅[黎明界 NPC](labyrinth.md) 可以在成员上另给初始上限 3，实际等级仍须为 0。
 
 `Skills` 指定技能 ID、等级和槽号。
 

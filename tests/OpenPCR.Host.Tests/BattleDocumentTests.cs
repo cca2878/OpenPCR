@@ -9,6 +9,9 @@ internal static class BattleDocumentTests
 {
 	internal static void Run(Action<bool, string> check)
 	{
+		foreach (var (name, schema) in InputSchemas.Export())
+			CheckReferences(name, schema, check);
+
 		void Reject(string json, string reason)
 		{
 			bool rejected = false;
@@ -205,5 +208,43 @@ internal static class BattleDocumentTests
 		var twoDuels = arena.DeepClone();
 		Scene(twoDuels)["Battles"]!.AsArray().Add(Scene(twoDuels)["Battles"]![0]!.DeepClone());
 		Reject(twoDuels.ToJsonString(), "Arena accepted two duels.");
+	}
+
+	private static void CheckReferences(string name, JsonNode schema, Action<bool, string> check)
+	{
+		bool Resolves(string pointer)
+		{
+			if (!pointer.StartsWith("#/", StringComparison.Ordinal)) return false;
+			JsonNode? target = schema;
+			foreach (string segment in Uri.UnescapeDataString(pointer[2..]).Split('/'))
+			{
+				string key = segment.Replace("~1", "/").Replace("~0", "~");
+				target = target switch
+				{
+					JsonObject obj => obj[key],
+					JsonArray array when int.TryParse(key, out int index) && (uint)index < array.Count => array[index],
+					_ => null
+				};
+			}
+			return target is JsonObject || target?.GetValueKind() is JsonValueKind.True or JsonValueKind.False;
+		}
+
+		void Visit(JsonNode? node)
+		{
+			if (node is JsonArray array)
+			{
+				foreach (var item in array) Visit(item);
+			}
+			else if (node is JsonObject obj)
+			{
+				if (obj["$ref"] is JsonValue link)
+				{
+					string pointer = link.GetValue<string>();
+					check(Resolves(pointer), $"{name} contains a nonlocal or unresolved schema reference at {node.GetPath()}: {pointer}");
+				}
+				foreach (var pair in obj) Visit(pair.Value);
+			}
+		}
+		Visit(schema);
 	}
 }

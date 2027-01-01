@@ -33,15 +33,47 @@ public static class InputSchemas
 	{
 		PropertyInfo { Name: nameof(BattleReleases.UnitRoleMixedDamageUp) } p when p.DeclaringType == typeof(BattleReleases) => new JsonObject { ["const"] = false },
 		PropertyInfo { GetMethod: null, Name: "ConnectRank" or "ConnectRankLimit" } => new JsonObject { ["const"] = 0 },
+		_ when context.TypeInfo.Type == typeof(LabyrinthUnitInput) => LabyrinthLimits(schema, wire: true),
+		_ when context.TypeInfo.Type == typeof(LabyrinthMember) => LabyrinthLimits(schema, wire: false),
 		PropertyInfo { GetMethod: null, Name: "IsSpecialized" } => new JsonObject { ["enum"] = new JsonArray(false, 0) },
 		_ => AllowNullElements(context, Declarations(context, MaxDeclarations(context, schema)))
 	};
+
+	private static JsonNode LabyrinthLimits(JsonNode schema, bool wire)
+	{
+		if (schema["properties"] is not JsonObject properties) return schema;
+		static JsonObject Property(string name, JsonObject rule) => new() { ["properties"] = new JsonObject { [name] = rule } };
+		string limit = wire ? "connect_rank_limit" : nameof(LabyrinthMember.ConnectRankLimit);
+		var owner = wire ? properties["unit_data"]!["properties"]! : properties;
+		owner[limit] = new JsonObject { ["enum"] = new JsonArray(0, Growth.GrowthCalculator.UnrankedLabyrinthNpcLimit) };
+		if (wire) properties["unit_data"]!["default"] = null;
+		string source = wire ? "unit_type" : nameof(LabyrinthMember.Source);
+		JsonNode npc = wire ? (JsonNode)(int)LabyrinthUnitSource.Npc : nameof(LabyrinthUnitSource.Npc);
+		schema["if"] = Property(source, new JsonObject { ["const"] = npc });
+		var ordinary = Property(limit, new JsonObject { ["const"] = 0 });
+		schema["else"] = wire ? Property("unit_data", ordinary) : ordinary;
+		return schema;
+	}
 
 	/// <summary>Readers accept a declaration wherever a character appears, and Max for the player's team level and stories.</summary>
 	private static JsonNode Declarations(JsonSchemaExporterContext context, JsonNode schema)
 	{
 		if (context.TypeInfo.Type == typeof(BattleCharacter))
-			return JsonSchemaExporter.GetJsonSchemaAsNode(context.TypeInfo.Options, typeof(CharacterDeclaration), ExporterOptions);
+		{
+			// References in a separately exported declaration start at that declaration, not the document.
+			string path = string.Concat(context.Path.ToArray().Select(part => "/" + part.Replace("~", "~0").Replace("/", "~1")));
+			var declaration = new JsonSchemaExporterOptions
+			{
+				TreatNullObliviousAsNonNullable = true,
+				TransformSchemaNode = (child, node) =>
+				{
+					if (node is JsonObject obj && obj["$ref"] is JsonValue reference)
+						obj["$ref"] = "#" + path + reference.GetValue<string>()[1..];
+					return Transform(child, node);
+				}
+			};
+			return JsonSchemaExporter.GetJsonSchemaAsNode(context.TypeInfo.Options, typeof(CharacterDeclaration), declaration);
+		}
 		if (context.PropertyInfo is { } property && property.DeclaringType == typeof(BattlePlayer) && property.Name is "TeamLevel" or "ReadStoryIds")
 			return new JsonObject { ["anyOf"] = new JsonArray(schema.DeepClone(), new JsonObject { ["const"] = MaxOr.Name }) };
 		return schema;
@@ -77,6 +109,23 @@ public static class InputSchemas
 		// Readers reject null where the records are non-nullable; export the same rule on a private copy of the shared options.
 		options = new JsonSerializerOptions(options);
 		options.TypeInfoResolver ??= new DefaultJsonTypeInfoResolver();
+		// The NPC wire adapter combines a typed unit with its rank limit in the same JSON object.
+		if (typeof(T) == typeof(BattleRequest))
+			options.TypeInfoResolver = options.TypeInfoResolver.WithAddedModifier(info =>
+			{
+				if (info.Type != typeof(LabyrinthUnitInput)) return;
+				info.Properties.Remove(info.Properties.Single(p => p.Name == "unit_data"));
+				var unit = info.CreateJsonPropertyInfo(typeof(WireUnit), "unit_data");
+				unit.Get = value => ((LabyrinthUnitInput)value).UnitData;
+				info.Properties.Add(unit);
+			});
+		if (typeof(T) == typeof(BattleDocument))
+			options.TypeInfoResolver = options.TypeInfoResolver.WithAddedModifier(info =>
+			{
+				// The declaration replaces the whole character. Its raw children must not become
+				// reference targets for the support or inventory schema.
+				if (info.Type == typeof(BattleCharacter)) info.Properties.Clear();
+			});
 		options.RespectNullableAnnotations = true;
 		var node = JsonSchemaExporter.GetJsonSchemaAsNode(options, typeof(T), ExporterOptions);
 		var root = new JsonObject

@@ -115,19 +115,19 @@
                               "Main": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/properties/UnionBurst/items"
                                 }
                               },
                               "Ex": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/properties/UnionBurst/items"
                                 }
                               },
                               "Free": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/properties/UnionBurst/items"
                                 }
                               }
                             },
@@ -171,7 +171,7 @@
                               "Free": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/Skills/properties/UnionBurst/items"
                                 }
                               }
                             },
@@ -766,7 +766,59 @@
                             "null"
                           ],
                           "items": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/ExEquipment/items"
+                            "type": "object",
+                            "properties": {
+                              "SerialId": {
+                                "type": "integer"
+                              },
+                              "ExEquipmentId": {
+                                "type": "integer"
+                              },
+                              "EnhancementPt": {
+                                "type": "integer"
+                              },
+                              "SubStatus": {
+                                "type": [
+                                  "array",
+                                  "null"
+                                ],
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "SlotNumber": {
+                                      "type": "integer"
+                                    },
+                                    "Status": {
+                                      "type": "integer"
+                                    },
+                                    "Step": {
+                                      "type": "integer"
+                                    },
+                                    "IsLock": {
+                                      "type": "integer",
+                                      "default": 0
+                                    }
+                                  },
+                                  "required": [
+                                    "SlotNumber",
+                                    "Status",
+                                    "Step"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "AlcesFlag": {
+                                "type": "integer",
+                                "default": 0
+                              }
+                            },
+                            "required": [
+                              "SerialId",
+                              "ExEquipmentId",
+                              "EnhancementPt",
+                              "SubStatus"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "CbExEquipSlots": {
@@ -775,7 +827,7 @@
                             "null"
                           ],
                           "items": {
-                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/ExEquipment/items"
+                            "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Support/properties/ExEquipSlots/items"
                           }
                         },
                         "Skin": {
@@ -1263,7 +1315,7 @@
                           "null"
                         ],
                         "items": {
-                          "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Slots/items/properties/ExEquipment/items/properties/SubStatus/items"
+                          "$ref": "#/properties/Scenario/anyOf/0/properties/Battle/properties/Party/properties/Support/properties/ExEquipSlots/items/properties/SubStatus/items"
                         }
                       }
                     },
@@ -1956,19 +2008,19 @@
                               "Main": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/Roster/items/properties/Character/properties/Skills/properties/UnionBurst/items"
                                 }
                               },
                               "Ex": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/Roster/items/properties/Character/properties/Skills/properties/UnionBurst/items"
                                 }
                               },
                               "Free": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/Roster/items/properties/Character/properties/Skills/properties/UnionBurst/items"
                                 }
                               }
                             },
@@ -2012,7 +2064,7 @@
                               "Free": {
                                 "type": "array",
                                 "items": {
-                                  "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                                  "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/Roster/items/properties/Character/properties/Skills/properties/UnionBurst/items"
                                 }
                               }
                             },
@@ -2479,13 +2531,33 @@
                           "Player",
                           "Npc"
                         ]
+                      },
+                      "ConnectRankLimit": {
+                        "enum": [
+                          0,
+                          3
+                        ]
                       }
                     },
                     "required": [
                       "Character",
                       "Source"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "if": {
+                      "properties": {
+                        "Source": {
+                          "const": "Npc"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "ConnectRankLimit": {
+                          "const": 0
+                        }
+                      }
+                    }
                   }
                 },
                 "Relics": {
@@ -2899,19 +2971,19 @@
                           "Main": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                              "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/OtherOwned/items/properties/Skills/properties/UnionBurst/items"
                             }
                           },
                           "Ex": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                              "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/OtherOwned/items/properties/Skills/properties/UnionBurst/items"
                             }
                           },
                           "Free": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                              "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/OtherOwned/items/properties/Skills/properties/UnionBurst/items"
                             }
                           }
                         },
@@ -2955,7 +3027,7 @@
                           "Free": {
                             "type": "array",
                             "items": {
-                              "$ref": "#/properties/Skills/properties/UnionBurst/items"
+                              "$ref": "#/properties/Scenario/anyOf/4/properties/Labyrinth/properties/OtherOwned/items/properties/Skills/properties/UnionBurst/items"
                             }
                           }
                         },

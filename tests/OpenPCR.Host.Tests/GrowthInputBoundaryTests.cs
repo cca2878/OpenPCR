@@ -35,6 +35,7 @@ internal static class GrowthInputBoundaryTests
 			}
 			Reject(unit, rank, 1);
 			Reject(unit, limit, -1);
+			Reject(unit, limit, 3);
 			Reject(slot, flag, true);
 			Reject(slot, flag, 1);
 		}

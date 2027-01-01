@@ -191,6 +191,7 @@ namespace Elements
 		}
 
 		public int ConnectRank { get; private set; }
+		[global::OpenPCR.ImplicitMigration("2c42a14d-3b62-47f1-8284-b8e5d46cd9f8")]
 		public int ConnectRankLimit { get; private set; }
 		public List<SkillLevelInfo> UnionBurst { get; private set; }
 		public List<SkillLevelInfo> MainSkill { get; private set; }

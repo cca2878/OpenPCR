@@ -101,6 +101,15 @@ internal static class ServerImportTests
 		var specialized = Resume();
 		specialized["unit_list"]![1]!["unit_data"]!["unique_equip_slot"] = new JsonArray(new JsonObject { ["is_slot"] = 1, ["is_specialized"] = true });
 		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(specialized)), "NPC unique equipment specialization was dropped.");
+		var nativeNpc = Resume();
+		nativeNpc["unit_list"]![1]!["unit_data"]!["connect_rank_limit"] = 3;
+		check(ServerLabyrinth.Context(account, Envelope(top), Envelope(nativeNpc)).Roster[1].ConnectRankLimit == 3,
+			"Server import lost the unranked NPC cap.");
+		nativeNpc["unit_list"]![1]!["unit_data"]!["connect_rank"] = 1;
+		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(nativeNpc)), "Server import enabled an actual NPC rank.");
+		nativeNpc["unit_list"]![1]!["unit_data"]!["connect_rank"] = 0;
+		nativeNpc["unit_list"]![1]!["unit_data"]!["connect_rank_limit"] = 6;
+		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(nativeNpc)), "Server import accepted another NPC cap.");
 		var unknownType = Resume(); unknownType["unit_list"]![0]!["unit_type"] = 3;
 		Reject(() => ServerLabyrinth.Context(account, Envelope(top), Envelope(unknownType)), "Unknown unit_type accepted.");
 

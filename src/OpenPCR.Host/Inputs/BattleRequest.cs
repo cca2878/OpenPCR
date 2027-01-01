@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace OpenPCR.Host;
@@ -78,8 +79,7 @@ public sealed record BattleRequest(
 			{
 				Labyrinth.Validate(Player);
 				var account = owned.ToDictionary(p => p.Key, p => BattleCharacter.FromUnit(p.Value, includeBonus: false));
-				var roster = Labyrinth.UnitList.Select(u => new LabyrinthMember(u.UnitType == 1 ? account[u.UnitId] :
-					BattleCharacter.FromUnit(u.UnitData!), (LabyrinthUnitSource)u.UnitType)).ToArray();
+				var roster = Labyrinth.UnitList.Select(u => u.ToMember(id => account[id])).ToArray();
 				var recruited = roster.Where(m => m.Source == LabyrinthUnitSource.Player).Select(m => m.Character.Id).ToHashSet();
 				var context = new LabyrinthContext(Labyrinth.QuestId, Labyrinth.Difficulty, Labyrinth.AlphaRupee, roster,
 					Labyrinth.RelicList, Labyrinth.LabyrinthEnhanceNodeList, Labyrinth.StartState)
@@ -270,11 +270,7 @@ public sealed record LabyrinthInput(
 			throw new InvalidDataException("Labyrinth requires unit_list, relic_list and labyrinth_enhance_node_list.");
 		if (UnitList.Select(unit => unit.UnitId).Distinct().Count() != UnitList.Length) throw new InvalidDataException("Labyrinth unit_list entries must be unique.");
 		foreach (var unit in UnitList)
-		{
 			if (unit.UnitType == 1 && !player.UnitList.Any(owned => owned.Id == unit.UnitId)) throw new InvalidDataException("Labyrinth USER unit is not in Player.unit_list: " + unit.UnitId);
-			if (unit.UnitType == 2 && (unit.UnitData is null || unit.UnitData.Id != unit.UnitId)) throw new InvalidDataException("Labyrinth NPC requires unit_data with the same id: " + unit.UnitId);
-			if (unit.UnitType is not (1 or 2)) throw new InvalidDataException("Labyrinth unit_type must be 1 (USER) or 2 (NPC).");
-		}
 	}
 }
 
@@ -282,7 +278,50 @@ public sealed record LabyrinthInput(
 public sealed record LabyrinthUnitInput(
 	[property: JsonPropertyName("unit_id"), JsonRequired] int UnitId,
 	[property: JsonPropertyName("unit_type"), JsonRequired] int UnitType,
-	[property: JsonPropertyName("unit_data")] WireUnit? UnitData = null);
+	[property: JsonIgnore] WireUnit? UnitData = null)
+{
+	/// <summary>NPC metadata carried inside unit_data on the wire. The actual Connect Rank must be zero.</summary>
+	[JsonIgnore] public int ConnectRankLimit { get; init; }
+
+	// Extract only the NPC limit before passing the rest to the ordinary strict unit reader.
+	[JsonInclude, JsonPropertyName("unit_data")]
+	internal JsonObject? UnitPayload
+	{
+		get
+		{
+			if (UnitData is null) return null;
+			var payload = JsonSerializer.SerializeToNode(UnitData, BattleRequest.JsonOptions())!.AsObject();
+			if (ConnectRankLimit != 0) payload["connect_rank_limit"] = ConnectRankLimit;
+			return payload;
+		}
+		init
+		{
+			if (value is null) return;
+			if (value.Remove("connect_rank_limit", out var raw))
+			{
+				if (raw is not JsonValue limit || !limit.TryGetValue<int>(out int number))
+					throw new JsonException("unit_data.connect_rank_limit must be an integer.");
+				LabyrinthMember.ValidateLimit((LabyrinthUnitSource)UnitType, number);
+				ConnectRankLimit = number;
+			}
+			UnitData = value.Deserialize<WireUnit>(BattleRequest.JsonOptions());
+		}
+	}
+
+	internal LabyrinthMember ToMember(Func<int, BattleCharacter> owned)
+	{
+		var source = (LabyrinthUnitSource)UnitType;
+		LabyrinthMember.ValidateLimit(source, ConnectRankLimit);
+		var character = source switch
+		{
+			LabyrinthUnitSource.Player => owned(UnitId),
+			LabyrinthUnitSource.Npc when UnitData is { } data && data.Id == UnitId => BattleCharacter.FromUnit(data),
+			LabyrinthUnitSource.Npc => throw new InvalidDataException("Labyrinth NPC requires unit_data with the same id: " + UnitId),
+			_ => throw new InvalidDataException("Labyrinth unit_type must be 1 (USER) or 2 (NPC): " + UnitId)
+		};
+		return new LabyrinthMember(character, source) { ConnectRankLimit = ConnectRankLimit };
+	}
+}
 
 /// <summary>Labyrinth relic, in server order.</summary>
 public sealed record LabyrinthRelicInput(

@@ -1056,7 +1056,10 @@
                     "const": 0
                   },
                   "connect_rank_limit": {
-                    "const": 0
+                    "enum": [
+                      0,
+                      3
+                    ]
                   }
                 },
                 "required": [
@@ -1076,7 +1079,25 @@
             "required": [
               "unit_id",
               "unit_type"
-            ]
+            ],
+            "if": {
+              "properties": {
+                "unit_type": {
+                  "const": 2
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "unit_data": {
+                  "properties": {
+                    "connect_rank_limit": {
+                      "const": 0
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "relic_list": {

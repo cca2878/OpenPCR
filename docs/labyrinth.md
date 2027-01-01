@@ -32,6 +32,7 @@ USER 角色的养成取 `Player.unit_list` 中的同 ID 角色，必须存在。
 - `bonus_param` 缺失或为 null 时没有加成，为空表 `[]` 时是全零加成，为对象时按服务器字段名读取。
 - `unit_param`、`power` 等计算结果不读取，属性和技能按 masterdata 重新计算。
 - NPC 不受公会战限级影响。同 ID 的 USER 与 NPC 各自独立计算。
+- NPC 的 `unit_data.connect_rank` 只能省略或为 0。`unit_data.connect_rank_limit` 可以省略、填 0 或填初始上限 3。v3 在 `Source` 为 `Npc` 的 `Labyrinth.Roster[]` 成员上填写 `ConnectRankLimit`。提供 3 时，准备阶段校验 NPC 配方的等级和专武特化均未启用，并核对该值与主数据的首档上限一致。上限随角色保留，不增加属性或队伍加成。
 
 ## 开场设置
 

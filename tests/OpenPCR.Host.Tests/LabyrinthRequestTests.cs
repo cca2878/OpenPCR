@@ -65,6 +65,42 @@ internal static class LabyrinthRequestTests
 		check(BattlePlanner.Bonus(BattleRequest.Parse(npc.ToJsonString()).Labyrinth!.UnitList[0].UnitData!.BonusParam) is { Hp: 0, Atk: 0 }, "Empty NPC bonus array must be an all-zero bonus.");
 		unit["bonus_param"] = new JsonObject { ["atk"] = 12, ["hrec_rate"] = 3 };
 		check(BattlePlanner.Bonus(BattleRequest.Parse(npc.ToJsonString()).Labyrinth!.UnitList[0].UnitData!.BonusParam) is { Atk: 12, HrecRate: 3, Hp: 0 }, "NPC bonus fields were not read by their server names.");
+		unit["connect_rank"] = 0;
+		unit["connect_rank_limit"] = 3;
+		var capped = BattleRequest.Parse(npc.ToJsonString());
+		var capRoundTrip = BattleRequest.Parse(capped.ToJson());
+		check(capRoundTrip.Labyrinth!.UnitList[0].ConnectRankLimit == 3 &&
+			(int)JsonNode.Parse(capped.ToJson())!["Labyrinth"]!["unit_list"]![0]!["unit_data"]!["connect_rank_limit"]! == 3,
+			"The NPC cap did not survive the v2 unit_data round trip.");
+		var explicitNpc = BattleDocument.ParseExplicit(capped.Upgrade().ToJson());
+		var scenario = (LabyrinthRequest)explicitNpc.Scenario;
+		var member = scenario.Labyrinth.Roster[0];
+		check(member.Source == LabyrinthUnitSource.Npc && member.ConnectRankLimit == 3 && member.Character.Bonus?.Atk == 12 &&
+			scenario.Labyrinth.OtherOwned.Any(owned => owned.Id == member.Character.Id), "Upgrading lost the NPC cap, bonus or separate owned copy.");
+		bool InvalidMember(LabyrinthMember replacement)
+		{
+			var roster = scenario.Labyrinth.Roster.ToArray();
+			roster[0] = replacement;
+			try { (scenario with { Labyrinth = scenario.Labyrinth with { Roster = roster } }).Validate(); }
+			catch (NotSupportedException error) when (error.Message.Contains("ConnectRankLimit", StringComparison.Ordinal)) { return true; }
+			return false;
+		}
+		check(InvalidMember(member with { ConnectRankLimit = 6 }) && InvalidMember(member with { Source = LabyrinthUnitSource.Player }),
+			"Typed Labyrinth accepted another cap or gave a player the NPC allowance.");
+		foreach (JsonNode? value in new JsonNode?[] { -1, 1, 6, "3", true, null })
+		{
+			unit["connect_rank_limit"] = value;
+			Reject(npc.ToJsonString(), "Unsupported NPC cap or cap type accepted.");
+		}
+		unit["connect_rank_limit"] = 3;
+		unit["connect_rank"] = 1;
+		Reject(npc.ToJsonString(), "A valid NPC cap must not enable the actual rank.");
+		unit["connect_rank"] = 0;
+		npc["Labyrinth"]!["unit_list"]![0]!["unit_type"] = 1;
+		Reject(npc.ToJsonString(), "A USER row cannot smuggle an NPC cap in unit_data.");
+		npc["Labyrinth"]!["unit_list"]![0]!["unit_type"] = 2;
+		unit["unique_equip_slot"] = new JsonArray(new JsonObject { ["is_slot"] = 1, ["is_specialized"] = true });
+		Reject(npc.ToJsonString(), "A valid NPC cap must not enable specialized equipment.");
 		// EX start state keeps int64 HP and skill counters; missing required state fields are rejected.
 		long hp = 9007199254740993L;
 		var ex = JsonNode.Parse(File.ReadAllText(Path.Combine("tests", "data", "v2", "labyrinth-ex.json")))!;

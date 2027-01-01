@@ -141,8 +141,28 @@ internal static class GrowthFormulaTests
 			Check(Slots(first.UniqueEquipSlot), $"{EquipmentId}:True:1 {EquipmentId + 1}:False:0", "An empty unique slot must keep its ID without a level.");
 			Check(Skills(first), "12 3", "An empty unique slot must not evolve its main skill.");
 		}
+		static void NpcRecipe(Fixture fixture, int rank, int specialized, params int[] caps)
+		{
+			fixture.Table("labyrinth_npc_unit_data", "unit_id", "enhance_id");
+			fixture.Row("labyrinth_npc_unit_data", ("unit_id", UnitId), ("enhance_id", 12));
+			fixture.Table("labyrinth_npc_unit_enhance_data", "enhance_id", "connect_rank", "unique_equipment_1_is_ex");
+			fixture.Row("labyrinth_npc_unit_enhance_data", ("enhance_id", 12), ("connect_rank", rank), ("unique_equipment_1_is_ex", specialized));
+			fixture.Table("connect_rank_limit_common", "max_rank");
+			foreach (int cap in caps) fixture.Row("connect_rank_limit_common", ("max_rank", cap));
+		}
+		foreach (var (rank, specialized, cap) in new[] { (1, 0, 3), (0, 1, 3), (0, 0, 6), (0, 0, 2) })
+		{
+			using var fixture = new Fixture();
+			NpcRecipe(fixture, rank, specialized, cap, cap == 2 ? 3 : 9);
+			using var growth = fixture.Calculator();
+			bool rejected = false;
+			try { growth.CalculateLabyrinthNpc(Raw(), null, 3); }
+			catch (OpenPCR.OutOfBoundaryException) { rejected = true; }
+			Check(rejected, true, "An NPC cap must match an inactive recipe and the first masterdata limit.");
+		}
 		using (var fixture = new Fixture())
 		{
+			NpcRecipe(fixture, 0, 0, 9, 6, 3);
 			const int converted = 170301;
 			fixture.Row("unit_conversion", ("unit_id", converted), ("original_unit_id", UnitId));
 			fixture.Table("unit_data", "unit_id", "prefab_id");
@@ -152,6 +172,17 @@ internal static class GrowthFormulaTests
 			using var growth = fixture.Calculator();
 			var raw = Raw() with { UnitRarity = 6, UnionBurst = [new(1, 80, 7)], UnlockRarity6 = null };
 			var first = growth.CalculateLabyrinthNpc(raw, null).Unique;
+			var capped = growth.CalculateLabyrinthNpc(raw, null, 3);
+			Check((capped.Unique.ConnectRank, capped.Unique.ConnectRankLimit, capped.Limited.ConnectRankLimit, first.ConnectRankLimit),
+				(0, 3, 3, 0), "NPC cap metadata must survive preparation and stay local to its product.");
+			var bonus = new Elements.Data.PartyEnhanceParameter([capped.Unique], new Elements.Data.ConnectRankTempData(), (int)eSystemId.LABYRINTH);
+			Check((capped.Unique.GetConnectRankBonusLevel(), bonus.ConnectRankBuffParameterDictionary.Count, bonus.TranscendDamageParameterList.Count),
+				(0, 0, 0), "An unranked NPC must not grant a party bonus.");
+			bool rejected = false;
+			try { _ = new Elements.Data.PartyEnhanceParameter([capped.Unique], new Elements.Data.ConnectRankTempData(), (int)eSystemId.CLAN_BATTLE); }
+			catch (OpenPCR.OutOfBoundaryException) { rejected = true; }
+			Check(rejected, true, "An NPC cap was accepted outside Labyrinth.");
+			Check(growth.CalculateConvertedLabyrinthNpc(capped.Unique)?.Limited.ConnectRankLimit, 3, "Rarity conversion lost the NPC cap.");
 			Check((first.UnionBurst[0].SkillId, first.UnionBurst[0].SkillLevel, first.UnionBurst[0].SlotNumber), (11, 80, 7), "Conversion preserves UB level and slot.");
 			Check((first.MainSkill[0].SkillId, first.MainSkill[1].SkillId, first.MainSkill[1].SlotNumber), (12, 3, 1), "Conversion creates missing slots and evolves the first main skill.");
 			Check((first.ExSkill[0].SkillId, first.ExSkill[0].SkillLevel), (511, 0), "Conversion creates a missing EX slot without granting levels.");

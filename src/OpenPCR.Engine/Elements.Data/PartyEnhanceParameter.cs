@@ -25,7 +25,9 @@ namespace Elements.Data
 				int level = unit.GetConnectRankBonusLevel();
 				// The system boost only multiplies rank bonuses. A zero level has no bonus rows.
 				_funcEnhanceTargetUnitCheck?.Invoke(unit.Id);
-				if (level != 0 || unit.ConnectRankLimit != 0)
+				// The initial limit on a prepared Labyrinth NPC carries no rank bonus.
+				bool npcLimit = _systemId == (int)eSystemId.LABYRINTH && unit.ConnectRankLimit == 3;
+				if (level != 0 || (unit.ConnectRankLimit != 0 && !npcLimit))
 					throw new global::OpenPCR.OutOfBoundaryException("Connect Rank party enhancements are unsupported.");
 			}
 		}

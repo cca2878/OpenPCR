@@ -61,7 +61,7 @@ public static class LabyrinthBattlePreparer
 			using var calculator = new GrowthCalculator(growth, database.Master, database.MasterVersion);
 			var account = growth.Units.Keys.ToDictionary(id => id, id => calculator.CalculateUnit(id));
 			var units = context.Roster.ToDictionary(source => source.Character.Id,
-				source => source.Source == LabyrinthUnitSource.Player ? account[source.Character.Id] : calculator.CalculateLabyrinthNpc(source.Character.ToRaw(), source.Character.Bonus));
+				source => source.Source == LabyrinthUnitSource.Player ? account[source.Character.Id] : calculator.CalculateLabyrinthNpc(source.Character.ToRaw(), source.Character.Bonus, source.ConnectRankLimit));
 			var owned = battle.Party.Where(id => id > 1).Select(id => units[id]).ToArray();
 			var npcs = context.Roster.Where(source => source.Source == LabyrinthUnitSource.Npc).Select(source => source.Character.Id).ToHashSet();
 			var limited = new List<PreparedLimitedUnit>();
