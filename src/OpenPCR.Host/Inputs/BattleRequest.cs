@@ -131,7 +131,7 @@ public sealed record BattlePlayerInput(
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record BattleReleases([property: JsonRequired] bool KnightEnhance)
 {
-	/// <summary>Whether role mastery uses a single damage bonus. Only the separate physical and magic bonuses are supported.</summary>
+	/// <summary>Whether role mastery uses a single damage bonus. Defaults to false. Only the separate physical and magic bonuses are supported.</summary>
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool UnitRoleMixedDamageUp { get; init; }
 
@@ -163,11 +163,11 @@ public sealed record BattleDeviceSettings(
 	[property: JsonRequired] bool TalentFormationBonusFirst,
 	bool PlayMultiTargetAppearance = false)
 {
-	/// <summary>Skip the player's UB presentation. Enemy and guest activations use their own presentation.</summary>
+	/// <summary>Skip the player's UB presentation. Defaults to false. Enemy and guest activations use their own presentation.</summary>
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool UbSkipMode { get; init; }
 
-	/// <summary>Take the UB cut-in callback path on every eligible cast. The offline player emits completion only.</summary>
+	/// <summary>Take the UB cut-in callback path on every eligible cast. Defaults to false. The offline player emits completion only.</summary>
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool PlayUbCutIn { get; init; }
 

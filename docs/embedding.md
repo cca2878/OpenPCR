@@ -181,7 +181,7 @@ session.ReplaceFutureOperations(new[] { operation });
 
 `ReadPlayerInputs()` 返回当前允许的目标角色（`PlayerUnitIds`）、可写入的最早时点（`MinimumBattleFrame` 是下一帧的帧号，`MinimumBattleClock` 是当前的倒计时帧数）、最近一次执行操作的那一帧（`LastAppliedBattleFrame`、`LastAppliedBattleClock`，开局控制记为 0）和尚未执行的操作。早于下界的时点、不在场的角色会被拒绝。战斗结束后要先恢复较早的检查点才能再编辑。
 
-请求里的 `Battles[i].Operations` 使用同一格式，在创建会话时作为初始的未来操作。
+请求里的 `Battles[i].Operations` 使用同一格式，`UnitId` 省略时为 0，`Value` 省略时为 false，在创建会话时作为初始的未来操作。
 
 ## 检查点
 

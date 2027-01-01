@@ -101,6 +101,7 @@ public sealed record ClanBattleRequest(BattlePlayer Player, BattleDeviceSettings
 	[JsonPropertyOrder(1)] public int? LapNum { get; init; }
 	[JsonPropertyOrder(1)] public ClanBossHpInput? BossHp { get; init; }
 	[JsonPropertyOrder(1)] public int? LimitTime { get; init; }
+	/// <summary>Allow an opening speed of 4. Defaults to false.</summary>
 	[JsonPropertyOrder(1)] public bool QuadSpeed { get; init; }
 
 	internal override ClanBattleStage Stage => new(ClanBattleId, Phase, OrderNum, false, LapNum, BossHp, QuadSpeed, false, LimitTime);
@@ -118,6 +119,7 @@ public sealed record ClanBattleRequest(BattlePlayer Player, BattleDeviceSettings
 public sealed record ClanTrialRequest(BattlePlayer Player, BattleDeviceSettings Settings, int ClanBattleId, int Phase, int OrderNum, BattleRound Battle)
 	: ClanChallenge(Player, Settings, ClanBattleId, Phase, OrderNum, Battle)
 {
+	/// <summary>The boss cannot be defeated. Defaults to false.</summary>
 	[JsonPropertyOrder(1)] public bool InfinityHp { get; init; }
 
 	internal override ClanBattleStage Stage => new(ClanBattleId, Phase, OrderNum, true, InfinityHp: InfinityHp);

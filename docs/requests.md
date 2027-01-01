@@ -184,7 +184,7 @@ v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见
 | `unit_list[]` | 是 | `load/index` | 出战用到的持有角色，字段见下表 |
 | `read_story_ids` | 是 | `load/index` | 已读剧情，决定角色剧情加成 |
 | `unit_role_list` | 是 | `load/index` | 职能强化，可为空表 |
-| `ini_setting.battle_log_type` | 是 | `load/index` | 战斗日志各类型的开关，值为 1 开启 |
+| `ini_setting.battle_log_type` | 是 | `load/index` | 战斗日志各类型的开关，值为 1 开启。未列出的类型为关闭 |
 | `ini_setting.log_barrier` | 是 | `load/index` | `coefficient`、`threshold` |
 | `errm` | 是 | `load/index` | TP 回复上限 |
 | `Releases` | 是 | 由调用方给出 | 骑士强化、会战等级限制与职能伤害提升开关，见 [Releases](#releases) |
@@ -210,7 +210,7 @@ v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全�
 
 - `KnightEnhance` 为必填布尔值。主线 2-6 已通关（`home/index` 的 `quest_list` 中 11002006 的 `clear_flg > 0`）时填 `true`，影响天赋编成加成和天赋弱点倍率。玩家等级未达到要求时，填 `true` 会被拒绝。
 - `ConnectRankForClanBattle` 为可选布尔值，缺省为 `true`，对应国服当前已开放的状态。为 `true` 时，公会战和训练场的自有角色保留原等级，可以高于队伍等级。复现开放前的战斗时填 `false`，以队伍等级为上限。两种情况下都使用会战 EX 槽并同步技能等级。训练场支援始终保留原等级。该开关不影响其它玩法，也不改变账号等级。角色的 `ConnectRank` 和 `ConnectRankLimit` 仍只接受 0。写出请求时总会写明该字段。
-- `UnitRoleMixedDamageUp` 表示是否把职能伤害提升合并为全伤害提升。当前只能省略或填布尔值 `false`，按物理（102）和魔法（103）分别计算，写出请求时省略该字段。填 `true` 时，即使没有职能投入，建场前也会报错。填 `null`、数字或字符串会被拒绝。该开关由调用方显式指定，和 `KnightEnhance` 无关。
+- `UnitRoleMixedDamageUp` 为可选布尔值，缺省为 `false`，表示是否把职能伤害提升合并为全伤害提升。当前只支持 `false`，按物理（102）和魔法（103）分别计算，写出请求时省略该字段。填 `true` 时，即使没有职能投入，建场前也会报错。填 `null`、数字或字符串会被拒绝。该开关由调用方显式指定，和 `KnightEnhance` 无关。
 
 [服务器导入](embedding.md#从服务器响应生成输入)不使用缺省值，而是根据 `load/index` 中的开放时间 `crcb` 计算 `ConnectRankForClanBattle`。`crcb` 为正且服务器时间已达到该值时为 `true`，两者的单位都是 Unix 秒。`crcb` 缺失或非正时为 `false`。
 
@@ -223,9 +223,10 @@ v2 和 v3 的输入 Schema 将 `ChangeRarity`、`SkillLevelSync` 和 `SlipDamage
 | 字段 | 说明 |
 | --- | --- |
 | `FrameRate` | 设备的战斗帧率设置，30 或 60 |
-| `ApplyOtherUserSkins` | 是否显示其他玩家角色的皮肤 |
-| `ResetSkillReserveEveryTime` | 每场重置 SET 预约 |
-| `AdvantageAndBreakdownBonusShows`、`MultiTargetFirst` | 战斗设置页的对应开关 |
+| `ApplyOtherUserSkins` | 是否采用其他玩家角色（如竞技场对手）的皮肤设置。`false` 时按星级使用默认外观 |
+| `ResetSkillReserveEveryTime` | 角色释放 UB 后是否取消它的 SET。`true` 时每次释放后都要重新开启 SET，`false` 时 SET 一直保留 |
+| `AdvantageAndBreakdownBonusShows` | 是否播放活动加成演出。已支持的玩法没有这类加成，取值不影响推演 |
+| `MultiTargetFirst` | 多目标登场动画是否已经播放过的设备记录。是否播放只由 `PlayMultiTargetAppearance` 决定，取值不影响推演 |
 | `TalentFormationBonusFirst` | 开场时的属性编成加成演出记录。true 表示已经播放过。 |
 | `TalentFormationBonusConfirm` | 属性编成加成演出偏好。0 每次播放，1 不播放，2 每日一次。省略或 null 按 1 处理。选择 2 时，只在 `TalentFormationBonusFirst=false` 时允许播放。是否触发还取决于队伍加成和波次。离线推演保留暂停、标记写入与结束回调，省略画面和实际播放时长。 |
 | `PlayMultiTargetAppearance` | 本场是否播放多目标登场动画，缺省为 false |
@@ -261,8 +262,8 @@ v2 和 v3 的输入 Schema 将 `ChangeRarity`、`SkillLevelSync` 和 `SlipDamage
 | `lap_num` | 否 | 仅 `clan`。周目；省略时按该阶段最后一档周目建场。早期期次（1001～1010 第 1 阶段、1067 第 2 阶段）的场景随周目变化，模拟这些期次时需要填写 |
 | `boss_hp` | 否 | 仅 `clan`。`{max_hp, current_hp}`，`0 < current_hp ≤ max_hp`；省略为满血 |
 | `limit_time` | 否 | 仅 `clan`。整数秒，`1 ≤ limit_time ≤ 当期标准时限`；省略为当期标准时限 |
-| `quad_speed` | 否 | 仅 `clan`。允许四倍速（模拟战且最高速度为 4） |
-| `infinity_hp` | 否 | 仅 `trial`。BOSS 不死模式 |
+| `quad_speed` | 否 | 仅 `clan`。是否允许四倍速（模拟战且最高速度为 4），缺省为 false。为 false 时 `Opening.Speed` 填 4 按 2 处理 |
+| `infinity_hp` | 否 | 仅 `trial`。BOSS 不死模式，缺省为 false |
 | `support` | 否 | 仅 `trial`。`{unit_id, unit_data}`，`unit_data` 取 `trial_battle/support_unit_list` 的 `support_unit_list[].unit_data`；`Party` 中以 1 标记支援格 |
 
 公会战的正式战与模拟战在战斗中没有区别，请求统一按普通地图建场。公会战不支持借人。

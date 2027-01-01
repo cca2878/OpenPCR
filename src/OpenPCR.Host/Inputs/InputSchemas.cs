@@ -29,18 +29,33 @@ public static class InputSchemas
 			"Optional explicit Unity update clock."),
 	};
 
-	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => context.PropertyInfo?.AttributeProvider switch
+	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => SwitchDefault(context, context.PropertyInfo?.AttributeProvider switch
 	{
 		_ when context.TypeInfo.Type == typeof(BattleReleases) => ReleaseInputs(schema),
 		PropertyInfo { Name: nameof(BattleReleases.UnitRoleMixedDamageUp) } p when p.DeclaringType == typeof(BattleReleases) => new JsonObject { ["const"] = false },
 		PropertyInfo { Name: nameof(BattleDeviceSettings.TalentFormationBonusConfirm) } p when p.DeclaringType == typeof(BattleDeviceSettings) =>
-			new JsonObject { ["enum"] = new JsonArray(0, 1, 2, null) },
+			new JsonObject { ["enum"] = new JsonArray(0, 1, 2, null), ["default"] = 1 },
 		PropertyInfo { GetMethod: null, Name: "ConnectRank" or "ConnectRankLimit" } => new JsonObject { ["const"] = 0 },
 		_ when context.TypeInfo.Type == typeof(LabyrinthUnitInput) => LabyrinthLimits(schema, wire: true),
 		_ when context.TypeInfo.Type == typeof(LabyrinthMember) => LabyrinthLimits(schema, wire: false),
 		PropertyInfo { GetMethod: null, Name: "IsSpecialized" } => new JsonObject { ["enum"] = new JsonArray(false, 0) },
 		_ => AllowNullElements(context, Declarations(context, MaxDeclarations(context, schema)))
-	};
+	});
+
+	// The exporter reports constructor defaults only. Read the remaining switches from a record that omits them.
+	private static object? WithOmittedSwitches(Type? record) =>
+		record == typeof(BattleReleases) ? new BattleReleases(false) :
+		record == typeof(BattleDeviceSettings) ? new BattleDeviceSettings(60, false, false, false, false, false) :
+		record == typeof(ClanBattleRequest) ? new ClanBattleRequest(null!, null!, 0, 0, 0, null!) :
+		record == typeof(ClanTrialRequest) ? new ClanTrialRequest(null!, null!, 0, 0, 0, null!) : null;
+
+	private static JsonNode SwitchDefault(JsonSchemaExporterContext context, JsonNode schema)
+	{
+		if (schema is JsonObject node && context.PropertyInfo is { IsRequired: false, AssociatedParameter: null, AttributeProvider: PropertyInfo { GetMethod: not null } property } &&
+			property.PropertyType == typeof(bool) && WithOmittedSwitches(property.DeclaringType) is { } omitted)
+			node["default"] = (bool)property.GetValue(omitted)!;
+		return schema;
+	}
 
 	// The reader accepts any JSON value for these retired switches and never writes them.
 	private static JsonNode ReleaseInputs(JsonNode schema)

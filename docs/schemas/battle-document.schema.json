@@ -1133,10 +1133,12 @@
                       "type": "boolean"
                     },
                     "UnitRoleMixedDamageUp": {
-                      "const": false
+                      "const": false,
+                      "default": false
                     },
                     "ConnectRankForClanBattle": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "default": true
                     },
                     "ChangeRarity": {
                       "deprecated": true,
@@ -1376,10 +1378,12 @@
                   "default": false
                 },
                 "UbSkipMode": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "PlayUbCutIn": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "TalentFormationBonusConfirm": {
                   "enum": [
@@ -1387,7 +1391,8 @@
                     1,
                     2,
                     null
-                  ]
+                  ],
+                  "default": 1
                 }
               },
               "required": [
@@ -1432,7 +1437,8 @@
               ]
             },
             "QuadSpeed": {
-              "type": "boolean"
+              "type": "boolean",
+              "default": false
             }
           },
           "required": [
@@ -1585,10 +1591,12 @@
                   "default": false
                 },
                 "UbSkipMode": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "PlayUbCutIn": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "TalentFormationBonusConfirm": {
                   "enum": [
@@ -1596,7 +1604,8 @@
                     1,
                     2,
                     null
-                  ]
+                  ],
+                  "default": 1
                 }
               },
               "required": [
@@ -1610,7 +1619,8 @@
               "additionalProperties": false
             },
             "InfinityHp": {
-              "type": "boolean"
+              "type": "boolean",
+              "default": false
             }
           },
           "required": [
@@ -1793,10 +1803,12 @@
                   "default": false
                 },
                 "UbSkipMode": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "PlayUbCutIn": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "TalentFormationBonusConfirm": {
                   "enum": [
@@ -1804,7 +1816,8 @@
                     1,
                     2,
                     null
-                  ]
+                  ],
+                  "default": 1
                 }
               },
               "required": [
@@ -1935,10 +1948,12 @@
                   "default": false
                 },
                 "UbSkipMode": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "PlayUbCutIn": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "TalentFormationBonusConfirm": {
                   "enum": [
@@ -1946,7 +1961,8 @@
                     1,
                     2,
                     null
-                  ]
+                  ],
+                  "default": 1
                 }
               },
               "required": [
@@ -3676,10 +3692,12 @@
                   "default": false
                 },
                 "UbSkipMode": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "PlayUbCutIn": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "default": false
                 },
                 "TalentFormationBonusConfirm": {
                   "enum": [
@@ -3687,7 +3705,8 @@
                     1,
                     2,
                     null
-                  ]
+                  ],
+                  "default": 1
                 }
               },
               "required": [
