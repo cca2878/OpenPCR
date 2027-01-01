@@ -11,8 +11,10 @@ namespace OpenPCR.AnimKit
 		internal float mix;
 		internal int bendDirection;
 
+		[global::OpenPCR.ImplicitMigration("11123a4b-e0ed-499d-b10d-090f464dc03c")]
 		public int Order => data.order;
 
+		[global::OpenPCR.Migration("00dfb195-d341-4085-8134-e0c3865d9ba1")]
 		public IkConstraint(IkConstraintData data, Skeleton skeleton)
 		{
 			if (data == null)
@@ -28,6 +30,7 @@ namespace OpenPCR.AnimKit
 			target = skeleton.FindBone(data.target.name);
 		}
 
+		[global::OpenPCR.Migration("10407eba-f136-4249-905e-89a8bddea6f7")]
 		public void Update()
 		{
 			Bone bone = target;
@@ -43,6 +46,7 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
+		[global::OpenPCR.Migration("bd494500-7a26-4f3d-98eb-cfbdebcfbea1")]
 		public static void Apply(Bone bone, float targetX, float targetY, float alpha)
 		{
 			if (!bone.appliedValid)
@@ -73,6 +77,7 @@ namespace OpenPCR.AnimKit
 			bone.UpdateWorldTransform(bone.ax, bone.ay, bone.arotation + num5 * alpha, bone.ascaleX, bone.ascaleY, bone.ashearX, bone.ashearY);
 		}
 
+		[global::OpenPCR.Migration("c9d3ef9b-3749-4ef9-988f-718dbf6079c8")]
 		public static void Apply(Bone parent, Bone child, float targetX, float targetY, int bendDir, float alpha)
 		{
 			if (alpha == 0f)

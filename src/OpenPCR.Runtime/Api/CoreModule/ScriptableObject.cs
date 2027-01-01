@@ -7,7 +7,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("6ed2ba72-4a41-4cc2-98be-96f0db453815")]
 		public ScriptableObject()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.ScriptableObject::.ctor()", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.ScriptableObject::.ctor()");
 		}
 	}
 }

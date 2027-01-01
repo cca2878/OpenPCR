@@ -33,7 +33,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("e2d2b0e4-02ad-4e32-92e6-24faac2f91ce")]
 		public bool Equals(global::OpenPCR.Runtime.Api.Vector3 other)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Vector3::Equals(OpenPCR.Runtime.Api.Vector3):System.Boolean", "Unity infrastructure not implemented");
+			return x == other.x && y == other.y && z == other.z;
 		}
 
 		[global::OpenPCR.Migration("9e2030fb-10d4-422e-a132-ed8063dc4f4d")]
@@ -109,7 +109,10 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("1ec51884-55aa-41bd-94e0-46d5a4739242")]
 		public string ToString(string format, global::System.IFormatProvider formatProvider)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Vector3::ToString(System.String,System.IFormatProvider):System.String", "Unity infrastructure not implemented");
+			if (string.IsNullOrEmpty(format)) format = "F2";
+			formatProvider ??= global::System.Globalization.NumberFormatInfo.InvariantInfo;
+			return string.Format(global::System.Globalization.NumberFormatInfo.InvariantInfo, "({0}, {1}, {2})",
+				x.ToString(format, formatProvider), y.ToString(format, formatProvider), z.ToString(format, formatProvider));
 		}
 	}
 }

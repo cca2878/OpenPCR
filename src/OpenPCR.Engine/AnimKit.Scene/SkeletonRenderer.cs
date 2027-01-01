@@ -33,10 +33,12 @@ namespace OpenPCR.AnimKit.Scene
 		private readonly MeshGenerator meshGenerator = new MeshGenerator();
 		[NonSerialized]
 		private readonly MeshRendererBuffers rendererBuffers = new MeshRendererBuffers();
+		[global::OpenPCR.ImplicitMigration("84855752-60a7-4cd5-95ab-28d13c1b9f69")]
 		public SkeletonDataAsset SkeletonDataAsset => skeletonDataAsset;
 
 		public Skeleton Skeleton
 		{
+			[global::OpenPCR.Migration("0d01e569-01f7-463e-a293-2fd9e3fd051e")]
 			get
 			{
 				Initialize(false);
@@ -49,12 +51,14 @@ namespace OpenPCR.AnimKit.Scene
 		{
 		}
 
+		[global::OpenPCR.Migration("405bcd32-765e-4e23-b153-c09f99b887e6")]
 		public virtual void Initialize(bool overwrite)
 		{
 			if (valid && !overwrite) return;
 			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.AnimKit.Scene.SkeletonRenderer::Initialize(System.Boolean):System.Void: runtime capability is unavailable.");
 		}
 
+		[global::OpenPCR.Migration("59baa486-6824-48d6-9578-db7ebc9c24aa")]
 		public virtual void LateUpdate()
 		{
 			if (!valid) return;

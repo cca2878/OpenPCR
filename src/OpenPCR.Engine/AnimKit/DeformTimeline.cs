@@ -17,6 +17,7 @@ namespace OpenPCR.AnimKit
 
 		private int propertyId;
 
+		[global::OpenPCR.ImplicitMigration("266fe00d-9d34-43cc-9bf3-885d4b2cf7a6")]
 		public override int PropertyId => propertyId;
 
 		[global::OpenPCR.Migration("b196fabc-b0b5-46c5-88f4-b72f11d69b74")]
@@ -41,7 +42,7 @@ namespace OpenPCR.AnimKit
 		public override void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<Event> firedEvents, float alpha, MixPose pose, MixDirection direction)
 		{
 			Slot slot = skeleton.slots.Items[slotIndex];
-			if (!(slot.attachment is VertexAttachment vertexAttachment) || !vertexAttachment.ApplyDeform(attachment))
+			if (!(slot.Attachment is VertexAttachment vertexAttachment) || !vertexAttachment.ApplyDeform(attachment))
 			{
 				return;
 			}

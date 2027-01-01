@@ -25,6 +25,7 @@ namespace OpenPCR.AnimKit
 		{
 			internal static readonly AnimationPairComparer Instance = new AnimationPairComparer();
 
+			[global::OpenPCR.Migration("c63891da-b607-4dc0-9ca1-fb63b42daf4e")]
 			bool IEqualityComparer<AnimationPair>.Equals(AnimationPair x, AnimationPair y)
 			{
 				if (x.a1 == y.a1)
@@ -34,6 +35,7 @@ namespace OpenPCR.AnimKit
 				return false;
 			}
 
+			[global::OpenPCR.Migration("b8ac95d0-39f4-4393-85ce-31bde11c4898")]
 			int IEqualityComparer<AnimationPair>.GetHashCode(AnimationPair obj)
 			{
 				int hashCode = obj.a1.GetHashCode();
@@ -47,6 +49,7 @@ namespace OpenPCR.AnimKit
 
 		internal float defaultMix;
 
+		[global::OpenPCR.Migration("8e57ad91-6496-40b5-ac10-d7438342701c")]
 		public AnimationStateData(SkeletonData skeletonData)
 		{
 			if (skeletonData == null)
@@ -56,6 +59,7 @@ namespace OpenPCR.AnimKit
 			this.skeletonData = skeletonData;
 		}
 
+		[global::OpenPCR.Migration("901cd5a0-9f7b-4099-8c54-d2a0dc9e3184")]
 		public void SetMix(string fromName, string toName, float duration)
 		{
 			Animation animation = skeletonData.FindAnimation(fromName);
@@ -71,6 +75,7 @@ namespace OpenPCR.AnimKit
 			SetMix(animation, animation2, duration);
 		}
 
+		[global::OpenPCR.Migration("a33e5b6f-2f0c-4ab0-ba4c-80a73f81a583")]
 		public void SetMix(Animation from, Animation to, float duration)
 		{
 			if (from == null)

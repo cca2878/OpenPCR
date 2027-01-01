@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Elements
 {
+	[global::OpenPCR.ImplicitMigration("8f037482-a584-4f59-a87b-802464c5cdc1")]
 	public class AnimKitConverterDefine
 	{
 		[global::OpenPCR.Migration("8063e4a4-18e7-4756-8ddb-fb77a16715cc")]
@@ -18,6 +19,7 @@ namespace Elements
 
 			private CONVERT_FUNC animationCheck { get; set; }
 
+			[global::OpenPCR.Migration("6602866b-b5b8-451b-bac7-fd22d138e176")]
 			public ConverterData(string _setAnimeName, eAnimKitConvertCategoryType _setSpineConvertCategoryType, CONVERT_FUNC _setAnimationCheck)
 			{
 				AnimeName = _setAnimeName;
@@ -636,6 +638,10 @@ namespace Elements
 				new ConverterData("damage", eAnimKitConvertCategoryType.NORMAL, BATTLE_CONVERT_FUNC)
 			},
 			{
+				eAnimKitCharacterAnimeId.MINI_BANNER,
+				new ConverterData("mini_banner", eAnimKitConvertCategoryType.NORMAL, BATTLE_CONVERT_FUNC)
+			},
+			{
 				eAnimKitCharacterAnimeId.SUMMON,
 				new ConverterData("summon", eAnimKitConvertCategoryType.NORMAL, BATTLE_CONVERT_FUNC)
 			},
@@ -666,6 +672,10 @@ namespace Elements
 			{
 				eAnimKitCharacterAnimeId.AWAKE_RESULT,
 				new ConverterData("awake_Result", eAnimKitConvertCategoryType.NORMAL, BATTLE_CONVERT_FUNC)
+			},
+			{
+				eAnimKitCharacterAnimeId.CINEMA,
+				new ConverterData("_cinema_battle_unit_", eAnimKitConvertCategoryType.NORMAL, CINEMA_CONVERT_FUNC)
 			},
 			{
 				eAnimKitCharacterAnimeId.EVENT_STORY,
@@ -1133,6 +1143,7 @@ namespace Elements
 			}
 		};
 
+		[global::OpenPCR.Migration("1837064b-8bf0-4ec2-b6b6-a973f15333f9")]
 		private static int extractionPrefixId6(string _extractionString)
 		{
 			int result = -1;
@@ -1143,6 +1154,7 @@ namespace Elements
 			return result;
 		}
 
+		[global::OpenPCR.Migration("a2ea47b3-5742-4469-9a91-7f901ca6bf89")]
 		private static int extractionPrefixId2(string _extractionString)
 		{
 			int result = -1;
@@ -1153,12 +1165,14 @@ namespace Elements
 			return result;
 		}
 
+		[global::OpenPCR.Migration("c0ad5754-565b-4ecd-acfa-78cf9e12eb92")]
 		private static void DEFAULT_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId = 0, string _checkStr = "", string _animeName = "", Func<int, bool> _isUniqueMotion = null)
 		{
 			_binaryId = eAnimKitBinaryAnimationId.NONE;
 			_id = -1;
 		}
 
+		[global::OpenPCR.Migration("4464c2a4-fc3c-4248-a27d-58493b4dc3bf")]
 		private static void COMMON_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1193,6 +1207,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("92494483-498f-41c2-91a3-ac73ec4dd7b7")]
 		private static void LOADING_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1217,6 +1232,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("40f2e76b-de5a-4fb2-969a-8e5796553bf0")]
 		private static void COMBINE_JOY_RESULT_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1226,6 +1242,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("ede8bef2-94e6-4e15-a71f-c5845b7ee559")]
 		private static void BATTLE_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1255,6 +1272,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("dd04081b-8825-4544-9d44-47635a0cd4c0")]
 		private static void COMMON_ROOM_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1300,6 +1318,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("e10ae772-e372-49e0-a048-4547ae487ccd")]
 		private static void POSING_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1311,6 +1330,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("d0fb9688-c273-46c7-9307-fc5f0aaead6e")]
 		private static void DEFEAT_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1322,6 +1342,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("e70aebc6-9d92-4873-bdfa-36a503bb2ddf")]
 		private static void EVENT_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1332,6 +1353,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("7804b06f-4ea6-44a8-bc38-88e746aee4b7")]
 		private static void EVENT_STORY_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1342,6 +1364,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("ea6e1144-fbb9-4f4c-8146-b0bd4f190d17")]
 		private static void SMILE_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1353,6 +1376,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("c0971089-2b60-4110-825b-dcdcb37570d1")]
 		private static void MAP_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1363,6 +1387,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("fa5e4465-e196-408f-9de6-78045a17ca7a")]
 		private static void MINIGAME_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1397,9 +1422,14 @@ namespace Elements
 				{
 					_id = 1010;
 				}
+				else if (_checkStr.Contains("ccc_"))
+				{
+					_id = 1011;
+				}
 			}
 		}
 
+		[global::OpenPCR.Migration("90edf060-ca00-49ae-86dd-ec599d6141ab")]
 		private static void EKD_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1410,6 +1440,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("a811f3f4-e55b-4d19-9d4d-93e3fb8ce0c2")]
 		private static void OMP_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1420,6 +1451,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("ca7a605b-9585-4e50-b074-e967e837cf82")]
 		private static void UEK_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1430,6 +1462,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("4b6b2b58-901b-42c1-87f7-b8eb3382fe81")]
 		private static void NYX_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1440,6 +1473,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("14a38bd3-0243-4af1-943f-8f5ab6fccf94")]
 		private static void MHP_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1450,6 +1484,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("26116bc4-fdc2-4402-ac22-6289ff8ac7a2")]
 		private static void NOP_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1460,6 +1495,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("973235d5-4bf8-4067-b6c9-6a700ca9af5c")]
 		private static void DSB_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1470,6 +1506,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("804d2858-b0f6-4e29-88f9-da14ac2918e3")]
 		private static void BLB_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1480,6 +1517,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("53d8cad9-9ca6-4ed0-9cfa-a8b97d097dc6")]
 		private static void WAC_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1490,6 +1528,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("9c36ccec-296d-49a1-bcf5-c23e203f6ff1")]
 		private static void LSV_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1500,6 +1539,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("e11a9bbd-1db9-41bf-b27a-58670d89d101")]
 		private static void RUN_JUMP_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1511,6 +1551,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("2e37e9b7-59d0-4cf2-b024-331e5f81006a")]
 		private static void NO_WEAPON_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1522,6 +1563,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("c5f4ca40-7af4-44de-914f-e227a1ef69c1")]
 		private static void RACE_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1533,6 +1575,19 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("b0a00103-d2cb-496e-9508-a086020e41bb")]
+		private static void CINEMA_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
+		{
+			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
+			if (_checkStr.Contains(_animeName))
+			{
+				_binaryId = eAnimKitBinaryAnimationId.CINEMA_BATTLE;
+				int num = extractionPrefixId6(_checkStr);
+				_id = ((num != -1) ? num : 0);
+			}
+		}
+
+		[global::OpenPCR.Migration("64bd1cad-f871-44c1-aedb-ec389a63f706")]
 		private static void DEAR_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1544,6 +1599,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("6c263113-47c5-4a93-94d4-049066b2f783")]
 		private static void TRAVEL_DRAMA_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);
@@ -1571,6 +1627,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("f360281d-1c05-4144-946e-077c64dd0e6e")]
 		private static void TRAVEL_TOP_DRAMA_CONVERT_FUNC(out eAnimKitBinaryAnimationId _binaryId, out int _id, int _atlasFileUnitId, string _checkStr, string _animeName, Func<int, bool> _isUniqueMotion)
 		{
 			DEFAULT_CONVERT_FUNC(out _binaryId, out _id);

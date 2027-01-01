@@ -8,6 +8,7 @@ namespace OpenPCR.AnimKit
 		internal float y;
 		internal float rotation;
 
+		[global::OpenPCR.Migration("652fcfd6-fa7b-498b-8152-05af493566e3")]
 		public PointAttachment(string name) : base(name)
 		{
 		}

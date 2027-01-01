@@ -26,10 +26,12 @@ namespace OpenPCR.AnimKit
 		internal float a = 1f;
 		public object RendererObject;
 
+		[global::OpenPCR.Migration("c6d102e8-6cc4-47bc-9def-4c83b0e0dbde")]
 		public RegionAttachment(string name) : base(name)
 		{
 		}
 
+		[global::OpenPCR.Migration("f29c9e23-9254-4e04-aa23-493bfa6abe85")]
 		public void SetUVs(float u, float v, float u2, float v2, bool rotate)
 		{
 			float[] array = uvs;

@@ -10,9 +10,12 @@ namespace OpenPCR.UICompat
 	public class UIGrid : UIWidgetContainer
 	{
 
+		public float cellWidth = 200f;
+		public float cellHeight = 200f;
+
+		[global::OpenPCR.Migration("c5f166a5-e222-44d8-922a-fbcb2e7c9876")]
 		public UIGrid()
 		{
-			throw new global::OpenPCR.MigrationPendingException("UIGrid::.ctor()", "body migration pending");
 		}
 
 		[global::OpenPCR.Migration("a7bc2f40-2591-47b4-875c-9cc5aba899c2")]

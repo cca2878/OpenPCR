@@ -63,6 +63,7 @@ namespace OpenPCR.AnimKit
 
 		internal event Action AnimationsChanged;
 
+		[global::OpenPCR.Migration("09351306-efa7-48d0-ba7a-c3e66f734b04")]
 		internal EventQueue(AnimationState state, Action HandleAnimationsChanged, Pool<TrackEntry> trackEntryPool)
 		{
 			this.state = state;
@@ -162,6 +163,7 @@ namespace OpenPCR.AnimKit
 			drainDisabled = false;
 		}
 
+		[global::OpenPCR.Migration("b5c4e19d-ca0d-419d-bc75-9c0c0dae995e")]
 		private void initEventQueueExtryPool()
 		{
 			for (int i = 0; i < eventQueueEntryPool.Length; i++)

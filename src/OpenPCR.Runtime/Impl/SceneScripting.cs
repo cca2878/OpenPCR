@@ -192,6 +192,17 @@ namespace OpenPCR.Runtime.Impl
 				if (type.IsInstanceOfType(component.Wrapper)) return component.Wrapper;
 			return null;
 		}
+		internal static T[] GetComponents<T>(object gameObject)
+		{
+			if (typeof(T).IsInterface)
+				throw new global::OpenPCR.OutOfBoundaryException("Interface component searches require the scripting fallback.");
+			var node = GameObjectNode(Get(), gameObject);
+			var results = new List<T>();
+			foreach (var component in node.Components)
+				if (component.Wrapper is T typed) results.Add(typed);
+			return results.ToArray();
+		}
+
 		public static object? GetComponentInChildren(object gameObject, Type type)
 		{
 			ArgumentNullException.ThrowIfNull(type);

@@ -24,7 +24,7 @@ namespace OpenPCR.Runtime.Api
 			[global::OpenPCR.Migration("c83d5c12-4e5b-4177-9e2b-2826601ece45")]
 			get
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Screen::get_sleepTimeout():System.Int32", "Unity infrastructure not implemented");
+				throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Screen::get_sleepTimeout():System.Int32");
 			}
 			[global::OpenPCR.Migration("ff775026-291b-45d7-8d8d-9bab0fe5ed6a")]
 			set
@@ -37,7 +37,7 @@ namespace OpenPCR.Runtime.Api
 			[global::OpenPCR.Migration("44575fe6-939b-410b-8fba-873e504ec990")]
 			get
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Screen::get_safeArea():OpenPCR.Runtime.Api.Rect", "Unity infrastructure not implemented");
+				throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Screen::get_safeArea():OpenPCR.Runtime.Api.Rect");
 			}
 		}
 	}

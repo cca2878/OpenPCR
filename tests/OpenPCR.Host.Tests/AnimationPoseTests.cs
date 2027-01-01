@@ -34,6 +34,7 @@ internal static class AnimationPoseTests
 			var inputs = new AnimKitInputs(db, BattlePrefabs.ForPrefabs(db.Prefab, [Guest]));
 			CheckPose(inputs.CreateUnitSkin(Guest, master, eAnimKitType.SD_NORMAL), check);
 			CheckPose(inputs.CreateMode(Guest, master, eAnimKitType.SD_MODE_CHANGE), check);
+			CheckSampling(() => inputs.CreateUnitSkin(Guest, master, eAnimKitType.SD_NORMAL), check);
 			CheckRealUpdate(inputs.CreateUnitSkin(Guest, master, eAnimKitType.SD_NORMAL), check);
 
 			// Another battle can need a different subset of exactly the same setup and animation.
@@ -43,12 +44,51 @@ internal static class AnimationPoseTests
 			controller.Update(0.25f);
 			check(controller.skeleton.FindBone("Wing").WorldY == 8f, "The second battle did not load its own pose.");
 			var vertices = new float[2];
-			((PathAttachment)controller.skeleton.GetAttachment(0, "weighted")).ComputeWorldVertices(controller.skeleton.FindSlot("Route"), 0, 2, vertices, 0);
+			var weighted = (PathAttachment)controller.skeleton.GetAttachment(0, "weighted");
+			var route = controller.skeleton.FindSlot("Route");
+			route.Attachment = weighted;
+			weighted.ComputeWorldVertices(route, 0, 2, vertices, 0);
 			check(vertices[1] == 10f, "A retained weighted vertex did not follow its bone.");
 			Reject(() => controller.skeleton.FindBone("Tip"), "Tip", check);
 			Reject(() => inputs.CreateUnitSkin(Guest, master, eAnimKitType.SD_NORMAL).skeleton.FindBone("Wing"), "Wing", check);
 		}
 		finally { Directory.Delete(root, true); }
+	}
+
+	// The same delta reaches three different Native dispatch paths: full, visual light, and skipped.
+	private static void CheckSampling(Func<BattleAnimKitController> create, Action<bool, string> check)
+	{
+		var full = create();
+		var light = create();
+		var skipped = create();
+		string callbacks = "";
+		foreach (var unit in new[] { full, light, skipped })
+		{
+			unit.AnimationName = "move";
+			unit.UpdateLocal += _ => callbacks += "L";
+			unit.UpdateWorld += _ => callbacks += "W";
+			unit.UpdateComplete += _ => callbacks += "C";
+		}
+		static float Y(BattleAnimKitController unit) => unit.skeleton.FindBone("Tip").WorldY;
+		static Slot PathSlot(BattleAnimKitController unit) => unit.skeleton.FindSlot("Route");
+		static float TrackTime(BattleAnimKitController unit) => unit.AnimationState.GetCurrent(0).time;
+
+		full.Update(0.25f);
+		light.LightUpdate(0.25f, true);
+		skipped.LightUpdate(0.25f, false);
+		check(TrackTime(full) == 0.25f && TrackTime(light) == TrackTime(full) && TrackTime(skipped) == TrackTime(full),
+			"Light and full updates must advance the same track clock.");
+		check(callbacks == "LWC" && Y(full) == 4f && Y(light) == 0f && Y(skipped) == 0f,
+			"Light updates must preserve the last world pose and omit bone callbacks.");
+		check(PathSlot(full).Attachment.Name == "end" && PathSlot(light).Attachment.Name == "end" && PathSlot(skipped).Attachment.Name == "start",
+			"Visual light frames must dispatch retained attachment keys. Skipped frames must not.");
+		callbacks = "";
+		foreach (var unit in new[] { full, light, skipped }) unit.Update(0.25f);
+		check(callbacks == "LWCLWCLWC" && Y(light) == Y(full) && Y(skipped) == Y(full) && Y(full) == 4f,
+			"The next full update did not sample the retained bone for every controller.");
+		check(PathSlot(full).AttachmentTime == 0.25f && PathSlot(light).AttachmentTime == 0.25f &&
+			PathSlot(skipped).AttachmentTime == 0f && PathSlot(skipped).Attachment.Name == "end",
+			"Skipping must defer the actual attachment change and its timestamp to the next full frame.");
 	}
 
 	private sealed class BattleClock : IBattleManagerForBattleAnimKitController
@@ -133,9 +173,13 @@ internal static class AnimationPoseTests
 		Reject(() => box.ComputeWorldVertices(slot, 0, 2, new float[2], 0), "Decoration", check);
 		var extraPath = new PathConstraintData("extra");
 		RuntimeBinding.Set(extraPath, "target", RuntimeBinding.Get(slot, "data"));
-		Reject(new PathConstraint(extraPath, skeleton).Update, "Decoration", check);
+		var pruned = new PathConstraint(extraPath, skeleton);
+		Reject(pruned.Update, "Decoration", check);
+		Reject(() => RuntimeBinding.Call(skeleton, "SortPathConstraint", pruned), "Decoration", check);
 		// A static attachment moved to a retained slot may still refer to a pruned bone by index.
 		var weighted = (PathAttachment)skeleton.GetAttachment(0, "weighted");
+		var hiddenDeform = new DeformTimeline(1, 0, weighted);
+		Reject(() => hiddenDeform.Apply(skeleton, -1, 0, null!, 1f, MixPose.Setup, MixDirection.In), "Decoration", check);
 		Reject(() => weighted.ComputeWorldVertices(path, 0, 2, new float[2], 0), "Wing", check);
 		var deform = (ExposedList<float>)RuntimeBinding.Get(path, "attachmentVertices")!;
 		deform.Add(0f); deform.Add(0f);
@@ -149,6 +193,10 @@ internal static class AnimationPoseTests
 		controller.Update(0.25f);
 		check(skeleton.FindBone("Tip").WorldY == 4f, "The prefab's named bone did not move.");
 		check(path.Attachment.Name == "end" && path.AttachmentTime == 0f, "The path target did not receive its attachment key.");
+		check(deform.Count == 2 && deform.Items[0] == 3f && deform.Items[1] == 1f, "The retained path lost its deform vertices.");
+		var projected = (ExposedList<Timeline>)RuntimeBinding.Get(controller.state.GetCurrent(0).Animation, "timelines")!;
+		check(projected.Items[4] is INoOpTimeline && projected.Items[4].PropertyId == hiddenDeform.PropertyId &&
+			projected.Items[5] is DeformTimeline, "Only path targets may sample deformation, and hidden properties must retain their ID.");
 		path.AttachmentTime = 0.125f;
 		check(path.AttachmentTime == 0.125f, "Kept attachment time did not round-trip.");
 		slot.Attachment = null!;
@@ -196,7 +244,11 @@ internal static class AnimationPoseTests
 				Slots =
 				{
 					new SpineSkinSlot { SlotIndex = 0, Attachments = { Box("start"), Box("end"), weighted } },
-					new SpineSkinSlot { SlotIndex = 1, Attachments = { Region("start"), Region("end") } }
+					new SpineSkinSlot
+					{
+						SlotIndex = 1,
+						Attachments = { Region("start"), new SpineAttachment { Key = "end", Name = "end", Type = SpineAttachmentType.Path, VertexCount = 1, Vertices = { 2f, 4f } } }
+					}
 				}
 			}
 		};
@@ -210,6 +262,20 @@ internal static class AnimationPoseTests
 		{
 			animation.Entries.Add([(int)SpineTimelineKind.Attachment, i, 1, (int)SpineTimelineStorage.Message]);
 			animation.MessageEntries.Add(new SpineTimeline { Kind = SpineTimelineKind.Attachment, Index = i, Times = { 0f }, Names = { "end" }, NamesAbsent = { false } }.ToByteString());
+		}
+		for (int i = 0; i < 2; i++)
+		{
+			animation.Entries.Add([(int)SpineTimelineKind.Deform, 0, 1, (int)SpineTimelineStorage.Message]);
+			animation.MessageEntries.Add(new SpineTimeline
+			{
+				Kind = SpineTimelineKind.Deform,
+				DeformSlot = i,
+				DeformAttachment = i == 0 ? "weighted" : "end",
+				Times = { 0f },
+				Counts = { 2 },
+				Integers = { 0 },
+				Vertices = { 4f, -2f }
+			}.ToByteString());
 		}
 		using var master = new SqliteConnection($"Data Source={ResourceDatabases.MasterPath(root, Version)};Pooling=False");
 		using var prefab = new SqliteConnection($"Data Source={ResourceDatabases.PrefabPath(root, Version)};Pooling=False");

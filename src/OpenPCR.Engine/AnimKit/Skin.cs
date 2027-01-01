@@ -29,12 +29,15 @@ namespace OpenPCR.AnimKit
 		private class AttachmentKeyTupleComparer : IEqualityComparer<AttachmentKeyTuple>
 		{
 			internal static readonly AttachmentKeyTupleComparer Instance = new AttachmentKeyTupleComparer();
+			[global::OpenPCR.Migration("b76be438-c9e1-4bf2-a182-7083ec2be490")]
 			bool IEqualityComparer<AttachmentKeyTuple>.Equals(AttachmentKeyTuple o1, AttachmentKeyTuple o2)
 			{
 				return o1.slotIndex == o2.slotIndex && o1.nameHashCode == o2.nameHashCode && o1.name == o2.name;
 			}
-			int IEqualityComparer<AttachmentKeyTuple>.GetHashCode(AttachmentKeyTuple o) { return o.slotIndex; }
+			[global::OpenPCR.Migration("dbaf5baf-1b9f-406d-8988-6e23f93259ce")]
+			int IEqualityComparer<AttachmentKeyTuple>.GetHashCode(AttachmentKeyTuple o) { return unchecked(o.nameHashCode + 37 * o.slotIndex); }
 		}
+		[global::OpenPCR.ImplicitMigration("82ff3db0-2c89-4e54-a99d-8a02734d45dd")]
 		public Dictionary<AttachmentKeyTuple, Attachment> Attachments => attachments;
 		[global::OpenPCR.Migration("6e210da8-35cb-4ac5-afb6-bad2f1d11021")]
 		public Skin(string name)
@@ -58,9 +61,10 @@ namespace OpenPCR.AnimKit
 			attachments[new AttachmentKeyTuple(slotIndex, name)] = attachment;
 		}
 
+		[global::OpenPCR.Migration("89c5bca2-4251-451d-b7a8-cf092e855ae9")]
 		public Dictionary<AttachmentKeyTuple, Attachment> CopyAttachment()
 		{
-			Dictionary<AttachmentKeyTuple, Attachment> dictionary = new Dictionary<AttachmentKeyTuple, Attachment>();
+			Dictionary<AttachmentKeyTuple, Attachment> dictionary = new Dictionary<AttachmentKeyTuple, Attachment>(AttachmentKeyTupleComparer.Instance);
 			foreach (KeyValuePair<AttachmentKeyTuple, Attachment> attachment in attachments)
 			{
 				dictionary.Add(attachment.Key, attachment.Value);

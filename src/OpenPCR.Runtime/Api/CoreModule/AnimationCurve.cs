@@ -28,7 +28,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("91111076-e42c-43e6-98f5-8136bdb350c2")]
 		public bool Equals(global::OpenPCR.Runtime.Api.AnimationCurve other)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.AnimationCurve::Equals(OpenPCR.Runtime.Api.AnimationCurve):System.Boolean", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.AnimationCurve::Equals(OpenPCR.Runtime.Api.AnimationCurve):System.Boolean");
 		}
 		[global::OpenPCR.Migration("3f73500f-8abd-4ef5-a3dc-7f181fbef79c")]
 		private static global::System.IntPtr Internal_Create(global::OpenPCR.Runtime.Api.Keyframe[] keys)

@@ -56,13 +56,13 @@ namespace OpenPCR.AnimKit
 				if (pose == MixPose.Setup)
 				{
 					ikConstraint.mix = ikConstraint.data.mix + (array[array.Length + -2] - ikConstraint.data.mix) * alpha;
-					ikConstraint.bendDirection = ((direction == MixDirection.Out) ? ikConstraint.data.bendDirection : ((int)array[array.Length + -1]));
+					ikConstraint.bendDirection = ((direction == MixDirection.Out) ? ikConstraint.data.bendDirection : (global::OpenPCR.NativeNumeric.ToInt32(array[array.Length + -1])));
 					return;
 				}
 				ikConstraint.mix += (array[array.Length + -2] - ikConstraint.mix) * alpha;
 				if (direction == MixDirection.In)
 				{
-					ikConstraint.bendDirection = (int)array[array.Length + -1];
+					ikConstraint.bendDirection = global::OpenPCR.NativeNumeric.ToInt32(array[array.Length + -1]);
 				}
 				return;
 			}
@@ -73,13 +73,13 @@ namespace OpenPCR.AnimKit
 			if (pose == MixPose.Setup)
 			{
 				ikConstraint.mix = ikConstraint.data.mix + (num2 + (array[num + 1] - num2) * curvePercent - ikConstraint.data.mix) * alpha;
-				ikConstraint.bendDirection = ((direction == MixDirection.Out) ? ikConstraint.data.bendDirection : ((int)array[num + -1]));
+				ikConstraint.bendDirection = ((direction == MixDirection.Out) ? ikConstraint.data.bendDirection : (global::OpenPCR.NativeNumeric.ToInt32(array[num + -1])));
 				return;
 			}
 			ikConstraint.mix += (num2 + (array[num + 1] - num2) * curvePercent - ikConstraint.mix) * alpha;
 			if (direction == MixDirection.In)
 			{
-				ikConstraint.bendDirection = (int)array[num + -1];
+				ikConstraint.bendDirection = global::OpenPCR.NativeNumeric.ToInt32(array[num + -1]);
 			}
 		}
 	}

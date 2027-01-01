@@ -8,8 +8,9 @@ namespace OpenPCR.AnimKit
 		internal string name;
 
 		[global::OpenPCR.ImplicitMigration("e785beae-7d23-447d-8330-1f2eb5bf2f29")]
-		public string Name => throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.AnimKit.EventData::get_Name():System.String: runtime capability is unavailable.");
+		public string Name => name;
 
+		[global::OpenPCR.Migration("915682b9-9e3f-4d95-81ab-6fd5553c4950")]
 		public EventData(string name)
 		{
 			if (name == null)

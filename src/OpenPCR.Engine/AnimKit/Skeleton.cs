@@ -321,7 +321,7 @@ namespace OpenPCR.AnimKit
 			{
 				SortPathConstraintAttachment(data.skins.Items[i], index, bone);
 			}
-			Attachment attachment = target.attachment;
+			Attachment attachment = target.Attachment;
 			if (attachment is PathAttachment)
 			{
 				SortPathConstraintAttachment(attachment, bone);

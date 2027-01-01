@@ -39,6 +39,7 @@ namespace OpenPCR.Runtime.Impl
 	{
 		private static EngineFrameTime frame;
 		private static float scale;
+		private static int targetFrameRate;
 		private static bool initialized;
 		public static bool IsInitialized => initialized;
 
@@ -47,6 +48,7 @@ namespace OpenPCR.Runtime.Impl
 			if (initialized) throw new InvalidOperationException("TimeManager is already initialized; end the previous engine session explicitly.");
 			frame = initialFrame;
 			scale = initialTimeScale;
+			targetFrameRate = -1;
 			initialized = true;
 		}
 		public static void PublishUpdate(EngineFrameTime nextFrame)
@@ -54,7 +56,7 @@ namespace OpenPCR.Runtime.Impl
 			RequireInitialized();
 			frame = nextFrame;
 		}
-		public static void EndSession() { initialized = false; frame = default; scale = default; }
+		public static void EndSession() { initialized = false; frame = default; scale = default; targetFrameRate = default; }
 		private static void RequireInitialized()
 		{
 			if (!initialized) throw new InvalidOperationException("TimeManager has no engine frame input. Initialize the engine clock before reading OpenPCR.Runtime.Api.Time.");
@@ -64,6 +66,12 @@ namespace OpenPCR.Runtime.Impl
 		public static float UnscaledTime { get { RequireInitialized(); return frame.UnscaledTime.Seconds; } }
 		public static float UnscaledDeltaTime { get { RequireInitialized(); return frame.UnscaledDeltaTime.Seconds; } }
 		public static int FrameCount { get { RequireInitialized(); return frame.FrameCount; } }
+		// The requested display cadence is separate from the frame published by the driver.
+		internal static int TargetFrameRate
+		{
+			get { RequireInitialized(); return targetFrameRate; }
+			set { RequireInitialized(); targetFrameRate = value; }
+		}
 		public static float TimeScale
 		{
 			get { RequireInitialized(); return scale; }

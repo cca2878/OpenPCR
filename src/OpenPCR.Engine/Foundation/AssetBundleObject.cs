@@ -10,6 +10,7 @@ namespace OpenPCR.Foundation
 		public AssetBundle assetBundle { get; set; }
 		public List<AssetObject> objectArray { get; set; }
 
+		[global::OpenPCR.Migration("f5057a21-02e1-48cb-b9bf-a62d0cba7c9e")]
 		public AssetBundleObject()
 		{
 			assetBundle = null;

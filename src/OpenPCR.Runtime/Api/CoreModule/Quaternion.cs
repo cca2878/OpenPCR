@@ -18,6 +18,20 @@ namespace OpenPCR.Runtime.Api
 		{
 			return global::OpenPCR.Presentation.Noop<global::OpenPCR.Runtime.Api.Quaternion>();
 		}
+		[global::OpenPCR.Migration("14ecfec6-dfee-4aca-9437-e76033f60afb")]
+		public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
+		{
+			Slerp_Injected(ref a, ref b, t, out Quaternion result);
+			return result;
+		}
+
+		[global::OpenPCR.Migration("9b33766c-a5e9-4d2b-80e3-2eb2b9032c98")]
+		private static void Slerp_Injected(ref Quaternion a, ref Quaternion b, float t, out Quaternion ret)
+		{
+			var result = QuaternionScripting.Slerp(new Quat(a.x, a.y, a.z, a.w), new Quat(b.x, b.y, b.z, b.w), t);
+			ret = new Quaternion(result.X, result.Y, result.Z, result.W);
+		}
+
 		[global::OpenPCR.Migration("0ad824bb-6c01-4f7d-86ea-e491b2cb45a6")]
 		public static Quaternion AngleAxis(float angle, Vector3 axis) { Quaternion ret; AngleAxis_Injected(angle, ref axis, out ret); return ret; }
 
@@ -76,12 +90,15 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("07266fc3-0fb8-4448-869d-ccef8c51e7de")]
 		public bool Equals(global::OpenPCR.Runtime.Api.Quaternion other)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Quaternion::Equals(OpenPCR.Runtime.Api.Quaternion):System.Boolean", "Unity infrastructure not implemented");
+			return x.Equals(other.x) && y.Equals(other.y) && z.Equals(other.z) && w.Equals(other.w);
 		}
 		[global::OpenPCR.Migration("dae1a5e7-e9c1-443b-b893-e3f43c259134")]
 		public string ToString(string format, global::System.IFormatProvider formatProvider)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Quaternion::ToString(System.String,System.IFormatProvider):System.String", "Unity infrastructure not implemented");
+			if (string.IsNullOrEmpty(format)) format = "F5";
+			formatProvider ??= global::System.Globalization.NumberFormatInfo.InvariantInfo;
+			return string.Format(global::System.Globalization.NumberFormatInfo.InvariantInfo, "({0}, {1}, {2}, {3})",
+				x.ToString(format, formatProvider), y.ToString(format, formatProvider), z.ToString(format, formatProvider), w.ToString(format, formatProvider));
 		}
 		static readonly Quaternion identityQuaternion = new Quaternion(0F, 0F, 0F, 1F);
 

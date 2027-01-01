@@ -9,8 +9,10 @@ namespace OpenPCR.AnimKit
 
 		private int[][] drawOrders;
 
+		[global::OpenPCR.ImplicitMigration("d106549b-fa9e-4531-8f86-6996e6f3a85b")]
 		public int PropertyId => 134217728;
 
+		[global::OpenPCR.Migration("6ed96472-b83e-4997-94e5-764becd5efb1")]
 		public DrawOrderTimeline(int frameCount)
 		{
 			frames = new float[frameCount];
@@ -24,6 +26,7 @@ namespace OpenPCR.AnimKit
 			drawOrders[frameIndex] = drawOrder;
 		}
 
+		[global::OpenPCR.Migration("79898863-98c1-46be-9f8d-1f563772fff7")]
 		public void Apply(Skeleton skeleton, float lastTime, float time, ExposedList<Event> firedEvents, float alpha, MixPose pose, MixDirection direction)
 		{
 			ExposedList<Slot> drawOrder = skeleton.drawOrder;

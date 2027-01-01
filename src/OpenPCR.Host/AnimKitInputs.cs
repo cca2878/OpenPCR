@@ -676,9 +676,8 @@ internal sealed class AnimKitInputs
 		target.SetValue(constraint, target.FieldType.IsEnum ? Enum.ToObject(target.FieldType, value) : value);
 	}
 	/// <summary>
-	/// Pose data consumed by supported battle logic. Bones: names its bone readers can receive,
-	/// bones of constraints, collision and path attachments, and their ancestors. Slots: path constraint targets, whose
-	/// current attachment only the path constraint reads. Other bones and slot attachments only drive rendering.
+	/// Keep named bones, bones used by constraints or collision, path attachments and their ancestors.
+	/// Path constraints and their deform timelines need the current slot attachment. Other slots only drive rendering.
 	/// </summary>
 	private static (bool[] Bones, bool[] Slots) LogicPose(SkeletonSetup raw, IReadOnlySet<string> names)
 	{
@@ -919,7 +918,7 @@ internal sealed class AnimKitInputs
 			SpineTimelineKind.TwoColor => SharedPropertyOnly(RenderPropertyId(SpineTimelineKind.TwoColor, index, count)),
 			SpineTimelineKind.DrawOrder => SharedRenderDrawOrder(count),
 			SpineTimelineKind.Event => new UnsubscribedEvents(input.Times),
-			SpineTimelineKind.Deform => Deform(index, input.DeformSlot, input.DeformAttachment, count, data),
+			SpineTimelineKind.Deform => Deform(index, input.DeformSlot, input.DeformAttachment, count, data, keep.Slots),
 			_ => throw new NotSupportedException("Unrepresented animation timeline " + kind)
 		};
 		if (timeline is not PropertyOnly && timeline is not UnsubscribedEvents && timeline is not RenderAttachments && timeline is not RenderDrawOrder)
@@ -998,12 +997,15 @@ internal sealed class AnimKitInputs
 				if (trackEvent(current) is not null) throw new NotSupportedException("Track event consumer is outside the unsubscribed animation projection.");
 			}
 	}
-	private static Timeline Deform(int skin, int slot, string name, int count, SkeletonData data)
+	private static Timeline Deform(int skin, int slot, string name, int count, SkeletonData data, bool[] retainedSlots)
 	{
+		if ((uint)slot >= (uint)retainedSlots.Length) throw new AnimationInputReadException("Invalid Deform slot.");
 		var attachment = data.Skins.Items[skin].GetAttachment(slot, name);
 		if (attachment is not VertexAttachment vertex) throw new AnimationInputReadException("Missing/wrong Deform attachment.");
 		var timeline = new DeformTimeline(count, slot, vertex);
-		return attachment is PathAttachment ? timeline : SharedPropertyOnly(timeline.PropertyId);
+		// A path with no constraint target is a render-only attachment. Preserve its ID for mixing
+		// without applying deformation to a slot whose attachment timeline was pruned.
+		return retainedSlots[slot] && attachment is PathAttachment ? timeline : SharedPropertyOnly(timeline.PropertyId);
 	}
 	private sealed class AnimationInputReadException(string message) : Exception(message);
 	// The original DAMAGE callback finds EventTimeline and reads its first authored time.

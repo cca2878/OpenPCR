@@ -1,5 +1,4 @@
 using global::OpenPCR.Runtime.Api;
-using System.Runtime.CompilerServices;
 
 namespace OpenPCR.Foundation
 {
@@ -9,7 +8,11 @@ namespace OpenPCR.Foundation
 
 		public Object baseObject { get; private set; }
 
+		[global::OpenPCR.Migration("b699d74c-3d6f-4882-b4df-652cae84553e")]
 		public AssetObject(string path, Object obj)
-		{ throw new global::OpenPCR.MigrationPendingException("OpenPCR.Foundation.AssetObject::.ctor(System.String,OpenPCR.Runtime.Api.Object)", "Behavior implementation is not available."); }
+		{
+			basePath = path;
+			baseObject = obj;
+		}
 	}
 }

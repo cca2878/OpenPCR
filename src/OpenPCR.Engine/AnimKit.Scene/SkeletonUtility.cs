@@ -5,6 +5,7 @@ namespace OpenPCR.AnimKit.Scene
 {
 	public class SkeletonUtility : global::OpenPCR.Runtime.Api.MonoBehaviour
 	{
+		[global::OpenPCR.Migration("3f027c7b-bb22-4b23-8c73-53c6764a11ef")]
 		public SkeletonUtility()
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Unity skeletal collider/render component construction requires the resource backend.");

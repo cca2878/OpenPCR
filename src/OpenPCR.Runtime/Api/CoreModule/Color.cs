@@ -24,13 +24,16 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("d4b7717f-85a2-42b2-8fcd-0ec601b9f5ea")]
 		public string ToString(string format, global::System.IFormatProvider formatProvider)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Color::ToString(System.String,System.IFormatProvider):System.String", "Unity infrastructure not implemented");
+			if (string.IsNullOrEmpty(format)) format = "F3";
+			formatProvider ??= global::System.Globalization.NumberFormatInfo.InvariantInfo;
+			return string.Format(global::System.Globalization.NumberFormatInfo.InvariantInfo, "RGBA({0}, {1}, {2}, {3})",
+				r.ToString(format, formatProvider), g.ToString(format, formatProvider), b.ToString(format, formatProvider), a.ToString(format, formatProvider));
 		}
 
 		[global::OpenPCR.Migration("53856ce7-71d3-44f8-aaaa-ae660cecee79")]
 		public bool Equals(global::OpenPCR.Runtime.Api.Color other)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Color::Equals(OpenPCR.Runtime.Api.Color):System.Boolean", "Unity infrastructure not implemented");
+			return r.Equals(other.r) && g.Equals(other.g) && b.Equals(other.b) && a.Equals(other.a);
 		}
 
 		[global::OpenPCR.Migration("85d5514c-0e05-49f8-8c00-aeb200fefa8c")]

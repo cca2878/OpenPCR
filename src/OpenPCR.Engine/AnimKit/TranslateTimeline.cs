@@ -12,16 +12,19 @@ namespace OpenPCR.AnimKit
 
 		public int BoneIndex
 		{
+			[global::OpenPCR.Migration("4f14cc8c-bb5d-4ff8-b813-7e14c4c7fc43")]
 			get
 			{
 				return boneIndex;
 			}
+			[global::OpenPCR.Migration("fa89bb6a-79a0-477b-a452-56c8d54701c8")]
 			set
 			{
 				boneIndex = value;
 			}
 		}
 
+		[global::OpenPCR.ImplicitMigration("3c3f0df3-8b71-4c4d-ba7a-a703a25ba323")]
 		public sealed override int PropertyId => propertyId;
 
 		[global::OpenPCR.Migration("d4125c6b-c807-4e6f-86d3-a5c35e1f035b")]

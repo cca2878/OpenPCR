@@ -24,15 +24,21 @@ namespace OpenPCR.Runtime.Api
 		{
 			return (T)global::OpenPCR.Runtime.Impl.SceneScripting.GetComponentInChildren(this, typeof(T));
 		}
+		[global::OpenPCR.Migration("960d3071-303e-4774-b927-4e99b3528072")]
+		public T[] GetComponents<T>()
+		{
+			return SceneScripting.GetComponents<T>(this);
+		}
+
 		[global::OpenPCR.Migration("a8c02a7d-e330-45e2-94e5-6441377d9ca5")]
 		public T[] GetComponentsInChildren<T>(bool includeInactive)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.GameObject::GetComponentsInChildren`1(System.Boolean):!!0[]", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.GameObject::GetComponentsInChildren`1(System.Boolean):!!0[]");
 		}
 		[global::OpenPCR.Migration("0cf85f7d-bc2e-4fce-a1a7-7e26deb3b3df")]
 		public T[] GetComponentsInChildren<T>()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.GameObject::GetComponentsInChildren`1():!!0[]", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.GameObject::GetComponentsInChildren`1():!!0[]");
 		}
 		[global::OpenPCR.Migration("c214860a-9eba-4a94-97b6-a323687fad33")]
 		public T AddComponent<T>() where T : global::OpenPCR.Runtime.Api.Component
@@ -47,7 +53,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("7089b5cd-b3e5-494b-8c7f-319fe2f4847a")]
 		public void SendMessage(string methodName, object value, global::OpenPCR.Runtime.Api.SendMessageOptions options)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.GameObject::SendMessage(System.String,System.Object,OpenPCR.Runtime.Api.SendMessageOptions):System.Void", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.GameObject::SendMessage(System.String,System.Object,OpenPCR.Runtime.Api.SendMessageOptions):System.Void");
 		}
 		public global::OpenPCR.Runtime.Api.Transform transform
 		{
@@ -62,12 +68,12 @@ namespace OpenPCR.Runtime.Api
 			[global::OpenPCR.Migration("59001472-fdcf-4e82-b6f8-6ccd5a612df1")]
 			get
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.GameObject::get_layer():System.Int32", "Unity infrastructure not implemented");
+				throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.GameObject::get_layer():System.Int32");
 			}
 			[global::OpenPCR.Migration("032a7ddb-87ab-4e6f-aba3-fc6a2193d3c6")]
 			set
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.GameObject::set_layer(System.Int32):System.Void", "Unity infrastructure not implemented");
+				throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.GameObject::set_layer(System.Int32):System.Void");
 			}
 		}
 		public bool activeSelf

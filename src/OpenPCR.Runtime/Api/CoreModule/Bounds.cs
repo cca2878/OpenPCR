@@ -10,13 +10,16 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("036f2f9c-967e-414b-9021-5a02e1a74ced")]
 		public bool Equals(global::OpenPCR.Runtime.Api.Bounds other)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Bounds::Equals(OpenPCR.Runtime.Api.Bounds):System.Boolean", "Unity infrastructure not implemented");
+			return m_Center.Equals(other.m_Center) && m_Extents.Equals(other.m_Extents);
 		}
 
 		[global::OpenPCR.Migration("99a228ef-4e70-4cfb-b8a4-d7aa1650ac6a")]
 		public string ToString(string format, global::System.IFormatProvider formatProvider)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Bounds::ToString(System.String,System.IFormatProvider):System.String", "Unity infrastructure not implemented");
+			if (string.IsNullOrEmpty(format)) format = "F2";
+			formatProvider ??= global::System.Globalization.NumberFormatInfo.InvariantInfo;
+			return string.Format(global::System.Globalization.NumberFormatInfo.InvariantInfo, "Center: {0}, Extents: {1}",
+				m_Center.ToString(format, formatProvider), m_Extents.ToString(format, formatProvider));
 		}
 
 		public Vector3 center

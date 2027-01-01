@@ -28,7 +28,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("00984474-03bb-47e8-870f-400f7aee1769")]
 		public static T Instantiate<T>(T original, global::OpenPCR.Runtime.Api.Transform parent) where T : global::OpenPCR.Runtime.Api.Object
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Object::Instantiate`1(!!0,OpenPCR.Runtime.Api.Transform):!!0", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Object::Instantiate`1(!!0,OpenPCR.Runtime.Api.Transform):!!0");
 		}
 		[global::OpenPCR.Migration("064a9229-d5e3-4412-827e-89f917269f56")]
 		public static void Destroy(global::OpenPCR.Runtime.Api.Object obj)
@@ -38,12 +38,12 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("a360555d-0b8e-4f65-bf0d-956189c86963")]
 		public static void DestroyImmediate(global::OpenPCR.Runtime.Api.Object obj, bool allowDestroyingAssets)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Object::DestroyImmediate(OpenPCR.Runtime.Api.Object,System.Boolean):System.Void", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Object::DestroyImmediate(OpenPCR.Runtime.Api.Object,System.Boolean):System.Void");
 		}
 		[global::OpenPCR.Migration("800635ce-fc28-42d3-a0ca-0c967f995c42")]
 		public static void DestroyImmediate(global::OpenPCR.Runtime.Api.Object obj)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Object::DestroyImmediate(OpenPCR.Runtime.Api.Object):System.Void", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Object::DestroyImmediate(OpenPCR.Runtime.Api.Object):System.Void");
 		}
 		[global::OpenPCR.Migration("5b090082-e686-4f29-be59-df553ca9fa84")]
 		public static bool operator ==(global::OpenPCR.Runtime.Api.Object x, global::OpenPCR.Runtime.Api.Object y)

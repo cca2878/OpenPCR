@@ -9,6 +9,7 @@ namespace OpenPCR.AnimKit
 		[global::OpenPCR.ImplicitMigration("e6bf74e5-6673-4265-a371-ada41d6099b8")]
 		public int BoneIndex => boneIndex;
 
+		[global::OpenPCR.ImplicitMigration("ccdc9763-164b-4572-8a84-f3cbf12d3c2f")]
 		public override int PropertyId => propertyId;
 
 		[global::OpenPCR.Migration("ad95db70-0d1c-4954-a9a6-b7805bcda13c")]
@@ -34,7 +35,7 @@ namespace OpenPCR.AnimKit
 					case MixPose.Current:
 						{
 							float num = bone.data.rotation - bone.rotation;
-							num -= (float)((16384 - (int)(16384.499999999996 - (double)(num / 360f))) * 360);
+							num -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num / 360f))) * 360);
 							bone.rotation += num * alpha;
 							break;
 						}
@@ -52,7 +53,7 @@ namespace OpenPCR.AnimKit
 				}
 
 				float num2 = bone.data.rotation + array[array.Length + -1] - bone.rotation;
-				num2 -= (float)((16384 - (int)(16384.499999999996 - (double)(num2 / 360f))) * 360);
+				num2 -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num2 / 360f))) * 360);
 				bone.rotation += num2 * alpha;
 				return;
 			}
@@ -62,17 +63,17 @@ namespace OpenPCR.AnimKit
 			float num5 = array[num3];
 			float curvePercent = GetCurvePercent((num3 >> 1) - 1, 1f - (time - num5) / (array[num3 + -2] - num5));
 			float num6 = array[num3 + 1] - num4;
-			num6 -= (float)((16384 - (int)(16384.499999999996 - (double)(num6 / 360f))) * 360);
+			num6 -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num6 / 360f))) * 360);
 			num6 = num4 + num6 * curvePercent;
 			if (pose == MixPose.Setup)
 			{
-				num6 -= (float)((16384 - (int)(16384.499999999996 - (double)(num6 / 360f))) * 360);
+				num6 -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num6 / 360f))) * 360);
 				bone.rotation = bone.data.rotation + num6 * alpha;
 			}
 			else
 			{
 				num6 = bone.data.rotation + num6 - bone.rotation;
-				num6 -= (float)((16384 - (int)(16384.499999999996 - (double)(num6 / 360f))) * 360);
+				num6 -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num6 / 360f))) * 360);
 				bone.rotation += num6 * alpha;
 			}
 		}

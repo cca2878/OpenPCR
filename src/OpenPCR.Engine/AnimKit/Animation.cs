@@ -97,6 +97,7 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
+		[global::OpenPCR.Migration("3c977d3b-e1de-4ac9-a097-937cb7493247")]
 		public Animation(string name, ExposedList<Timeline> timelines, float duration)
 		{
 			if (name == null)

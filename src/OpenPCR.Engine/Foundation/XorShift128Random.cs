@@ -16,6 +16,7 @@ namespace OpenPCR.Foundation
 			this.w = w;
 		}
 
+		[global::OpenPCR.Migration("961c8c44-33d6-4c05-ba4a-85f59318a3b6")]
 		public uint Next()
 		{
 			uint oldW = w;

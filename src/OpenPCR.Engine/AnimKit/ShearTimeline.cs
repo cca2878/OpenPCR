@@ -3,6 +3,7 @@ namespace OpenPCR.AnimKit
 {
 	public class ShearTimeline : TranslateTimeline
 	{
+		[global::OpenPCR.Migration("af7dda55-0c3f-45be-9b30-a9e92b4b1e77")]
 		public ShearTimeline(int frameCount, int _boneIndex)
 			: base(frameCount, _boneIndex)
 		{

@@ -31,7 +31,7 @@ internal static class Program
 	{
 		global::OpenPCR.Runtime.Api.Random.InitState(1172);
 		var state = global::OpenPCR.Runtime.Api.Random.state;
-		RuntimeAssembly(); PoseValueContracts(); Identity(); Clock(); Waits(); Curves(); Scenes(); WorldCache();
+		RuntimeAssembly(); PoseValueContracts(); UnityValues(); Identity(); Clock(); Waits(); Curves(); Scenes(); WorldCache();
 		InitializationFailureTests.Run(Check);
 		PlatformBoundaries.Run(Check);
 		Check(state.Equals(global::OpenPCR.Runtime.Api.Random.state), "Infrastructure unexpectedly consumed RNG.");
@@ -61,6 +61,46 @@ internal static class Program
 			Check(rotation.ToString() == referenceRotation.ToString().Replace("ReferenceEngineQuaternion", "EngineQuaternion"), "Quaternion diagnostic representation changed.");
 			Check(rotation == new EngineQuaternion(scalar, 2f, -3f, 1f), "Quaternion value equality changed, including NaN.");
 		}
+	}
+	private static void UnityValues()
+	{
+		var vector = new Vector3(0, float.NaN, -0f);
+		Check(!vector.Equals(vector) && !new Vector2(float.NaN, 1).Equals(new Vector2(float.NaN, 1)),
+			"Vector equality must use component comparisons, even for NaN.");
+		Check(new Vector4 { y = -0f }.Equals(default(Vector4)) && !new Vector4 { w = float.NaN }.Equals(new Vector4 { w = float.NaN }),
+			"Vector4 equality must treat signed zero equally but not two NaNs.");
+		var bounds = new Bounds { center = vector };
+		Check(!bounds.Equals(bounds) && !new Bounds { extents = Vector3.forward }.Equals(default(Bounds)), "Bounds equality must compare center and extents.");
+		var color = new Color(float.NaN, 0, -0f, 1);
+		var rotation = new Quaternion(0f, float.NaN, 0f, 1f);
+		var rect = new Rect(1f, 2f, float.NaN, 4f);
+		Check(color.Equals(color) && rotation.Equals(rotation) && rect.Equals(rect), "Color, quaternion and rectangle components use Single.Equals.");
+		var halfTurn = new Quaternion(0f, 0f, 1f, 0f);
+		var quarterTurn = Quaternion.Slerp(Quaternion.identity, halfTurn, 0.5f);
+		Check(MathF.Abs(quarterTurn.z - 0.70710677f) < 1e-6f && MathF.Abs(quarterTurn.w - 0.70710677f) < 1e-6f,
+			"Quaternion interpolation missed the spherical branch.");
+		var negative = new Quaternion(0f, 0f, 0f, -1f);
+		Check(Quaternion.Slerp(Quaternion.identity, negative, 0.5f).Equals(Quaternion.identity),
+			"Quaternion interpolation took the long path through opposite signs.");
+		var close = new Quaternion(0f, 0f, 0.1f, 0.99f);
+		var near = Quaternion.Slerp(Quaternion.identity, close, 0.5f);
+		float norm = MathF.Sqrt(0.05f * 0.05f + 0.995f * 0.995f);
+		Check(near.z == 0.05f / norm && near.w == 0.995f / norm && Quaternion.Slerp(Quaternion.identity, close, -0.5f).Equals(Quaternion.identity),
+			"Close rotations must normalize the linear blend and clamp negative factors.");
+		var bytes = new Color32(0x12, 0x34, 0x56, 0x78);
+		Check(bytes.Equals(bytes) && !bytes.Equals(new Color32(0x12, 0x34, 0x56, 0x77)), "Color32 equality missed its alpha byte.");
+		var matrix = new Matrix4x4 { m01 = 1, m10 = 2, m33 = 3 };
+		Check(matrix.Equals(matrix) && !matrix.Equals(new Matrix4x4 { m01 = 1, m10 = 2 }), "Matrix equality missed a column.");
+		Check(matrix.ToString("F0", null!) == "0\t1\t0\t0\n2\t0\t0\t0\n0\t0\t0\t0\n0\t0\t0\t3\n", "Matrix formatting changed order or delimiters.");
+		Check(new Vector2(1.5f, 2f).ToString(null!, null!) == "(1.50, 2.00)" &&
+			Quaternion.identity.ToString("", null!) == "(0.00000, 0.00000, 0.00000, 1.00000)" &&
+			Color.white.ToString(null!, null!) == "RGBA(1.000, 1.000, 1.000, 1.000)" &&
+			bytes.ToString("X2", null!) == "RGBA(12, 34, 56, 78)", "Unexpected component format or precision.");
+		var custom = new System.Globalization.NumberFormatInfo { NumberDecimalSeparator = "," };
+		Check(new Bounds { center = Vector3.forward }.ToString("F1", custom) == "Center: (0,0, 0,0, 1,0), Extents: (0,0, 0,0, 0,0)",
+			"Nested vector formatting must retain the caller's number format.");
+		Check(new Rect(1, 2, 3, 4).ToString("F0", null!) == "(x:1, y:2, width:3, height:4)" &&
+			default(Vector4).ToString("F0", null!) == "(0, 0, 0, 0)", "Rectangle or vector formatting changed.");
 	}
 	private static bool FakeNull(Object value) => value == null;
 	private static void Identity()
@@ -93,6 +133,7 @@ internal static class Program
 		ScriptingTime.EndSession();
 		Throws<InvalidOperationException>(() => Time.time.ToString());
 		Throws<InvalidOperationException>(() => Time.timeScale = 1);
+		Throws<InvalidOperationException>(() => Application.targetFrameRate = 30);
 		using var doc = Fixture("time-native.json");
 		foreach (var row in doc.RootElement.GetProperty("cases").EnumerateArray())
 		{
@@ -106,6 +147,10 @@ internal static class Program
 		var r = new EngineRationalTime(1, 30, 1); var frame = new EngineFrameTime(r, r, r, r, 0);
 		ScriptingTime.Initialize(frame, 2);
 		Throws<InvalidOperationException>(() => ScriptingTime.Initialize(frame, 1));
+		Check(Application.targetFrameRate == -1, "Display frame rate must start at the engine default.");
+		Application.targetFrameRate = 120;
+		Check(Application.targetFrameRate == 120 && Time.timeScale == 2 && Time.deltaTime == 1f / 30,
+			"A movie display-rate request must not replace the prepared time scale or delta.");
 		Time.timeScale = float.NaN; Check(Time.timeScale == 2, "NaN scale must keep old state.");
 		Time.timeScale = -1; Check(Time.timeScale == 2, "Negative scale must keep old state.");
 		Time.timeScale = BitConverter.Int32BitsToSingle(unchecked((int)0x80000000)); Check(Bits(Time.timeScale) == 0x80000000, "Signed zero scale was lost.");
@@ -113,7 +158,15 @@ internal static class Program
 		ScriptingTime.PublishUpdate(new EngineFrameTime(new EngineRationalTime(2, 30, 1), r, new EngineRationalTime(3, 30, 1), r, int.MaxValue));
 		Check(Time.frameCount == int.MaxValue && float.IsPositiveInfinity(Time.timeScale), "Publishing a frame reset scale.");
 		Check(Time.time == 2f / 30 && Time.unscaledTime == 3f / 30, "Scaled/unscaled time was merged.");
-		ScriptingTime.EndSession(); Throws<InvalidOperationException>(() => Time.deltaTime.ToString());
+		Check(Application.targetFrameRate == 120, "Publishing a frame reset the display frame rate.");
+		Application.targetFrameRate = 30;
+		Check(Application.targetFrameRate == 30, "Movie completion failed to restore the frame-rate request.");
+		ScriptingTime.EndSession();
+		Throws<InvalidOperationException>(() => Time.deltaTime.ToString());
+		Throws<InvalidOperationException>(() => _ = Application.targetFrameRate);
+		ScriptingTime.Initialize(frame, 1);
+		Check(Application.targetFrameRate == -1, "Display frame rate leaked across sessions.");
+		ScriptingTime.EndSession();
 	}
 	private sealed class DynamicWait : CustomYieldInstruction
 	{
@@ -213,6 +266,16 @@ internal static class Program
 			for (int read = 0; read < 2; read++)
 				Check(Same(PreparedTransformInputs.TransformPoint(transforms[2], point), expected) && Same(PreparedTransformInputs.Scale(transforms[2]), scale), "Cached world read differs " + after + ".");
 		}
+		transforms[0].localRotation = new Quaternion(0f, 0f, 3f, 4f);
+		Check(transforms[0].localRotation.Equals(new Quaternion(0f, 0f, 0.6f, 0.8f)), "Local rotation must expose the normalized pose.");
+		Check(transforms[1].localRotation.Equals(Quaternion.identity), "Local rotation inherited the parent's orientation.");
+		transforms[1].localEulerAngles = new Vector3(0f, 0f, -90f);
+		Check(Math.Abs(transforms[1].localEulerAngles.z - 270f) < 0.0001f, "Local Euler angles must wrap using the stored rotation.");
+		Throws<OutOfBoundaryException>(() => transforms[1].localEulerAngles = new Vector3(1f, 0f, 0f));
+		Throws<OutOfBoundaryException>(() => transforms[1].eulerAngles = new Vector3(0f, 1f, 0f));
+		Throws<OutOfBoundaryException>(() => transforms[1].localRotation = new Quaternion(1f, 0f, 0f, 1f));
+		Check(Math.Abs(transforms[1].localEulerAngles.z - 270f) < 0.0001f, "A rejected rotation changed the prepared local pose.");
+		transforms[1].localRotation = transforms[0].localRotation = Quaternion.identity;
 		Matches("on first use");
 		PreparedTransformInputs.LocalPosition(transforms[1], new(-0.6f, 1.4f, 0.3f)); Matches("after an ancestor position write");
 		PreparedTransformInputs.LocalScale(transforms[0], new(0.9f, 1.7f, 1f)); Matches("after a root scale write");
@@ -226,6 +289,7 @@ internal static class Program
 		EngineObjectIdentity.Bind(transforms[1], (IntPtr)41); Matches("after rebinding");
 		SceneScripting.PublishActivity(objects[0], true, _ => true);
 		PreparedTransformInputs.EndSession();
+		Throws<InvalidOperationException>(() => _ = transforms[0].localRotation);
 		Throws<InvalidOperationException>(() => PreparedTransformInputs.TransformPoint(transforms[2], point));
 		SceneScripting.EndSession();
 	}
@@ -233,6 +297,9 @@ internal static class Program
 	{
 		SceneScripting.EndSession();
 		var component = new Component(); var behaviour = new MonoBehaviour(); var transform = TransformWrapper();
+		Throws<NullReferenceException>(() => behaviour.StartCoroutine(null!));
+		Throws<NullReferenceException>(() => behaviour.StopCoroutine((Coroutine)null!));
+		Throws<NullReferenceException>(() => behaviour.StopCoroutine((System.Collections.IEnumerator)null!));
 		Check(FakeNull(component) && FakeNull(behaviour) && FakeNull(transform), "Managed constructors allocated engine objects.");
 		Throws<InvalidOperationException>(() => component.gameObject.ToString());
 		using var doc = Fixture("scene-native.json");
@@ -261,6 +328,12 @@ internal static class Program
 		Throws<ArgumentException>(() => SceneScripting.Initialize(new[] { node, node }));
 		SceneScripting.Initialize(new[] { node });
 		components[0] = new EngineSceneObject(TransformWrapper(), (IntPtr)99);
+		var sameNode = behaviour.GetComponents<Component>();
+		Check(sameNode.Length == 2 && ReferenceEquals(root, sameNode[0]) && ReferenceEquals(behaviour, sameNode[1]),
+			"Component-array lookup must include disabled components in registered order.");
+		sameNode[0] = behaviour;
+		Check(ReferenceEquals(gameObject.GetComponents<Component>()[0], root) && ReferenceEquals(behaviour.GetComponentInChildren<Transform>(), root),
+			"Component lookup exposed a writable owner array or skipped the node itself.");
 		Check(ReferenceEquals(gameObject.transform, root), "Scene retained caller-owned component array.");
 		Check(gameObject.activeSelf && gameObject.activeInHierarchy && !behaviour.isActiveAndEnabled, "Registered byte was inferred from hierarchy.");
 		Throws<ArgumentException>(() => SceneScripting.PublishActivity(Array.Empty<EngineSceneActivity>()));

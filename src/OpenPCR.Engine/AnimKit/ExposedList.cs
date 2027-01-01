@@ -22,10 +22,12 @@ namespace OpenPCR.AnimKit
 
 			private T current;
 
+			[global::OpenPCR.ImplicitMigration("6ccff0a3-4312-4fb3-a520-e2722df31fdb")]
 			public T Current => current;
 
 			object IEnumerator.Current
 			{
+				[global::OpenPCR.Migration("470f1ef4-54df-43f2-9411-afd2f9f41154")]
 				get
 				{
 					VerifyState();
@@ -37,6 +39,7 @@ namespace OpenPCR.AnimKit
 				}
 			}
 
+			[global::OpenPCR.Migration("733e75fb-4210-4249-9a68-e97c834660d6")]
 			internal Enumerator(ExposedList<T> l)
 			{
 				this = default(Enumerator);
@@ -44,11 +47,13 @@ namespace OpenPCR.AnimKit
 				ver = l.version;
 			}
 
+			[global::OpenPCR.Migration("66fd1013-aeac-4dc8-b177-70a2dfb34c84")]
 			public void Dispose()
 			{
 				l = null;
 			}
 
+			[global::OpenPCR.Migration("8380f81e-d33d-48a5-8062-c30e75f169ec")]
 			private void VerifyState()
 			{
 				if (l == null)
@@ -61,6 +66,7 @@ namespace OpenPCR.AnimKit
 				}
 			}
 
+			[global::OpenPCR.Migration("85692d48-9c72-4520-aaf5-14d66487500d")]
 			public bool MoveNext()
 			{
 				VerifyState();
@@ -77,6 +83,7 @@ namespace OpenPCR.AnimKit
 				return false;
 			}
 
+			[global::OpenPCR.Migration("3105b33a-ca87-4e66-9d50-3029de7c9b90")]
 			void IEnumerator.Reset()
 			{
 				VerifyState();
@@ -118,6 +125,7 @@ namespace OpenPCR.AnimKit
 			Items = EmptyArray;
 		}
 
+		[global::OpenPCR.Migration("cddae4ef-8de5-46bf-8a7b-b966db450587")]
 		public ExposedList(IEnumerable<T> collection)
 		{
 			CheckCollection(collection);
@@ -133,6 +141,7 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
+		[global::OpenPCR.Migration("7aa189de-5218-4972-bbc1-2c5b4982c2f8")]
 		public ExposedList(int capacity)
 		{
 			if (capacity < 0)
@@ -142,6 +151,7 @@ namespace OpenPCR.AnimKit
 			Items = new T[capacity];
 		}
 
+		[global::OpenPCR.Migration("003303e6-c96b-4d70-8bd1-a46e1237e1b4")]
 		internal ExposedList(T[] data, int size)
 		{
 			Items = data;
@@ -194,6 +204,7 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
+		[global::OpenPCR.Migration("e6cc48d4-d589-4918-a10f-29d7a83cd7ee")]
 		private void AddCollection(ICollection<T> collection)
 		{
 			int count = collection.Count;
@@ -205,6 +216,7 @@ namespace OpenPCR.AnimKit
 			}
 		}
 
+		[global::OpenPCR.Migration("e4f81dbb-409c-4d9a-82a3-c27ff9b2c28e")]
 		private void AddEnumerable(IEnumerable<T> enumerable)
 		{
 			foreach (T item in enumerable)
@@ -228,6 +240,12 @@ namespace OpenPCR.AnimKit
 		public bool Contains(T item)
 		{
 			return Array.IndexOf(Items, item, 0, Count) != -1;
+		}
+
+		[global::OpenPCR.Migration("74064f16-f50f-4fda-8c3a-336ae0ada3c1")]
+		public void CopyTo(T[] array)
+		{
+			Array.Copy(Items, 0, array, 0, Count);
 		}
 
 		[global::OpenPCR.Migration("d1e7e7d7-cdce-4583-a797-73fbb90d0ba0")]
@@ -272,11 +290,13 @@ namespace OpenPCR.AnimKit
 			return -1;
 		}
 
+		[global::OpenPCR.Migration("75b4e3c1-66aa-4aeb-8724-504a01793678")]
 		public Enumerator GetEnumerator()
 		{
 			return new Enumerator(this);
 		}
 
+		[global::OpenPCR.Migration("4dfb9467-a5b3-4e72-9333-2fb57546ebd0")]
 		private void CheckCollection(IEnumerable<T> collection)
 		{
 			if (collection == null)
@@ -314,11 +334,13 @@ namespace OpenPCR.AnimKit
 			Capacity = Count;
 		}
 
+		[global::OpenPCR.Migration("840b4df9-96bd-4a92-bc95-7eff3a17ae6b")]
 		IEnumerator<T> IEnumerable<T>.GetEnumerator()
 		{
 			return GetEnumerator();
 		}
 
+		[global::OpenPCR.Migration("abc18516-3e7e-4601-8186-ef7eb30b0efd")]
 		IEnumerator IEnumerable.GetEnumerator()
 		{
 			return GetEnumerator();

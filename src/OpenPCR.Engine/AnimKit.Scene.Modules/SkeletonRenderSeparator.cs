@@ -11,9 +11,9 @@ namespace OpenPCR.AnimKit.Scene.Modules
 		public bool copyMeshRendererFlags = true;
 		public List<SkeletonPartsRenderer> partsRenderers = new List<SkeletonPartsRenderer>();
 
+		[global::OpenPCR.Migration("65732405-4767-4f0d-9633-94db2da67eed")]
 		public SkeletonRenderSeparator()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.AnimKit.Scene.Modules.SkeletonRenderSeparator::.ctor()", "body migration pending");
 		}
 	}
 }

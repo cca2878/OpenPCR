@@ -14,10 +14,22 @@ namespace OpenPCR.Runtime.Api
 		{
 			return gameObject.GetComponent<T>();
 		}
+		[global::OpenPCR.Migration("68d60df5-0343-4efd-af93-edc20d2194ca")]
+		public T GetComponentInChildren<T>()
+		{
+			return gameObject.GetComponentInChildren<T>();
+		}
+
+		[global::OpenPCR.Migration("21bea126-486c-444b-9f62-68568be31dce")]
+		public T[] GetComponents<T>()
+		{
+			return gameObject.GetComponents<T>();
+		}
+
 		[global::OpenPCR.Migration("ca94e01a-d5c0-498a-870a-b4973813048b")]
 		public T[] GetComponentsInChildren<T>()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Component::GetComponentsInChildren`1():!!0[]", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Component::GetComponentsInChildren`1():!!0[]");
 		}
 		public global::OpenPCR.Runtime.Api.Transform transform
 		{

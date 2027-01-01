@@ -34,12 +34,12 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("fc9ccc00-7c81-459d-8d28-3b8b5ffe1774")]
 		public global::System.Collections.IEnumerator GetEnumerator()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Transform::GetEnumerator():System.Collections.IEnumerator", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Transform::GetEnumerator():System.Collections.IEnumerator");
 		}
 		[global::OpenPCR.Migration("b7a6edcc-8f06-4d56-abe1-458418572680")]
 		public global::OpenPCR.Runtime.Api.Transform GetChild(int index)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Transform::GetChild(System.Int32):OpenPCR.Runtime.Api.Transform", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Transform::GetChild(System.Int32):OpenPCR.Runtime.Api.Transform");
 		}
 		public global::OpenPCR.Runtime.Api.Vector3 position
 		{
@@ -79,7 +79,8 @@ namespace OpenPCR.Runtime.Api
 			[global::OpenPCR.Migration("298495dd-e86b-4097-bd13-868cb031e6f1")]
 			set
 			{
-				if (value.x != 0f || value.y != 0f || !float.IsFinite(value.z)) throw new global::System.NotSupportedException("Prepared Euler writes require finite world Z rotation.");
+				if (value.x != 0f || value.y != 0f || !float.IsFinite(value.z))
+					throw new global::OpenPCR.OutOfBoundaryException("Transform.eulerAngles requires a finite world Z rotation.");
 				var q = Quaternion.Euler(value);
 				global::OpenPCR.Runtime.Impl.PreparedTransformInputs.Rotation(this, new global::OpenPCR.Runtime.Impl.EngineQuaternion(q.x, q.y, q.z, q.w));
 			}
@@ -89,12 +90,14 @@ namespace OpenPCR.Runtime.Api
 			[global::OpenPCR.Migration("cd2b364e-81b9-49b9-bd83-b505585f8615")]
 			get
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Transform::get_localEulerAngles():OpenPCR.Runtime.Api.Vector3", "Unity infrastructure not implemented");
+				return localRotation.eulerAngles;
 			}
 			[global::OpenPCR.Migration("6c0ea361-b226-44dc-b720-4ffe487959dd")]
 			set
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Transform::set_localEulerAngles(OpenPCR.Runtime.Api.Vector3):System.Void", "Unity infrastructure not implemented");
+				if (value.x != 0f || value.y != 0f || !float.IsFinite(value.z))
+					throw new global::OpenPCR.OutOfBoundaryException("Transform.localEulerAngles requires a finite local Z rotation.");
+				localRotation = Quaternion.Euler(value);
 			}
 		}
 		public global::OpenPCR.Runtime.Api.Quaternion rotation
@@ -116,7 +119,8 @@ namespace OpenPCR.Runtime.Api
 			[global::OpenPCR.Migration("35d7e7a2-8921-4a62-935e-09f4f140b1e1")]
 			get
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Transform::get_localRotation():OpenPCR.Runtime.Api.Quaternion", "Unity infrastructure not implemented");
+				var q = global::OpenPCR.Runtime.Impl.PreparedTransformInputs.LocalRotation(this);
+				return new Quaternion(q.X, q.Y, q.Z, q.W);
 			}
 			[global::OpenPCR.Migration("b606ef2b-3539-4a28-a08f-9979a1dad7b0")]
 			set
@@ -156,7 +160,7 @@ namespace OpenPCR.Runtime.Api
 			[global::OpenPCR.Migration("36208ac1-d360-4572-93c9-e1ddc7cd4940")]
 			get
 			{
-				throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Transform::get_childCount():System.Int32", "Unity infrastructure not implemented");
+				throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.Transform::get_childCount():System.Int32");
 			}
 		}
 		public global::OpenPCR.Runtime.Api.Vector3 lossyScale

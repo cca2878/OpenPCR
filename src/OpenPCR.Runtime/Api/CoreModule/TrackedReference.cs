@@ -4,6 +4,6 @@ namespace OpenPCR.Runtime.Api
 	public class TrackedReference
 	{
 		[global::OpenPCR.Migration("b48ce508-bd54-4d9c-9790-fe7da18a6e2d")]
-		protected TrackedReference() { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
+		protected TrackedReference() { throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.TrackedReference::.ctor()"); }
 	}
 }

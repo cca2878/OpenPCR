@@ -6,6 +6,7 @@ using System.Collections.Generic;
 namespace OpenPCR.UICompat
 {
 
+	[global::OpenPCR.ImplicitMigration("5c259a70-97f8-49f3-98bf-cdf9f9f709b5")]
 	public abstract class UITweener : MonoBehaviour
 	{
 		[global::OpenPCR.Migration("0dab7b0c-4564-4160-adbb-f99dd9ae4c08")]
@@ -46,6 +47,7 @@ namespace OpenPCR.UICompat
 		private List<EventDelegate> mTemp;
 		public float amountPerDelta
 		{
+			[global::OpenPCR.Migration("7b9f287b-7b95-4f7c-8c98-e32090477381")]
 			get
 			{
 				if (mDuration != duration)
@@ -60,6 +62,7 @@ namespace OpenPCR.UICompat
 
 
 
+		[global::OpenPCR.Migration("c49e8582-cb85-4fd3-bcd6-45030b8bf27f")]
 		protected virtual void Update()
 		{
 			float delta = ignoreTimeScale ? RealTime.deltaTime : Time.deltaTime;
@@ -70,7 +73,7 @@ namespace OpenPCR.UICompat
 				mStartTime = time + delay;
 			}
 
-			if (!(time >= mStartTime))
+			if (time < mStartTime)
 				return;
 			mFactor += delta * amountPerDelta;
 			if (style == Style.Loop)
@@ -126,6 +129,7 @@ namespace OpenPCR.UICompat
 			Sample(mFactor, false);
 		}
 
+		[global::OpenPCR.Migration("7253b55f-ce12-4241-81a3-3d3d61c6cc50")]
 		public void SetOnFinished(EventDelegate.Callback del)
 		{
 			EventDelegate.Set(onFinished, del);
@@ -176,6 +180,7 @@ namespace OpenPCR.UICompat
 			OnUpdate((animationCurve != null) ? animationCurve.Evaluate(num) : num, isFinished);
 		}
 
+		[global::OpenPCR.Migration("0e598098-0b95-4680-a08a-e9b5f19c7dd9")]
 		private float BounceLogic(float val)
 		{
 			val = ((val < 0.363636f) ? (7.5685f * val * val) : ((val < 0.727272f) ? (7.5625f * (val -= 0.545454f) * val + 0.75f) : ((!(val < 0.90909f)) ? (7.5625f * (val -= 0.9545454f) * val + 63f / 64f) : (7.5625f * (val -= 0.818181f) * val + 0.9375f))));

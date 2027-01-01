@@ -21,13 +21,16 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("1a007788-6d7d-458e-9b5f-9b3f39fe68e9")]
 		public bool Equals(global::OpenPCR.Runtime.Api.Rect other)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Rect::Equals(OpenPCR.Runtime.Api.Rect):System.Boolean", "Unity infrastructure not implemented");
+			return m_XMin.Equals(other.m_XMin) && m_YMin.Equals(other.m_YMin) && m_Width.Equals(other.m_Width) && m_Height.Equals(other.m_Height);
 		}
 
 		[global::OpenPCR.Migration("3a2848e2-7ffd-4f01-ace3-d0a2a29ae2e9")]
 		public string ToString(string format, global::System.IFormatProvider formatProvider)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Rect::ToString(System.String,System.IFormatProvider):System.String", "Unity infrastructure not implemented");
+			if (string.IsNullOrEmpty(format)) format = "F2";
+			formatProvider ??= global::System.Globalization.NumberFormatInfo.InvariantInfo;
+			return string.Format(global::System.Globalization.NumberFormatInfo.InvariantInfo, "(x:{0}, y:{1}, width:{2}, height:{3})",
+				m_XMin.ToString(format, formatProvider), m_YMin.ToString(format, formatProvider), m_Width.ToString(format, formatProvider), m_Height.ToString(format, formatProvider));
 		}
 
 		public float y

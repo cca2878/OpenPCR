@@ -3,6 +3,7 @@ namespace OpenPCR.AnimKit
 {
 	public class ScaleTimeline : TranslateTimeline
 	{
+		[global::OpenPCR.Migration("76990aaf-41e1-435f-b857-c73871a8c9a0")]
 		public ScaleTimeline(int frameCount, int _boneIndex)
 			: base(frameCount, _boneIndex)
 		{

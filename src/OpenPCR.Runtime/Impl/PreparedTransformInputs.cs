@@ -160,7 +160,7 @@ namespace OpenPCR.Runtime.Impl
 		private static void RequirePlanar(EngineQuaternion rotation)
 		{
 			if (rotation.X != 0 || rotation.Y != 0 || !float.IsFinite(rotation.Z) || !float.IsFinite(rotation.W) || rotation.Z == 0 && rotation.W == 0)
-				throw new NotSupportedException("Prepared rotation requires a finite planar quaternion.");
+				throw new global::OpenPCR.OutOfBoundaryException("Prepared rotation requires a finite planar quaternion.");
 		}
 		private static EngineQuaternion Compose(EngineQuaternion a, EngineQuaternion b) =>
 			a == identity ? b : b == identity ? a : (multiplyRotation ?? throw new InvalidOperationException("Planar rotation math is not bound."))(a, b);
@@ -180,6 +180,7 @@ namespace OpenPCR.Runtime.Impl
 			if (BitEquals(pose.LocalRotation, local)) return;
 			pose.LocalRotation = local; InvalidateSubtree(pose.Node);
 		}
+		internal static EngineQuaternion LocalRotation(object transform) => Require(transform).LocalRotation;
 		// Local rotation normalization:
 		// pairwise sum of squares, float sqrt and per-component divide when 1e-30 < sum, otherwise identity.
 		public static void LocalRotation(object transform, EngineQuaternion value)

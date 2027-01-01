@@ -18,6 +18,7 @@ namespace OpenPCR.AnimKit
 
 		public int Peak { get; private set; }
 
+		[global::OpenPCR.Migration("8f76c8d2-9cd0-4067-b52b-0891b9a47507")]
 		public Pool(int initialCapacity = 16, int max = int.MaxValue)
 		{
 			freeObjects = new Stack<T>(initialCapacity);

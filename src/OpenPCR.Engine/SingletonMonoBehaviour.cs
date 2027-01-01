@@ -10,6 +10,7 @@ public abstract class SingletonMonoBehaviour<T> : MonoBehaviour, IDestroyInstanc
 	{
 	}
 
+	[global::OpenPCR.Migration("4fec48d8-cc23-4509-ae62-7612ef6786e3")]
 	protected virtual void Awake()
 	{
 		if ((Object)(object)Instance == null)
@@ -20,10 +21,12 @@ public abstract class SingletonMonoBehaviour<T> : MonoBehaviour, IDestroyInstanc
 		OnAwake();
 	}
 
+	[global::OpenPCR.Migration("c536d91f-d7ff-4a39-9119-aaf82e1faeda")]
 	protected virtual void OnAwake()
 	{
 	}
 
+	[global::OpenPCR.Migration("effbe5ad-cc27-4492-8005-014434b6a7dc")]
 	public void DestroyInstance()
 	{
 		Instance = default(T);

@@ -133,6 +133,6 @@ namespace OpenPCR.AnimKit
 			return this == sourceAttachment;
 		}
 
-		public int WorldVerticesLength { get => worldVerticesLength; set => worldVerticesLength = value; }
+		public int WorldVerticesLength { [global::OpenPCR.Migration("70c3cc8b-f55a-414b-a0e5-4b3d6d2f47a2")] get => worldVerticesLength; [global::OpenPCR.Migration("e83414f9-cab8-4a46-8bd9-6485bdf3e6d7")] set => worldVerticesLength = value; }
 	}
 }

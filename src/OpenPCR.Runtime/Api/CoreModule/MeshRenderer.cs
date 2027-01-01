@@ -6,7 +6,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("56220603-da5e-4768-bbe6-3203df56d6ea")]
 		public MeshRenderer()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.MeshRenderer::.ctor()", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.MeshRenderer::.ctor()");
 		}
 	}
 }

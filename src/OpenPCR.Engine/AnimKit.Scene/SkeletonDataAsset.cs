@@ -17,9 +17,10 @@ namespace OpenPCR.AnimKit.Scene
 		public float defaultMix;
 		private float skeletonDataScale = 1f;
 
+		[global::OpenPCR.Migration("86cf8c72-85fb-473f-a887-81b5cfb5f505")]
 		public SkeletonDataAsset()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.AnimKit.Scene.SkeletonDataAsset::.ctor()", "body migration pending");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.AnimKit.Scene.SkeletonDataAsset::.ctor()");
 		}
 	}
 }

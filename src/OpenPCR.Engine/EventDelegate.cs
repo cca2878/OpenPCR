@@ -24,6 +24,7 @@ namespace OpenPCR.UICompat
 			return ev;
 		}
 
+		[global::OpenPCR.Migration("7d0415cb-b979-4a73-9529-cdd3ff4e8d86")]
 		public static void Set(List<EventDelegate> list, EventDelegate del)
 		{
 			if (list != null)
@@ -41,7 +42,7 @@ namespace OpenPCR.UICompat
 			[NonSerialized]
 			private object mValue;
 			[NonSerialized]
-			public Type expectedType;
+			public Type expectedType = typeof(void);
 			[NonSerialized]
 			public bool cached;
 			[NonSerialized]
@@ -50,6 +51,7 @@ namespace OpenPCR.UICompat
 			public FieldInfo fieldInfo;
 			public object value
 			{
+				[global::OpenPCR.Migration("e3a2430e-03be-4642-a18f-2897d5be83dc")]
 				get
 				{
 					if (mValue != null)
@@ -96,6 +98,7 @@ namespace OpenPCR.UICompat
 					return Convert.ChangeType(null, expectedType);
 				}
 
+				[global::OpenPCR.Migration("e3b8851a-4155-450c-8624-fa5d2c195d27")]
 				set
 				{
 					mValue = value;
@@ -104,6 +107,7 @@ namespace OpenPCR.UICompat
 
 			public Type type
 			{
+				[global::OpenPCR.Migration("e225b352-4074-4d76-b08f-356255e9ff61")]
 				get
 				{
 					if (mValue != null)
@@ -120,11 +124,13 @@ namespace OpenPCR.UICompat
 				}
 			}
 
+			[global::OpenPCR.Migration("66f9051a-100a-4f97-8b10-f412e32342b4")]
 			public Parameter(object val)
 			{
 				mValue = val;
 			}
 
+			[global::OpenPCR.Migration("651aeb78-67a6-4560-8ef3-4251da13bd75")]
 			public Parameter()
 			{
 			}
@@ -153,11 +159,13 @@ namespace OpenPCR.UICompat
 		private object[] mArgs;
 		public MonoBehaviour target
 		{
+			[global::OpenPCR.Migration("456fd615-26f1-448c-b2f9-a2ed0012e3cb")]
 			get
 			{
 				return mTarget;
 			}
 
+			[global::OpenPCR.Migration("d9cc9e3b-3c99-477d-84c1-790448976300")]
 			set
 			{
 				mTarget = value;
@@ -172,11 +180,13 @@ namespace OpenPCR.UICompat
 
 		public string methodName
 		{
+			[global::OpenPCR.Migration("50ab6716-8f96-4c14-aef7-6b59def95718")]
 			get
 			{
 				return mMethodName;
 			}
 
+			[global::OpenPCR.Migration("e9f988cb-2a83-4af5-b1ee-8fbbf58f8608")]
 			set
 			{
 				mMethodName = value;
@@ -191,6 +201,7 @@ namespace OpenPCR.UICompat
 
 		public Parameter[] parameters
 		{
+			[global::OpenPCR.Migration("469b27d1-89eb-4cb7-a637-3da243e72337")]
 			get
 			{
 				if (!mCached)
@@ -201,6 +212,7 @@ namespace OpenPCR.UICompat
 
 		public bool isValid
 		{
+			[global::OpenPCR.Migration("b9661ff4-7b42-4118-aa71-2848742b3299")]
 			get
 			{
 				if (!mCached)
@@ -222,25 +234,30 @@ namespace OpenPCR.UICompat
 			}
 		}
 
+		[global::OpenPCR.Migration("8e6a9053-c44e-48b7-a0ea-3c7fa7d44d21")]
 		public EventDelegate()
 		{
 		}
 
+		[global::OpenPCR.Migration("27af74a5-3f51-46f0-976b-ac4425092272")]
 		public EventDelegate(Callback call)
 		{
 			Set(call);
 		}
 
+		[global::OpenPCR.Migration("d960eec6-30a5-425c-88f6-297f950587f9")]
 		public EventDelegate(MonoBehaviour target, string methodName)
 		{
 			Set(target, methodName);
 		}
 
+		[global::OpenPCR.Migration("d874a3ef-0957-4726-b448-92409765510a")]
 		private static string GetMethodName(Callback callback)
 		{
 			return callback.Method.Name;
 		}
 
+		[global::OpenPCR.Migration("964f875c-a49a-4afa-82f2-2727dc585c63")]
 		private static bool IsValid(Callback callback)
 		{
 			if (callback != null)
@@ -251,6 +268,7 @@ namespace OpenPCR.UICompat
 			return false;
 		}
 
+		[global::OpenPCR.Migration("3512d942-e019-43e1-96a0-945c879a19be")]
 		public override bool Equals(object obj)
 		{
 			if (obj == null)
@@ -291,8 +309,11 @@ namespace OpenPCR.UICompat
 
 		[global::OpenPCR.Migration("6b8519ec-508c-4e59-986c-af77c52c5812")]
 		public override int GetHashCode()
-		{ throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.UICompat.EventDelegate::GetHashCode():System.Int32: runtime capability is unavailable."); }
+		{
+			return s_Hash;
+		}
 
+		[global::OpenPCR.Migration("ebcac3c7-78a8-4a45-a635-d1b1bce22f95")]
 		private void Set(Callback call)
 		{
 			Clear();
@@ -313,6 +334,7 @@ namespace OpenPCR.UICompat
 			}
 		}
 
+		[global::OpenPCR.Migration("67254f19-362e-4f73-adf4-fd0c80539654")]
 		public void Set(MonoBehaviour target, string methodName)
 		{
 			Clear();
@@ -320,6 +342,7 @@ namespace OpenPCR.UICompat
 			mMethodName = methodName;
 		}
 
+		[global::OpenPCR.Migration("eb13a466-7338-45e2-90ac-dbca8b0e3f2c")]
 		private void Cache()
 		{
 			mCached = true;
@@ -379,6 +402,7 @@ namespace OpenPCR.UICompat
 			}
 		}
 
+		[global::OpenPCR.Migration("de27001c-63bf-43dd-b7c3-8aa3a8ff34bc")]
 		public bool Execute()
 		{
 			if (!mCached)
@@ -469,6 +493,7 @@ namespace OpenPCR.UICompat
 			return false;
 		}
 
+		[global::OpenPCR.Migration("19a424f2-f5ed-422a-8b20-d83dc196c90c")]
 		public void Clear()
 		{
 			mTarget = null;
@@ -480,6 +505,18 @@ namespace OpenPCR.UICompat
 			mMethod = null;
 			mParameterInfos = null;
 			mArgs = null;
+		}
+
+		[global::OpenPCR.Migration("7c83ebc6-c097-4336-b0e0-1e65974a1b97")]
+		public static bool IsValid(List<EventDelegate> list)
+		{
+			if (list == null) return false;
+			for (int i = 0, count = list.Count; i < count; i++)
+			{
+				EventDelegate ev = list[i];
+				if (ev != null && ev.isValid) return true;
+			}
+			return false;
 		}
 
 		[global::OpenPCR.Migration("940b2642-c369-4d46-9619-e68dcef480d6")]
@@ -496,14 +533,7 @@ namespace OpenPCR.UICompat
 				EventDelegate eventDelegate = list[num];
 				if (eventDelegate != null)
 				{
-					try
-					{
-						eventDelegate.Execute();
-					}
-					catch (Exception ex)
-					{
-						_ = ex.InnerException;
-					}
+					eventDelegate.Execute();
 
 					if (num >= list.Count)
 					{
@@ -526,6 +556,7 @@ namespace OpenPCR.UICompat
 			}
 		}
 
+		[global::OpenPCR.Migration("85e7a8a9-a5f8-43a1-9ffa-cc8b9e4ebdf8")]
 		public static EventDelegate Add(List<EventDelegate> list, Callback callback, bool oneShot)
 		{
 			if (list != null)
@@ -549,6 +580,7 @@ namespace OpenPCR.UICompat
 			return null;
 		}
 
+		[global::OpenPCR.Migration("f6543587-071f-4256-8d60-e032a4ece5da")]
 		public static void Add(List<EventDelegate> list, EventDelegate ev, bool oneShot)
 		{
 			if (ev.mRawDelegate || ev.target == null || string.IsNullOrEmpty(ev.methodName))

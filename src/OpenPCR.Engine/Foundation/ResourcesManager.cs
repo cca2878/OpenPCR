@@ -8,9 +8,9 @@ namespace OpenPCR.Foundation
 	{
 		private bool useAssetBundle = true;
 
+		[global::OpenPCR.Migration("198be786-4939-42bf-8609-7f172ca66dd1")]
 		public ResourcesManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Foundation.ResourcesManager::.ctor()", "body migration pending");
 		}
 
 		[global::OpenPCR.Migration("88616877-99e7-481a-8255-d6345156f015")]

@@ -11,9 +11,9 @@ namespace OpenPCR.AnimKit
 		internal readonly ExposedList<float> clippedUVs = new ExposedList<float>(128);
 		internal readonly ExposedList<float> scratch = new ExposedList<float>();
 
+		[global::OpenPCR.Migration("45ff5196-b7dd-4b04-a89d-082f764e1acb")]
 		public SkeletonClipping()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.AnimKit.SkeletonClipping::.ctor()", "body migration pending");
 		}
 	}
 }

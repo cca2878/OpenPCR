@@ -17,9 +17,9 @@ namespace OpenPCR.AnimKit
 		public int originalHeight;
 		public int index;
 		public bool rotate;
+		[global::OpenPCR.Migration("c6ef4c4a-7b08-43ec-a348-e0bf8c91eb79")]
 		public AtlasRegion()
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.AnimKit.AtlasRegion::.ctor()", "body migration pending");
 		}
 	}
 }

@@ -21,16 +21,19 @@ namespace OpenPCR.AnimKit
 		{
 			[global::OpenPCR.Migration("8562569d-f9fe-4d94-806c-ee3109835389")]
 			get { return skins; }
+			[global::OpenPCR.Migration("8b009361-f6e6-4893-9c0d-2cdc02fcbc30")]
 			set { skins = value; }
 		}
 
 		public Skin DefaultSkin
 		{
+			[global::OpenPCR.Migration("e2082362-87e7-4219-85f2-b9b94bf70a12")]
 			get
 			{
 				return defaultSkin;
 			}
 
+			[global::OpenPCR.Migration("954ee558-6696-4239-99ba-6d013567c397")]
 			set
 			{
 				defaultSkin = value;

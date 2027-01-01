@@ -5,6 +5,7 @@ using Common;
 
 namespace OpenPCR.Foundation
 {
+	[global::OpenPCR.ImplicitMigration("cff6fcb0-36c2-4314-80c8-7c3e13f78140")]
 	public class QualityManager : MonoBehaviour, IManager
 	{
 		[global::OpenPCR.Migration("89ffb9c6-8064-48f1-a9fb-9629843977b6")]
@@ -30,6 +31,7 @@ namespace OpenPCR.Foundation
 		private static bool _isVoiceDataAvailable;
 		private static bool _isFirstInit;
 		private static Vector2 _bufferDeviceResolution;
+		[global::OpenPCR.Migration("f1e0a91d-f6fb-4e34-9946-8b6207c59500")]
 		static QualityManager()
 		{
 			_ioQualityLevel = IOQualityLevel.None;

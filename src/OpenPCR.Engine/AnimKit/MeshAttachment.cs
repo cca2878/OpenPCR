@@ -11,6 +11,7 @@ namespace OpenPCR.AnimKit
 		internal float regionHeight;
 		internal float regionOriginalWidth;
 		internal float regionOriginalHeight;
+		private MeshAttachment parentMesh;
 		internal float[] uvs;
 		internal float[] regionUVs;
 		internal int[] triangles;
@@ -27,6 +28,7 @@ namespace OpenPCR.AnimKit
 		public float RegionV2 { get; set; }
 		public bool RegionRotate { get; set; }
 
+		[global::OpenPCR.Migration("edde70a9-d1c1-4921-ab47-5102250729fb")]
 		public MeshAttachment(string name) : base(name)
 		{
 		}
@@ -35,10 +37,12 @@ namespace OpenPCR.AnimKit
 
 		public int HullLength
 		{
+			[global::OpenPCR.Migration("8a1c8509-d136-4101-b3e9-7784e79991e3")]
 			get
 			{
 				return hulllength;
 			}
+			[global::OpenPCR.Migration("8b24795d-0a83-4e5a-a705-e676a8eed2e5")]
 			set
 			{
 				hulllength = value;
@@ -50,6 +54,33 @@ namespace OpenPCR.AnimKit
 		public float Width { get; set; }
 
 		public float Height { get; set; }
+
+		public MeshAttachment ParentMesh
+		{
+			[global::OpenPCR.Migration("4058734e-5b15-49a0-957e-92b3d8086767")]
+			get { return parentMesh; }
+			[global::OpenPCR.Migration("57d0d9b9-00ef-44d0-bdd6-a775d1455e6c")]
+			set
+			{
+				parentMesh = value;
+				if (value == null) return;
+				bones = value.bones;
+				vertices = value.vertices;
+				worldVerticesLength = value.worldVerticesLength;
+				regionUVs = value.regionUVs;
+				triangles = value.triangles;
+				HullLength = value.HullLength;
+				Edges = value.Edges;
+				Width = value.Width;
+				Height = value.Height;
+			}
+		}
+
+		[global::OpenPCR.Migration("ebdfaef8-365d-4afa-821f-12ed39ff02e3")]
+		public override bool ApplyDeform(VertexAttachment sourceAttachment)
+		{
+			return this == sourceAttachment || inheritDeform && parentMesh == sourceAttachment;
+		}
 
 		[global::OpenPCR.Migration("ac82507b-99b4-4281-bf07-ff2645e7f4dc")]
 		public void UpdateUVs()

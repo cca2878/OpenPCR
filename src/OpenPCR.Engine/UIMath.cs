@@ -9,6 +9,7 @@ namespace OpenPCR.UICompat
 	public static class UIMath
 	{
 
+		[global::OpenPCR.Migration("eb6c02d0-803f-4bd4-bf37-deff65e5f67c")]
 		public static void MoveRect(UIRect rect, float x, float y)
 		{
 			int num = Mathf.FloorToInt(x + 0.5f);

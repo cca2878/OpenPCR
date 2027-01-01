@@ -13,6 +13,7 @@ namespace OpenPCR.AnimKit
 		internal int bendDirection = 1;
 		internal float mix = 1f;
 
+		[global::OpenPCR.Migration("6871fbaf-9e60-4fd5-928e-15b4e93e2177")]
 		public IkConstraintData(string name)
 		{
 			if (name == null)

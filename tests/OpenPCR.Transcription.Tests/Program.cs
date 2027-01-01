@@ -151,6 +151,31 @@ Test("property registration covers getter replacement", "class Sample { " + Mark
 Test("accessor registration covers its own replacement", "class Sample { private int Value { " + Mark("Optimization") + " get {\n#if OPENPCR_OPTIMIZED\nreturn 2;\n#else\nreturn 1;\n#endif\n} } }");
 Test("added expression property", AddMember(Mark("Optimization") + " private int Value=>1;"));
 Test("similar symbol is independent", ReplaceBody("", condition: "OPENPCR_OPTIMIZED_HELPER"));
+// Nested CLR types include their enclosing arguments and number type parameters across the chain.
+foreach (bool optimized in new[] { false, true })
+{
+	var assembly = Compile(["""
+		class Bag<T>
+		{
+			public struct Cursor { public Cursor(Bag<T> items) { } }
+			public Cursor Begin() => default;
+			public Bag<int>.Cursor Begin(int n) => default;
+			public class Pair<U> { public U Get(T first) => default; }
+		}
+		"""], optimized ? ["OPENPCR_OPTIMIZED"] : []).Assembly;
+	var bag = assembly.GetTypeByMetadataName("Bag`1")!;
+	var methods = bag.GetMembers("Begin").Concat(bag.GetTypeMembers("Cursor")[0].InstanceConstructors)
+		.Concat(bag.GetTypeMembers("Pair")[0].GetMembers("Get")).Select(SymbolIdentity.Key).ToHashSet();
+	foreach (string signature in new[]
+	{
+		"Bag`1::Begin():Bag`1+Cursor<!0>", "Bag`1::Begin(System.Int32):Bag`1+Cursor<System.Int32>",
+		"Bag`1+Cursor::.ctor(Bag`1<!0>)", "Bag`1+Pair`1::Get(!0):!1"
+	})
+	{
+		if (!methods.Contains(signature)) throw new Exception("Missing " + signature + " in " + string.Join(", ", methods));
+		assertions++;
+	}
+}
 Console.WriteLine($"Public transcription: {assertions} reference/optimized checks passed.");
 Console.WriteLine($"Public attribute API: {AuditAttributeApiTests.Run()} checks passed.");
 

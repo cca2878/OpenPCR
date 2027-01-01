@@ -1,17 +1,29 @@
-using global::Elements;
-using global::OpenPCR.Runtime.Api;
 using System.Collections.Generic;
-using global::OpenPCR.AnimKit.Scene;
 
 namespace Elements
 {
 	public class AnimKitManager : ManagerSingleton<AnimKitManager>
 	{
+		private LongAnyDictionary<List<string>> animationNameDictionary = new LongAnyDictionary<List<string>>();
+
+		[global::OpenPCR.Migration("4b3cdca7-8975-4869-89f5-cc14ebe91e00")]
 		public AnimKitManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.AnimKitManager::.ctor()", "body migration pending");
 		}
 
+		[global::OpenPCR.Migration("c3ec80e1-1cf3-4d33-80f3-6434e2746538")]
+		protected override void onInit()
+		{
+			ResetAllData();
+		}
+
+		[global::OpenPCR.Migration("e0fdc9f5-79e9-4e58-b326-7dd63469cae9")]
+		public void ResetAllData()
+		{
+			animationNameDictionary.Clear();
+		}
+
+		[global::OpenPCR.Migration("534b106a-daaf-43d3-8aae-eb91926de65a")]
 		public static int SelectResourceIndexFromUnitIdWeaponId(eAnimKitBinaryAnimationId _binaryAnimationId, int _unitId, int _motionType)
 		{
 			int result = -1;
@@ -33,6 +45,7 @@ namespace Elements
 					break;
 				case eAnimKitBinaryAnimationId.COMMON_ROOM:
 				case eAnimKitBinaryAnimationId.UNIQUE_ROOM:
+				case eAnimKitBinaryAnimationId.TOPIC_TALK:
 				case eAnimKitBinaryAnimationId.EKD:
 				case eAnimKitBinaryAnimationId.OMP:
 				case eAnimKitBinaryAnimationId.UEK:
@@ -45,6 +58,11 @@ namespace Elements
 				case eAnimKitBinaryAnimationId.WAC:
 				case eAnimKitBinaryAnimationId.LSV:
 				case eAnimKitBinaryAnimationId.DSB:
+				case eAnimKitBinaryAnimationId.FPC:
+				case eAnimKitBinaryAnimationId.APG:
+				case eAnimKitBinaryAnimationId.RAG:
+				case eAnimKitBinaryAnimationId.NBB:
+				case eAnimKitBinaryAnimationId.BSM:
 					result = ((_motionType != 0) ? _motionType : _unitId);
 					break;
 				case eAnimKitBinaryAnimationId.BATTLE:
@@ -59,6 +77,12 @@ namespace Elements
 				case eAnimKitBinaryAnimationId.TRAVEL_TOP_DRAMA_BATTLE_UNIT:
 				case eAnimKitBinaryAnimationId.TRAVEL_EX_DRAMA_ROOM_UNIT:
 				case eAnimKitBinaryAnimationId.TRAVEL_EX_DRAMA_BATTLE_UNIT:
+				case eAnimKitBinaryAnimationId.TRAVEL_ROUND_DRAMA_ROOM_UNIT:
+				case eAnimKitBinaryAnimationId.TRAVEL_ROUND_DRAMA_BATTLE_UNIT:
+				case eAnimKitBinaryAnimationId.EVENT2:
+				case eAnimKitBinaryAnimationId.LABYRINTH_EVENT_DRAMA_ROOM_UNIT:
+				case eAnimKitBinaryAnimationId.LABYRINTH_EVENT_DRAMA_BATTLE_UNIT:
+				case eAnimKitBinaryAnimationId.CINEMA_ROOM:
 					result = _unitId;
 					break;
 				case eAnimKitBinaryAnimationId.POSING:
@@ -68,6 +92,7 @@ namespace Elements
 				case eAnimKitBinaryAnimationId.NO_WEAPON:
 				case eAnimKitBinaryAnimationId.RACE:
 				case eAnimKitBinaryAnimationId.DEAR:
+				case eAnimKitBinaryAnimationId.CINEMA_BATTLE:
 					result = ((_motionType == 0) ? _unitId : 0);
 					break;
 				case eAnimKitBinaryAnimationId.LOADING:
@@ -77,7 +102,5 @@ namespace Elements
 
 			return result;
 		}
-		protected override void onInit() => global::OpenPCR.MigrationPending.Throw("Elements.AnimKitManager::onInit():System.Void", "behavior migration pending");
-
 	}
 }

@@ -67,6 +67,7 @@ namespace OpenPCR.AnimKit
 			UpdateWorldTransform(x, y, rotation, scaleX, scaleY, shearX, shearY);
 		}
 
+		[global::OpenPCR.Migration("ffcb9782-e126-49e8-b082-86e52f44f42f")]
 		public void UpdateWorldTransform()
 		{
 			UpdateWorldTransform(x, y, rotation, scaleX, scaleY, shearX, shearY);

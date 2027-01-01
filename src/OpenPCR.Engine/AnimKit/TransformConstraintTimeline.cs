@@ -10,6 +10,7 @@ namespace OpenPCR.AnimKit
 
 		private int propertyId;
 
+		[global::OpenPCR.ImplicitMigration("47cab914-d32a-49e9-8053-fc1fbb5bfe4c")]
 		public override int PropertyId => propertyId;
 
 		[global::OpenPCR.Migration("821fdad5-5b7e-400a-a04c-f93586955986")]

@@ -31,30 +31,48 @@ namespace OpenPCR.Transcription
 			}
 			return compilation;
 		}
-		public static string TypeKey(ITypeSymbol t)
+		public static string TypeKey(ITypeSymbol t) => TypeKey(t, null);
+
+		private static string TypeKey(ITypeSymbol t, INamedTypeSymbol? owner)
 		{
 			if (t is INamedTypeSymbol n)
 			{
-				if (!n.IsDefinition && n.TypeArguments.Length != 0) return TypeKey(n.OriginalDefinition) + "<" + string.Join(",", n.TypeArguments.Select(TypeKey)) + ">";
+				// Roslyn puts inherited type arguments on ContainingType. CLR signatures flatten
+				// them outermost first, even on a nested type with no type parameters of its own.
+				if (n.IsGenericType && (!n.IsDefinition || owner != null && !SymbolEqualityComparer.Default.Equals(owner, n)))
+				{
+					var chain = new Stack<INamedTypeSymbol>();
+					for (var x = n; x != null; x = x.ContainingType) chain.Push(x);
+					var arguments = chain.SelectMany(x => x.TypeArguments).Select(arg => TypeKey(arg, owner));
+					return TypeKey(n.OriginalDefinition) + "<" + string.Join(",", arguments) + ">";
+				}
 				var names = new Stack<string>(); for (var x = n; x != null; x = x.ContainingType) names.Push(x.MetadataName);
 				return (n.ContainingNamespace.IsGlobalNamespace ? "" : n.ContainingNamespace.ToDisplayString() + ".") + string.Join("+", names);
 			}
-			if (t is IArrayTypeSymbol a) return TypeKey(a.ElementType) + "[" + new string(',', a.Rank - 1) + "]";
-			if (t is IPointerTypeSymbol p) return TypeKey(p.PointedAtType) + "*";
-			if (t is ITypeParameterSymbol g) return (g.TypeParameterKind == TypeParameterKind.Method ? "!!" : "!") + g.Ordinal;
+			if (t is IArrayTypeSymbol a) return TypeKey(a.ElementType, owner) + "[" + new string(',', a.Rank - 1) + "]";
+			if (t is IPointerTypeSymbol p) return TypeKey(p.PointedAtType, owner) + "*";
+			if (t is ITypeParameterSymbol g)
+			{
+				if (g.TypeParameterKind == TypeParameterKind.Method) return "!!" + g.Ordinal;
+				int position = g.Ordinal;
+				for (var x = g.ContainingType?.ContainingType; x != null; x = x.ContainingType) position += x.Arity;
+				return "!" + position;
+			}
 			return t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat).Replace("global::", "");
 		}
-		private static string Parameter(IParameterSymbol p) => (p.RefKind == RefKind.None ? "" : p.RefKind.ToString().ToLowerInvariant() + " ") + TypeKey(p.Type) + (p.IsParams ? " params" : "");
 		public static string Signature(ISymbol s)
 		{
+			string Type(ITypeSymbol type) => TypeKey(type, s.ContainingType);
+			string Parameter(IParameterSymbol parameter) => (parameter.RefKind == RefKind.None ? "" : parameter.RefKind.ToString().ToLowerInvariant() + " ")
+				+ Type(parameter.Type) + (parameter.IsParams ? " params" : "");
 			if (s is IMethodSymbol m)
 			{
 				var tp = m.TypeParameters; var ps = m.Parameters; var rt = m.ReturnType;
-				return (m.MethodKind == MethodKind.Constructor ? ".ctor" : m.MetadataName + (tp.Length == 0 ? "" : "`" + tp.Length)) + "(" + string.Join(",", ps.Select(Parameter)) + ")" + (m.MethodKind == MethodKind.Constructor ? "" : ":" + TypeKey(rt));
+				return (m.MethodKind == MethodKind.Constructor ? ".ctor" : m.MetadataName + (tp.Length == 0 ? "" : "`" + tp.Length)) + "(" + string.Join(",", ps.Select(Parameter)) + ")" + (m.MethodKind == MethodKind.Constructor ? "" : ":" + Type(rt));
 			}
-			if (s is IPropertySymbol p) return "property " + p.MetadataName + "(" + string.Join(",", p.Parameters.Select(Parameter)) + "):" + TypeKey(p.Type);
-			if (s is IFieldSymbol f) return "field " + f.Name + ":" + TypeKey(f.Type);
-			if (s is IEventSymbol e) return "event " + e.Name + ":" + TypeKey(e.Type);
+			if (s is IPropertySymbol p) return "property " + p.MetadataName + "(" + string.Join(",", p.Parameters.Select(Parameter)) + "):" + Type(p.Type);
+			if (s is IFieldSymbol f) return "field " + f.Name + ":" + Type(f.Type);
+			if (s is IEventSymbol e) return "event " + e.Name + ":" + Type(e.Type);
 			return s.Kind.ToString().ToLowerInvariant() + " " + s.Name;
 		}
 		public static string Key(ISymbol s) => TypeKey(s.ContainingType) + "::" + Signature(s);

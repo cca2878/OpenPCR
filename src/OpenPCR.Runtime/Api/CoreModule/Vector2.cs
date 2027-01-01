@@ -35,13 +35,16 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("08852a66-0e8a-48e3-8770-1de96f051042")]
 		public string ToString(string format, global::System.IFormatProvider formatProvider)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Vector2::ToString(System.String,System.IFormatProvider):System.String", "Unity infrastructure not implemented");
+			if (string.IsNullOrEmpty(format)) format = "F2";
+			formatProvider ??= global::System.Globalization.NumberFormatInfo.InvariantInfo;
+			return string.Format(global::System.Globalization.NumberFormatInfo.InvariantInfo, "({0}, {1})",
+				x.ToString(format, formatProvider), y.ToString(format, formatProvider));
 		}
 
 		[global::OpenPCR.Migration("d24d0b80-4b23-4dfd-a94d-81a3764e44c3")]
 		public bool Equals(global::OpenPCR.Runtime.Api.Vector2 other)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.Vector2::Equals(OpenPCR.Runtime.Api.Vector2):System.Boolean", "Unity infrastructure not implemented");
+			return x == other.x && y == other.y;
 		}
 
 		public float magnitude { [global::OpenPCR.Migration("58491d11-5587-45e7-ae5a-bb711e2a954e")] get { return (float)global::System.Math.Sqrt(x * x + y * y); } }

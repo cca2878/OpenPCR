@@ -4,6 +4,7 @@ namespace OpenPCR.AnimKit
 	public class PathConstraintSpacingTimeline : PathConstraintPositionTimeline
 	{
 
+		[global::OpenPCR.Migration("d0b2083c-cfae-427b-8bda-0aff1587b9a8")]
 		public PathConstraintSpacingTimeline(int frameCount, int _pathConstraintIndex)
 			: base(frameCount, _pathConstraintIndex)
 		{

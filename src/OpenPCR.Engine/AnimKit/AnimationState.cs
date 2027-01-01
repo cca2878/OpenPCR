@@ -705,9 +705,9 @@ namespace OpenPCR.AnimKit
 				float num4 = frames[num2];
 				float curvePercent = rotateTimeline.GetCurvePercent((num2 >> 1) - 1, 1f - (time - num4) / (frames[num2 + -2] - num4));
 				num = frames[num2 + 1] - num3;
-				num -= (float)((16384 - (int)(16384.499999999996 - (double)(num / 360f))) * 360);
+				num -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num / 360f))) * 360);
 				num = num3 + num * curvePercent + bone.data.rotation;
-				num -= (float)((16384 - (int)(16384.499999999996 - (double)(num / 360f))) * 360);
+				num -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num / 360f))) * 360);
 			}
 
 			float num5 = ((pose == MixPose.Setup) ? bone.data.rotation : bone.rotation);
@@ -719,7 +719,7 @@ namespace OpenPCR.AnimKit
 			}
 			else
 			{
-				num6 -= (float)((16384 - (int)(16384.499999999996 - (double)(num6 / 360f))) * 360);
+				num6 -= (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num6 / 360f))) * 360);
 				float num8;
 				float value;
 				if (firstFrame)
@@ -756,7 +756,7 @@ namespace OpenPCR.AnimKit
 
 			timelinesRotation[i + 1] = num6;
 			num5 += num7 * alpha;
-			bone.rotation = num5 - (float)((16384 - (int)(16384.499999999996 - (double)(num5 / 360f))) * 360);
+			bone.rotation = num5 - (float)((16384 - global::OpenPCR.NativeNumeric.ToInt32(16384.499999999996 - (double)(num5 / 360f))) * 360);
 		}
 
 		[global::OpenPCR.Migration("9808a595-977e-4688-96c7-cd29ef2d647c")]

@@ -7,7 +7,7 @@ namespace OpenPCR.Runtime.Api
 		[global::OpenPCR.Migration("61070a2a-240d-4502-81bf-3d17ece2181c")]
 		public static int NameToLayer(string layerName)
 		{
-			throw new global::OpenPCR.MigrationPendingException("OpenPCR.Runtime.Api.LayerMask::NameToLayer(System.String):System.Int32", "Unity infrastructure not implemented");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.Runtime.Api.LayerMask::NameToLayer(System.String):System.Int32");
 		}
 	}
 }

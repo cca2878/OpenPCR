@@ -11,12 +11,12 @@ namespace OpenPCR.AnimKit.Scene
 		[global::OpenPCR.Migration("d7f69702-23ee-467e-b6eb-7112e65fb3fb")]
 		public MeshRendererBuffers()
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.AnimKit.Scene.MeshRendererBuffers::.ctor(): runtime capability is unavailable.");
 		}
 
+		[global::OpenPCR.Migration("6f9093d0-1a5f-40bb-b432-5c58730d4b05")]
 		public void Dispose()
 		{
-			throw new OpenPCR.MigrationPendingException("OpenPCR.AnimKit.Scene.MeshRendererBuffers::Dispose():System.Void", "structure diagnostic remains after declaration migration");
+			throw new global::OpenPCR.OutOfBoundaryException("OpenPCR.AnimKit.Scene.MeshRendererBuffers::Dispose():System.Void");
 		}
 	}
 }

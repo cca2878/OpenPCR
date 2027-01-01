@@ -25,6 +25,39 @@ namespace OpenPCR.Runtime.Impl
 	/// </summary>
 	public static class QuaternionScripting
 	{
+		internal static Quat Slerp(Quat a, Quat b, float t)
+		{
+			if (t > 1f) t = 1f;
+			if (t < 0f) t = 0f;
+			float dot = a.X * b.X + a.Y * b.Y + a.Z * b.Z + a.W * b.W;
+			if (dot < 0f)
+			{
+				dot = -dot;
+				b = new Quat(-b.X, -b.Y, -b.Z, -b.W);
+			}
+
+			if (dot < 0.95f)
+			{
+				float angle = MathF.Acos(dot);
+				float reciprocal = 1f / MathF.Sin(angle);
+				float end = MathF.Sin(angle * t);
+				float start = MathF.Sin((1f - t) * angle);
+				return new Quat(
+					(a.X * start + b.X * end) * reciprocal,
+					(a.Y * start + b.Y * end) * reciprocal,
+					(a.Z * start + b.Z * end) * reciprocal,
+					(a.W * start + b.W * end) * reciprocal);
+			}
+
+			// The close-angle path normalizes after linear interpolation.
+			float x = a.X + (b.X - a.X) * t;
+			float y = a.Y + (b.Y - a.Y) * t;
+			float z = a.Z + (b.Z - a.Z) * t;
+			float w = a.W + (b.W - a.W) * t;
+			float length = MathF.Sqrt(y * y + x * x + z * z + w * w);
+			return new Quat(x / length, y / length, z / length, w / length);
+		}
+
 		/// <summary>
 		/// Convert Euler angles using ZXY order.
 		/// Half angles are euler * 0.5; each goes through sincosf; the X and Y axis quaternions are multiplied first, then Z.
