@@ -53,6 +53,13 @@ namespace Elements
 		[global::OpenPCR.Migration("a4733b3d-7ef8-4661-9177-7f639613d894")]
 		public void Load(eMovieType _movieType, long _movieId, bool _isShowSubtitle = false, Action _finishCallback = null, bool _isWaitPrepare = true, long _movieIndex = 0L, bool _isAndroidOnMemory = false, bool _fadeLoop = false, bool _isSoundOff = false, float _movieStartTime = 0f, float _bgmVolumeRate = 1f, int _playIndex = 0)
 		{
+			if (_movieType == eMovieType.CUT_IN && _movieIndex == 0L && _finishCallback == null && _isWaitPrepare &&
+				!_isShowSubtitle && !_isAndroidOnMemory && !_fadeLoop && !_isSoundOff && _movieStartTime == 0f &&
+				_bgmVolumeRate == 1f && _playIndex == 0 && global::OpenPCR.PreparedPrincessMoviePlayback.IsBound(this))
+			{
+				global::OpenPCR.PreparedPrincessMoviePlayback.LoadCutIn(this, _movieId);
+				return;
+			}
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.MovieManager::Load(Elements.eMovieType, long, bool, System.Action, bool, long, bool, bool, bool, float, float, int)");
 		}
 

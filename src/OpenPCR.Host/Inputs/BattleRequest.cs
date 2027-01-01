@@ -165,6 +165,10 @@ public sealed record BattleDeviceSettings(
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool UbSkipMode { get; init; }
 
+	/// <summary>Take the UB cut-in callback path on every eligible cast. The offline player emits completion only.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool PlayUbCutIn { get; init; }
+
 	internal void Validate()
 	{
 		if (FrameRate is not (30 or 60)) throw new NotSupportedException("Settings.FrameRate must be 30 or 60.");

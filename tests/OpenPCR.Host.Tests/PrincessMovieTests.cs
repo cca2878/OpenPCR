@@ -26,6 +26,17 @@ internal static class PrincessMovieTests
 		PreparedPrincessMoviePlayback.Bind(owner, (movieType, id, index) => movieType == (int)type && id == skill && index is 1 or 2);
 		try
 		{
+			Reject(() => PreparedPrincessMoviePlayback.RequireCutIn(owner, 101));
+			Reject(() => PreparedPrincessMoviePlayback.LoadCutIn(owner, 0));
+			owner.Load(eMovieType.CUT_IN, 101);
+			PreparedPrincessMoviePlayback.RequireCutIn(owner, 101);
+			Reject(() => PreparedPrincessMoviePlayback.RequireCutIn(owner, 102));
+			try
+			{
+				owner.Load(eMovieType.CUT_IN, 102, _finishCallback: () => throw new Exception("Unexpected decoder callback."));
+				check(false, "An unsupported cut-in load was accepted.");
+			}
+			catch (OutOfBoundaryException) { check(true, "Cut-in load with device callback was rejected."); }
 			Reject(() => owner.GetDurationTime(type, skill, 1));
 			Reject(() => PreparedPrincessMoviePlayback.Start(owner, (int)eMovieType.CUT_IN, skill, 1));
 			Reject(() => PreparedPrincessMoviePlayback.Start(owner, (int)type, skill + 1, 1));
@@ -58,6 +69,7 @@ internal static class PrincessMovieTests
 			check(manager.IsPrincessSkillRunning, "Prepared movie output erased the original princess skill flag.");
 		}
 		finally { PreparedPrincessMoviePlayback.Release(owner); }
+		Reject(() => PreparedPrincessMoviePlayback.RequireCutIn(owner, 101));
 		Reject(() => owner.GetDurationTime(type, skill, 1));
 		check(random.Equals(ScriptingRandom.Current), "Movie boundary consumed battle RNG.");
 	}

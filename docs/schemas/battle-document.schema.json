@@ -1365,6 +1365,9 @@
                 },
                 "UbSkipMode": {
                   "type": "boolean"
+                },
+                "PlayUbCutIn": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1563,6 +1566,9 @@
                 },
                 "UbSkipMode": {
                   "type": "boolean"
+                },
+                "PlayUbCutIn": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1760,6 +1766,9 @@
                 },
                 "UbSkipMode": {
                   "type": "boolean"
+                },
+                "PlayUbCutIn": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1890,6 +1899,9 @@
                   "default": false
                 },
                 "UbSkipMode": {
+                  "type": "boolean"
+                },
+                "PlayUbCutIn": {
                   "type": "boolean"
                 }
               },
@@ -3620,6 +3632,9 @@
                   "default": false
                 },
                 "UbSkipMode": {
+                  "type": "boolean"
+                },
+                "PlayUbCutIn": {
                   "type": "boolean"
                 }
               },

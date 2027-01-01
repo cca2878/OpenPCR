@@ -115,7 +115,7 @@ internal static class BattlePlanner
 		=> new(device.FrameRate, device.ApplyOtherUserSkins, bossInfinityHp, true, device.ResetSkillReserveEveryTime,
 			device.AdvantageAndBreakdownBonusShows, device.MultiTargetFirst, device.TalentFormationBonusFirst, clanRehearsalMaxSpeed,
 			new BattleAutoSpeed(SystemSettingDefine.eTypeButtonState.ON, opening.Auto, false, opening.Speed > 1), device.PlayMultiTargetAppearance, opening.Speed == 4)
-		{ UbSkipMode = device.UbSkipMode };
+		{ UbSkipMode = device.UbSkipMode, PlayUbCutIn = device.PlayUbCutIn };
 
 	internal static BattleAccountEnvironment Account(BattlePlayer player, GrowthMasterData master)
 	{

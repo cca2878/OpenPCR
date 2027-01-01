@@ -118,27 +118,18 @@ namespace Elements.Battle.Core
 				}
 
 				battleManager.IsPlayCutin = true;
-				int charaId = UnitUtility.GetCharaId(movieId);
-				unitController.ComponentState.CutinVoiceStatus = BattleVoiceUtility.SelectCutinVoice(unitController, battleManager.GetMyUnitList(), 1, battleTimeScale.SpeedupFlag);
-				battleManager.StartCoroutine(unitController.ComponentState.PlayCutInVoiceWithDelay(battleTimeScale.SpeedupFlag ? unitController.SpeedUpCutInVoiceDelayWithCutIn[0] : unitController.NormalCutInVoiceDelayWithCutIn[0], 1, _withCutin: true));
-				if (battleManager.CanPlaySe())
+				bool prepared = global::OpenPCR.PreparedPrincessMoviePlayback.IsBound(instance);
+				// The muted cut-in voice selects from the independent voice stream only.
+				if (!prepared || !unitController.GetIsMuteVoice())
 				{
-					// Render-only movie audio.
+					unitController.ComponentState.CutinVoiceStatus = BattleVoiceUtility.SelectCutinVoice(unitController, battleManager.GetMyUnitList(), 1, battleTimeScale.SpeedupFlag);
+					battleManager.StartCoroutine(unitController.ComponentState.PlayCutInVoiceWithDelay(battleTimeScale.SpeedupFlag ? unitController.SpeedUpCutInVoiceDelayWithCutIn[0] : unitController.NormalCutInVoiceDelayWithCutIn[0], 1, _withCutin: true));
 				}
 
 				battleManager.PauseAllSe();
 				SingletonMonoBehaviour<UnitUiCtrl>.Instance.HidePopUp();
 				battleManager.HideDamageNumBySkillScreen();
 				bool changeFPS = battleManager.FrameRate == 30 && battleTimeScale.SpeedupFlag;
-				if (dialogManager.IsUse(eDialogId.FLATOUT_PLAYER))
-				{
-					dialogManager.ForceCloseOne(eDialogId.FLATOUT_PLAYER);
-				}
-
-				ViewManager instance3 = ManagerSingleton<ViewManager>.Instance;
-				float num = 0.75f;
-				instance.SetScreenScale(eMovieType.CUT_IN, movieId, new Vector2(instance3.ActiveScreenWidthInUIRoot, instance3.ActiveScreenWidthInUIRoot * num), _isPanScan: true, 0L);
-				instance.SetMoviePlayerLocalPosition(eMovieType.CUT_IN, movieId, WrapperEngineApiScreen.GetRestoreNGUIOffsetYVector3(), 0L);
 				bool alreadyCalled = false;
 				float fadeStartTime = (isSkillPrincessForm ? 0f : unitActionController.UnionBurstList[0].CutInMovieFadeStartTime);
 				float fadeDurationTime = (isSkillPrincessForm ? 0f : unitActionController.UnionBurstList[0].CutInMovieFadeDurationTime);
@@ -160,6 +151,27 @@ namespace Elements.Battle.Core
 						}
 					}
 				};
+
+				if (prepared)
+				{
+					// The offline completion fires at the end of this Update while battle frames are
+					// paused. Target selection must precede the energy, button and state log rows.
+					global::OpenPCR.PreparedPrincessMoviePlayback.RequireCutIn(instance, movieId);
+					if (changeFPS)
+						OverrideApplication.targetFrameRate = global::OpenPCR.NativeNumeric.ToInt32(battleTimeScale.SpeedUpRate * 30f);
+					unitController.Timer(action);
+					return;
+				}
+
+				if (dialogManager.IsUse(eDialogId.FLATOUT_PLAYER))
+				{
+					dialogManager.ForceCloseOne(eDialogId.FLATOUT_PLAYER);
+				}
+
+				ViewManager instance3 = ManagerSingleton<ViewManager>.Instance;
+				float num = 0.75f;
+				instance.SetScreenScale(eMovieType.CUT_IN, movieId, new Vector2(instance3.ActiveScreenWidthInUIRoot, instance3.ActiveScreenWidthInUIRoot * num), _isPanScan: true, 0L);
+				instance.SetMoviePlayerLocalPosition(eMovieType.CUT_IN, movieId, WrapperEngineApiScreen.GetRestoreNGUIOffsetYVector3(), 0L);
 				void Play()
 				{
 					movieManager.Play(eMovieType.CUT_IN, movieId, eMoviePlayType.NORMAL, isSkillPrincessForm ? null : action, PlayEndType.PrepareForRendering, fadeStartTime, fadeDurationTime, 0L);

@@ -538,6 +538,9 @@
         },
         "UbSkipMode": {
           "type": "boolean"
+        },
+        "PlayUbCutIn": {
+          "type": "boolean"
         }
       },
       "required": [

@@ -86,6 +86,10 @@ public sealed record BattleSettings([property: JsonRequired] int FrameRate, [pro
 {
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool UbSkipMode { get; init; }
+
+	/// <summary>Take the UB cut-in callback path on every eligible cast. The offline player emits completion only.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool PlayUbCutIn { get; init; }
 }
 public sealed record BattleAutoSpeed([property: JsonRequired] Elements.SystemSettingDefine.eTypeButtonState ButtonState,
 	[property: JsonRequired] bool IsAuto, [property: JsonRequired] bool IsAllSet, [property: JsonRequired] bool IsSpeedUp)

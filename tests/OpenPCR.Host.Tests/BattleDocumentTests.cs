@@ -60,19 +60,24 @@ internal static class BattleDocumentTests
 		{
 			var settings = (upgrade ? request : request["Scenario"]!)["Settings"]!;
 			BattleDocument Read() => upgrade ? BattleRequest.Parse(request.ToJsonString()).Upgrade() : BattleDocument.ParseExplicit(request.ToJsonString());
-			settings["UbSkipMode"] = true;
-			check(Read().Scenario.Settings.UbSkipMode, "UB skip was lost in import.");
-			settings["UbSkipMode"] = false;
-			check(Read().ToJson() == currentV3, "Disabled UB skip must be omitted on write.");
-			foreach (string invalid in new[] { "null", "1", "\"true\"" })
+			foreach (var key in new[] { "UbSkipMode", "PlayUbCutIn" })
 			{
-				settings["UbSkipMode"] = JsonNode.Parse(invalid);
-				bool rejected = false;
-				try { _ = Read(); }
-				catch (JsonException) { rejected = true; }
-				check(rejected, "Non-boolean UB skip setting was accepted.");
+				settings[key] = true;
+				var device = BattleDocument.ParseExplicit(Read().ToJson()).Scenario.Settings;
+				check(device.UbSkipMode == (key == "UbSkipMode") && device.PlayUbCutIn == (key == "PlayUbCutIn"),
+					$"{key} was lost or changed the other UB preference.");
+				settings[key] = false;
+				check(Read().ToJson() == currentV3, $"Disabled {key} must be omitted on write.");
+				foreach (string invalid in new[] { "null", "1", "\"true\"" })
+				{
+					settings[key] = JsonNode.Parse(invalid);
+					bool rejected = false;
+					try { _ = Read(); }
+					catch (JsonException) { rejected = true; }
+					check(rejected, $"Non-boolean {key} was accepted.");
+				}
+				settings.AsObject().Remove(key);
 			}
-			settings.AsObject().Remove("UbSkipMode");
 		}
 
 		const string clanSwitch = nameof(BattleReleases.ConnectRankForClanBattle);

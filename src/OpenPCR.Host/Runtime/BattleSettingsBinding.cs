@@ -34,7 +34,7 @@ internal sealed class BattleSettingsBinding : IDisposable
 		if (input.ClanRehearsalMaxSpeed is { } maxSpeed) values["ClanReharsalBattleMaxSpeed"] = maxSpeed;
 		// Uncaptured device setting read by UnitUiCtrl.Initialize (restore auto/all-set/speed). Absent means not supplied.
 		values["AutoSpeedSetting"] = input.AutoSpeed.Create();
-		Manager = Bind(values, ePlaybackType.NONE);
+		Manager = Bind(values, input.PlayUbCutIn ? ePlaybackType.EVERY_TIME : ePlaybackType.NONE);
 	}
 	internal BattleSettingsBinding(Dictionary<string, object> values, ePlaybackType cutIn) => Manager = Bind(values, cutIn);
 	private static SaveDataManager Bind(Dictionary<string, object> values, ePlaybackType cutIn)
