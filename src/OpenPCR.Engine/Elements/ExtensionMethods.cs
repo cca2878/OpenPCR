@@ -31,6 +31,7 @@ namespace Elements
 			return string.IsNullOrEmpty(_self);
 		}
 
+		[global::OpenPCR.Migration("31a000a4-f6e8-4deb-ade4-7de32230acc9")]
 		public static string Format(this string _self, params object[] _args)
 		{
 			return string.Format(_self, _args);
@@ -50,6 +51,7 @@ namespace Elements
 			_self.transform.position = new Vector3(position.x, _y, position.z);
 		}
 
+		[global::OpenPCR.Migration("112a216f-b742-4ef2-9196-21c27c7d21f6")]
 		public static void SetWorldPosX(this Transform _self, float _x)
 		{
 			Vector3 position = _self.position;
@@ -63,6 +65,7 @@ namespace Elements
 			_self.gameObject.SetActive(_isActive);
 		}
 
+		[global::OpenPCR.Migration("8477d033-32bb-4bb8-9512-38ddaf5049d4")]
 		public static void SetActiveWithCheck(this GameObject _self, bool _isActive)
 		{
 			if (_self != null)
@@ -130,12 +133,14 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("2516aa8c-1b93-4c0e-9389-2b96ea34b11d")]
 		public static void AddIfNoContains<T>(this List<T> _list, T _value)
 		{
 			if (!_list.Contains(_value))
 				_list.Add(_value);
 		}
 
+		[global::OpenPCR.Migration("a5582e29-2ee6-47c9-86f5-7117c32332fe")]
 		public static void AddRangeIfNoContains<T>(this List<T> _list, List<T> _add)
 		{
 			for (int i = 0; i < _add.Count; i++)

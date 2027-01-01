@@ -4,6 +4,7 @@ namespace Elements
 {
 	public class BattleVoiceFlagManager
 	{
+		[global::OpenPCR.Migration("4dbb6168-aa49-45d0-a062-04185edfeafb")]
 		public bool IsPlayed(int _unitId, int _groupId, SoundManager.eVoiceType _voiceType, bool _isEnemy = false)
 		{
 			if (_isEnemy)

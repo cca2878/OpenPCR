@@ -66,6 +66,7 @@ namespace Elements
 			return currentNode.Get<T>();
 		}
 
+		[global::OpenPCR.Migration("4c574f0a-3d8e-4b9e-9358-6d148d9abef0")]
 		public T Get<T>(string _key)
 		{
 			if (currentNode == null)

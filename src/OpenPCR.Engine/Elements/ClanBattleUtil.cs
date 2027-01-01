@@ -35,6 +35,7 @@ namespace Elements
 			return master.masterClanBattle2MapData.GetListWithClanBattleId(_clanBattleId).Cast<InterfaceClanBattleMapData>();
 		}
 
+		[global::OpenPCR.Migration("52867937-8b56-454b-ba45-dc8d0a36e4d4")]
 		public static bool IsMatchMapData(InterfaceClanBattleMapData _mapData, int _lapNum, int _phase)
 		{
 			if (_mapData.Phase != _phase)

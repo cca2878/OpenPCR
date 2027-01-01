@@ -26,6 +26,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("c96a98a4-0ec6-4336-94f9-403e5a9e410b")]
 		private static bool isTutorialExec(TutorialDefine.eTutorial _tutorialId)
 		{
 			if (ManagerSingleton<TutorialManager>.Instance == null) return false;
@@ -36,11 +37,13 @@ namespace Elements
 		[global::OpenPCR.ImplicitMigration("4c013a5f-aca9-4719-9d75-c47ffbd8764b")]
 		public static bool IsStartTutorial => isTutorialExec(TutorialDefine.eTutorial.GAME_START);
 
+		[global::OpenPCR.Migration("e172588f-51a9-4055-8afa-eefe51e0e594")]
 		public TutorialManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.TutorialManager::.ctor()", "body migration pending");
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.TutorialManager::.ctor() (tutorial bootstrap)");
 		}
-		protected override void onInit() => global::OpenPCR.MigrationPending.Throw("Elements.TutorialManager.onInit()", "behavior migration pending");
+		[global::OpenPCR.Migration("96684174-be60-4257-b8bb-bc2ae7de6edd")]
+		protected override void onInit() => throw new global::OpenPCR.OutOfBoundaryException("Elements.TutorialManager::onInit():System.Void (tutorial bootstrap)");
 
 	}
 }

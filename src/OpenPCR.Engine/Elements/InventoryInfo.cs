@@ -13,11 +13,13 @@ namespace Elements
 		public DuplicateUnitInfo ExchangeData { get; private set; }
 		public ExtraEquipInfo ExEquip { get; private set; }
 
+		[global::OpenPCR.Migration("7d038711-bf34-4dfb-a2ad-2b6e223b54f3")]
 		public InventoryInfo()
 		{
 			initializeInventoryInfo();
 		}
 
+		[global::OpenPCR.Migration("75da0260-ade6-4bac-bdaa-c17c4fed9f82")]
 		private void initializeInventoryInfo()
 		{
 			Id = 0;

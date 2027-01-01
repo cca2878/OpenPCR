@@ -19,6 +19,7 @@ namespace Elements
 
 		private static readonly string SOUND_PLAY_SPEED_CATEGORY = "SpeedControl";
 
+		[global::OpenPCR.Migration("412b31b3-cc75-4cdf-ae98-8966bb7b0aed")]
 		public void PlaySpecialVoice(int _groupId, int _groupUnitId, eVoiceType _type, int _index)
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("SoundManager.PlaySpecialVoice: Native audio/resource playback production; caller group selection, condition and RNG remain real.");
@@ -113,8 +114,12 @@ namespace Elements
 
 			public string CueName { get; private set; }
 
+			[global::OpenPCR.Migration("a93711a8-32ed-41ab-9dd4-c6bf824312bd")]
 			public SoundParam(string _cueSheetName, string _cueName)
-			{ throw new global::OpenPCR.MigrationPendingException("Elements.SoundManager\u002BSoundParam::.ctor(System.String,System.String)", "Behavior implementation is not available."); }
+			{
+				CueSheetName = _cueSheetName;
+				CueName = _cueName;
+			}
 		}
 
 		public static readonly Dictionary<eBGM, SoundParam> BGM_PARAM_DICT = new Dictionary<eBGM, SoundParam>
@@ -126,6 +131,10 @@ namespace Elements
 			{
 				eBGM.HOME,
 				new SoundParam("preinstall", "bgm_M36_02_division")
+			},
+			{
+				eBGM.HOME_UNIT_APPEAR,
+				new SoundParam("bgm_M45", "bgm_M45_dear_degree")
 			},
 			{
 				eBGM.UNIT,
@@ -206,6 +215,22 @@ namespace Elements
 			{
 				eBGM.GRAND_ARENA_BATTLE_3,
 				new SoundParam("bgm_M17", "bgm_M17_03")
+			},
+			{
+				eBGM.COLOSSEUM,
+				new SoundParam("bgm_MC044", "bgm_MC044")
+			},
+			{
+				eBGM.COLOSSEUM_BATTLE,
+				new SoundParam("bgm_MC045", "bgm_MC045")
+			},
+			{
+				eBGM.DOME,
+				new SoundParam("bgm_MC044", "bgm_MC044")
+			},
+			{
+				eBGM.DOME_BATTLE,
+				new SoundParam("bgm_MC045", "bgm_MC045")
 			},
 			{
 				eBGM.GACHA,
@@ -326,6 +351,82 @@ namespace Elements
 			{
 				eBGM.MINIGAME_SRT_TOP,
 				new SoundParam("bgm_M273", "bgm_M273")
+			},
+			{
+				eBGM.TALENT_QUEST,
+				new SoundParam("bgm_MC130", "bgm_MC130")
+			},
+			{
+				eBGM.TALENT_QUEST_BATTLE_FIRE,
+				new SoundParam("bgm_MC131", "bgm_MC131")
+			},
+			{
+				eBGM.TALENT_QUEST_BATTLE_WATER,
+				new SoundParam("bgm_MC132", "bgm_MC132")
+			},
+			{
+				eBGM.TALENT_QUEST_BATTLE_WIND,
+				new SoundParam("bgm_MC133", "bgm_MC133")
+			},
+			{
+				eBGM.TALENT_QUEST_BATTLE_LIGHT,
+				new SoundParam("bgm_MC134", "bgm_MC134")
+			},
+			{
+				eBGM.TALENT_QUEST_BATTLE_DARK,
+				new SoundParam("bgm_MC135", "bgm_MC135")
+			},
+			{
+				eBGM.KNIGHT_ENHANCE_TOP,
+				new SoundParam("bgm_MC129", "bgm_MC129")
+			},
+			{
+				eBGM.ABYSS_TOP_FIRE,
+				new SoundParam("bgm_MC165", "bgm_MC165")
+			},
+			{
+				eBGM.ABYSS_TOP_WATER,
+				new SoundParam("bgm_MC166", "bgm_MC166")
+			},
+			{
+				eBGM.ABYSS_TOP_WIND,
+				new SoundParam("bgm_MC167", "bgm_MC167")
+			},
+			{
+				eBGM.ABYSS_TOP_LIGHT,
+				new SoundParam("bgm_MC168", "bgm_MC168")
+			},
+			{
+				eBGM.ABYSS_TOP_DARK,
+				new SoundParam("bgm_MC169", "bgm_MC169")
+			},
+			{
+				eBGM.ALCES_TOP,
+				new SoundParam("bgm_MC190", "bgm_MC190")
+			},
+			{
+				eBGM.MIRAGE,
+				new SoundParam("bgm_MC191", "bgm_MC191")
+			},
+			{
+				eBGM.INVASION,
+				new SoundParam("bgm_MC278C", "bgm_MC278C")
+			},
+			{
+				eBGM.HUNT,
+				new SoundParam("bgm_MC044", "bgm_MC044")
+			},
+			{
+				eBGM.SFC_ADVANCE_CAMPAIGN,
+				new SoundParam("bgm_M35", "bgm_M35")
+			},
+			{
+				eBGM.SFC_EMPRESS,
+				new SoundParam("bgm_MC358B", "bgm_MC358B")
+			},
+			{
+				eBGM.EMPRESS_MAIN_BOSS_DEFEAT_ADV,
+				new SoundParam("bgm_MC368A", "bgm_MC368A_Inter")
 			},
 			{
 				eBGM.NONE,
@@ -629,6 +730,62 @@ namespace Elements
 			{
 				eSE.BTL_HIT_MISORA,
 				new SoundParam("se_battle", "se_btl_hit_misora")
+			},
+			{
+				eSE.BTL_HIT_VIKALA,
+				new SoundParam("se_battle", "se_btl_hit_empty")
+			},
+			{
+				eSE.BTL_HIT_WATER_GUN,
+				new SoundParam("se_battle", "se_btl_hit_watergun_1")
+			},
+			{
+				eSE.BTL_HIT_SWIM_WAND_1,
+				new SoundParam("se_battle", "se_btl_hit_swimwand_1")
+			},
+			{
+				eSE.CARAVAN_GACHA,
+				new SoundParam("se_caravan", "se_caravan_gacha")
+			},
+			{
+				eSE.CARAVAN_CHANGE_COIN,
+				new SoundParam("se_caravan", "se_caravan_change_coin")
+			},
+			{
+				eSE.CARAVAN_TREASURE_SLIDE,
+				new SoundParam("se_caravan", "se_caravan_treasure_slide")
+			},
+			{
+				eSE.CARAVAN_TREASURE_RESULT_LAST_UI,
+				new SoundParam("se_caravan", "se_caravan_treasure_result_last_ui")
+			},
+			{
+				eSE.TALENT_LEVEL_ENHANCE,
+				new SoundParam("se_knight_enhance", "se_talent_level_enhance")
+			},
+			{
+				eSE.TALENT_SKILL_ENHANCE,
+				new SoundParam("se_knight_enhance", "se_talent_skill_enhance")
+			},
+			{
+				eSE.TEAM_SKILL_ENHANCE,
+				new SoundParam("se_knight_enhance", "se_team_skill_enhance")
+			},
+			{
+				eSE.PRINCESS_KNIGHT_RANK_ENHANCE,
+				new SoundParam("se_knight_enhance", "se_princess_knight_rank_enhance")
+			},
+			{
+				eSE.PRINCESS_KNIGHT_RANK_RANKUP,
+				new SoundParam("se_knight_enhance", "se_princess_knight_rank_rankup")
+			},
+			{
+				eSE.TALENT_QUEST_BOSS_CLEAR,
+				new SoundParam("se_abyss_quest", "se_abyss_boss_clear")
+			},
+			{
+				eSE.ABYSS_GAUGE_CHARGE,
+				new SoundParam("se_abyss", "se_abyss_gauge_charge")
 			}
 		};
 		private Dictionary<eSE, eSEPartial> PARAM_SEPARTIAL_TYPE_DICT = new Dictionary<eSE, eSEPartial>
@@ -844,6 +1001,10 @@ namespace Elements
 			{
 				eSE.BTL_ARENA_SKIP,
 				eSEPartial.BTL_ARENA_SKIP
+			},
+			{
+				eSE.BTL_RELIC_HIT,
+				eSEPartial.BTL_RELIC_HIT
 			},
 			{
 				eSE.SYS_ARENA_RANK_UP,
@@ -1082,6 +1243,10 @@ namespace Elements
 				eSEPartial.GACHA_TRANSITION
 			},
 			{
+				eSE.GACHA_SCROLL,
+				eSEPartial.GACHA_SCROLL
+			},
+			{
 				eSE.ROOM_OBJECT_LEVEL_UP,
 				eSEPartial.ROOM_OBJECT_LEVEL_UP
 			},
@@ -1114,6 +1279,10 @@ namespace Elements
 				eSEPartial.TOWER_REACH_02
 			},
 			{
+				eSE.TOWER_REACH_APEX,
+				eSEPartial.TOWER_REACH_03
+			},
+			{
 				eSE.TOWER_FLOOR_CHANGE_HORIZON,
 				eSEPartial.TOWER_EXWINDOW
 			},
@@ -1132,6 +1301,10 @@ namespace Elements
 			{
 				eSE.TOWER_REACH_TOP,
 				eSEPartial.TOWER_REACHTOP
+			},
+			{
+				eSE.TOWER_CLEAR_APEX,
+				eSEPartial.TOWER_REACHAPEX
 			},
 			{
 				eSE.TOWER_CLOISTER_RELEASE,
@@ -1167,6 +1340,9 @@ namespace Elements
 		private AudioPlayback lastPlayedBgm = AudioPlayback.Error(SoundGroup.Bgm);
 		private AudioPlayback lastPlayedJingle = AudioPlayback.Error(SoundGroup.Bgm);
 		private AudioPlayback lastPlayedVoice = AudioPlayback.Error(SoundGroup.Voice);
+		private int singleChannelEnvChannel = -1;
+		private string singleChannelEnvCueName = string.Empty;
+		private string singleChannelEnvSavedCueName = string.Empty;
 		private static readonly Dictionary<eJINGLE, SoundParam> JINGLE_PARAM_DICT = new Dictionary<eJINGLE, SoundParam>
 		{
 			{
@@ -1225,58 +1401,6 @@ namespace Elements
 				new SoundParam("preinstall", "se_sys_button")
 			},
 			{
-				eSEPartial.FX_SKILL_HEAL_DRAIN,
-				new SoundParam("se_battle", "fx_skill_heal_drain")
-			},
-			{
-				eSEPartial.FX_SKILL_HEAL_ENERGY,
-				new SoundParam("se_battle", "fx_skill_heal_energy")
-			},
-			{
-				eSEPartial.BTL_DAMAGE,
-				new SoundParam("se_battle", "se_btl_damage")
-			},
-			{
-				eSEPartial.FX_SKILL_HEAL2,
-				new SoundParam("se_battle", "fx_skill_heal2")
-			},
-			{
-				eSEPartial.HIT_DARK,
-				new SoundParam("se_battle", "hit_dark")
-			},
-			{
-				eSEPartial.HIT_FIRE,
-				new SoundParam("se_battle", "hit_fire")
-			},
-			{
-				eSEPartial.HIT_LIGHT,
-				new SoundParam("se_battle", "hit_light")
-			},
-			{
-				eSEPartial.BTL_BUTTON_SKILL,
-				new SoundParam("se_battle", "se_btl_button_skill")
-			},
-			{
-				eSEPartial.HIT_NON,
-				new SoundParam("se_battle", "hit_non")
-			},
-			{
-				eSEPartial.HIT_WATER,
-				new SoundParam("se_battle", "hit_water")
-			},
-			{
-				eSEPartial.HIT_WIND,
-				new SoundParam("se_battle", "hit_wind")
-			},
-			{
-				eSEPartial.FX_STATE_SILENCE,
-				new SoundParam("se_battle", "fx_state_silence")
-			},
-			{
-				eSEPartial.FX_HIT_SLEEP,
-				new SoundParam("se_battle", "fx_hit_sleep")
-			},
-			{
 				eSEPartial.FX_STATE_BARRIER,
 				new SoundParam("se_battle", "fx_state_barrier")
 			},
@@ -1287,78 +1411,6 @@ namespace Elements
 			{
 				eSEPartial.FX_STATE_BONDAGE,
 				new SoundParam("se_battle", "fx_state_bondage")
-			},
-			{
-				eSEPartial.BTL_BOSS_APPEAR,
-				new SoundParam("se_battle", "se_btl_boss_appear")
-			},
-			{
-				eSEPartial.BTL_HIT_ARROW_1,
-				new SoundParam("se_battle", "se_btl_hit_arrow_1")
-			},
-			{
-				eSEPartial.DIE,
-				new SoundParam("se_battle", "die")
-			},
-			{
-				eSEPartial.BTL_HIT_AX_1,
-				new SoundParam("se_battle", "se_btl_hit_ax_1")
-			},
-			{
-				eSEPartial.BTL_HIT_KNUCKLE_1,
-				new SoundParam("se_battle", "se_btl_hit_knuckle_1")
-			},
-			{
-				eSEPartial.BTL_FIREARM_ARROW_1,
-				new SoundParam("se_battle", "se_btl_firearm_arrow_1")
-			},
-			{
-				eSEPartial.BTL_HIT_LONGSWORD_1,
-				new SoundParam("se_battle", "se_btl_hit_longsword_1")
-			},
-			{
-				eSEPartial.BTL_HIT_SHORTSWORD_1,
-				new SoundParam("se_battle", "se_btl_hit_shortsword_1")
-			},
-			{
-				eSEPartial.BTL_HIT_SPEAR_1,
-				new SoundParam("se_battle", "se_btl_hit_spear_1")
-			},
-			{
-				eSEPartial.BTL_HIT_SWORD_1,
-				new SoundParam("se_battle", "se_btl_hit_sword_1")
-			},
-			{
-				eSEPartial.BTL_HIT_WAND_1,
-				new SoundParam("se_battle", "se_btl_hit_wand_1")
-			},
-			{
-				eSEPartial.BTL_HIT_BITE_1,
-				new SoundParam("se_battle", "se_btl_hit_bite_1")
-			},
-			{
-				eSEPartial.BTL_HIT_COMMON_1,
-				new SoundParam("se_battle", "se_btl_hit_common_1")
-			},
-			{
-				eSEPartial.BTL_HIT_COMMON_2,
-				new SoundParam("se_battle", "se_btl_hit_common_2")
-			},
-			{
-				eSEPartial.BTL_HIT_EXPLO_1,
-				new SoundParam("se_battle", "se_btl_hit_explo_1")
-			},
-			{
-				eSEPartial.BTL_HIT_HAMMER_1,
-				new SoundParam("se_battle", "se_btl_hit_hammer_1")
-			},
-			{
-				eSEPartial.BTL_HIT_SCRATCH_2,
-				new SoundParam("se_battle", "se_btl_hit_scratch_2")
-			},
-			{
-				eSEPartial.BTL_HIT_SCRATCH_1,
-				new SoundParam("se_battle", "se_btl_hit_scratch_1")
 			},
 			{
 				eSEPartial.FX_STATE_CURSE,
@@ -1393,32 +1445,48 @@ namespace Elements
 				new SoundParam("se_battle", "fx_state_poison")
 			},
 			{
+				eSEPartial.FX_STATE_VENOM,
+				new SoundParam("se_battle", "fx_state_venom")
+			},
+			{
 				eSEPartial.FX_STATE_SLOW,
 				new SoundParam("se_battle", "fx_state_slow")
 			},
 			{
-				eSEPartial.FIREBALL_BLUE_BODY,
-				new SoundParam("se_battle", "fireball_blue_body")
+				eSEPartial.FX_STATE_SILENCE,
+				new SoundParam("se_battle", "fx_state_silence")
+			},
+			{
+				eSEPartial.FX_HIT_SLEEP,
+				new SoundParam("se_battle", "fx_hit_sleep")
+			},
+			{
+				eSEPartial.FX_STATE_SEAL,
+				new SoundParam("se_battle", "fx_state_seal")
+			},
+			{
+				eSEPartial.FX_STATE_CONFUSION,
+				new SoundParam("se_battle", "fx_state_confusion")
+			},
+			{
+				eSEPartial.FX_STATE_INVISIBLE,
+				new SoundParam("se_battle", "fx_state_invisible")
+			},
+			{
+				eSEPartial.SP_SHADOW_SPAWN_0600,
+				new SoundParam("se_battle", "sp_shadow_spawn_0600")
 			},
 			{
 				eSEPartial.BUFF1_BLUE,
 				new SoundParam("se_battle", "buff1_blue")
 			},
 			{
-				eSEPartial.FX_BUFF,
-				new SoundParam("se_battle", "fx_buff")
-			},
-			{
-				eSEPartial.FX_DEBUFF,
-				new SoundParam("se_battle", "fx_debuff")
-			},
-			{
-				eSEPartial.BTL_DIE_FADEOUT,
-				new SoundParam("se_battle", "se_btl_die_fadeout")
-			},
-			{
 				eSEPartial.BUFF1_GREEN,
 				new SoundParam("se_battle", "buff1_green")
+			},
+			{
+				eSEPartial.BUFF1_PINK,
+				new SoundParam("se_battle", "buff1_pink")
 			},
 			{
 				eSEPartial.BUFF1_PURPLE,
@@ -1433,24 +1501,80 @@ namespace Elements
 				new SoundParam("se_battle", "buff1_yellow")
 			},
 			{
-				eSEPartial.BTL_BATTLE_START,
-				new SoundParam("se_battle", "se_btl_battle_start")
+				eSEPartial.FX_BUFF,
+				new SoundParam("se_battle", "fx_buff")
+			},
+			{
+				eSEPartial.FX_DEBUFF,
+				new SoundParam("se_battle", "fx_debuff")
+			},
+			{
+				eSEPartial.HIT_DARK,
+				new SoundParam("se_battle", "hit_dark")
+			},
+			{
+				eSEPartial.HIT_FIRE,
+				new SoundParam("se_battle", "hit_fire")
+			},
+			{
+				eSEPartial.HIT_LIGHT,
+				new SoundParam("se_battle", "hit_light")
+			},
+			{
+				eSEPartial.HIT_NON,
+				new SoundParam("se_battle", "hit_non")
+			},
+			{
+				eSEPartial.HIT_WATER,
+				new SoundParam("se_battle", "hit_water")
+			},
+			{
+				eSEPartial.HIT_WIND,
+				new SoundParam("se_battle", "hit_wind")
+			},
+			{
+				eSEPartial.FX_SKILL_HEAL_DRAIN,
+				new SoundParam("se_battle", "fx_skill_heal_drain")
+			},
+			{
+				eSEPartial.FX_SKILL_HEAL_ENERGY_DRAIN,
+				new SoundParam("se_battle", "fx_skill_heal_energy_drain")
+			},
+			{
+				eSEPartial.FX_SKILL_HEAL_ENERGY,
+				new SoundParam("se_battle", "fx_skill_heal_energy")
+			},
+			{
+				eSEPartial.FX_SKILL_HEAL2,
+				new SoundParam("se_battle", "fx_skill_heal2")
+			},
+			{
+				eSEPartial.SKILL_HEAL3,
+				new SoundParam("se_battle", "skill_heal3")
+			},
+			{
+				eSEPartial.FIREBALL_BLUE_BODY,
+				new SoundParam("se_battle", "fireball_blue_body")
+			},
+			{
+				eSEPartial.FIREBALL_GREEN_BODY,
+				new SoundParam("se_battle", "fireball_green_body")
 			},
 			{
 				eSEPartial.FIREBALL_PINK_BODY,
 				new SoundParam("se_battle", "fireball_pink_body")
 			},
 			{
-				eSEPartial.BTL_DROP_BOX,
-				new SoundParam("se_battle", "se_btl_drop_box")
+				eSEPartial.FIREBALL_PURPLE_BODY,
+				new SoundParam("se_battle", "fireball_purple_body")
 			},
 			{
-				eSEPartial.BTL_DROP_MANA,
-				new SoundParam("se_battle", "se_btl_drop_mana")
+				eSEPartial.FIREBALL_RED_BODY,
+				new SoundParam("se_battle", "fireball_red_body")
 			},
 			{
-				eSEPartial.BTL_GET_BOX_MANA,
-				new SoundParam("se_battle", "se_btl_get_box_mana")
+				eSEPartial.FIREBALL_YELLOW_BODY,
+				new SoundParam("se_battle", "fireball_yellow_body")
 			},
 			{
 				eSEPartial.FX_SKILLEXE1_DARK,
@@ -1475,58 +1599,6 @@ namespace Elements
 			{
 				eSEPartial.FX_SKILLEXE1_WIND,
 				new SoundParam("se_battle", "fx_skillexe1_wind")
-			},
-			{
-				eSEPartial.BUFF1_PINK,
-				new SoundParam("se_battle", "buff1_pink")
-			},
-			{
-				eSEPartial.FIREBALL_GREEN_BODY,
-				new SoundParam("se_battle", "fireball_green_body")
-			},
-			{
-				eSEPartial.FIREBALL_PURPLE_BODY,
-				new SoundParam("se_battle", "fireball_purple_body")
-			},
-			{
-				eSEPartial.FIREBALL_RED_BODY,
-				new SoundParam("se_battle", "fireball_red_body")
-			},
-			{
-				eSEPartial.FIREBALL_YELLOW_BODY,
-				new SoundParam("se_battle", "fireball_yellow_body")
-			},
-			{
-				eSEPartial.THRUST_RED,
-				new SoundParam("se_battle", "thrust_red")
-			},
-			{
-				eSEPartial.THRUST__PINK,
-				new SoundParam("se_battle", "thrust__pink")
-			},
-			{
-				eSEPartial.THRUST__PURPLE,
-				new SoundParam("se_battle", "thrust__purple")
-			},
-			{
-				eSEPartial.THRUST__YELLOW,
-				new SoundParam("se_battle", "thrust__yellow")
-			},
-			{
-				eSEPartial.THRUST__BLUE,
-				new SoundParam("se_battle", "thrust__blue")
-			},
-			{
-				eSEPartial.THRUST__GREEN,
-				new SoundParam("se_battle", "thrust__green")
-			},
-			{
-				eSEPartial.FX_ATTACK_FIELD_MAGICCIRCLE_0001,
-				new SoundParam("se_battle", "fx_attack_field_magiccircle_0001")
-			},
-			{
-				eSEPartial.FX_CONTINUOUS_ATTACK_NEARBY,
-				new SoundParam("se_battle", "fx_continuous_attack_nearby")
 			},
 			{
 				eSEPartial.FX_SKILLEXE1_DARK_SHORT,
@@ -1581,6 +1653,234 @@ namespace Elements
 				new SoundParam("se_battle", "fx_skillexe1_dark_short_0")
 			},
 			{
+				eSEPartial.THRUST_RED,
+				new SoundParam("se_battle", "thrust_red")
+			},
+			{
+				eSEPartial.THRUST__PINK,
+				new SoundParam("se_battle", "thrust__pink")
+			},
+			{
+				eSEPartial.THRUST__PURPLE,
+				new SoundParam("se_battle", "thrust__purple")
+			},
+			{
+				eSEPartial.THRUST__YELLOW,
+				new SoundParam("se_battle", "thrust__yellow")
+			},
+			{
+				eSEPartial.THRUST__BLUE,
+				new SoundParam("se_battle", "thrust__blue")
+			},
+			{
+				eSEPartial.THRUST__GREEN,
+				new SoundParam("se_battle", "thrust__green")
+			},
+			{
+				eSEPartial.FX_ATTACK_FIELD_MAGICCIRCLE_0001,
+				new SoundParam("se_battle", "fx_attack_field_magiccircle_0001")
+			},
+			{
+				eSEPartial.FX_CONTINUOUS_ATTACK_NEARBY,
+				new SoundParam("se_battle", "fx_continuous_attack_nearby")
+			},
+			{
+				eSEPartial.MULTI_TARGETS_BREAK,
+				new SoundParam("se_battle", "multi_targets_break")
+			},
+			{
+				eSEPartial.MULTI_TARGETS_REVIVAL,
+				new SoundParam("se_battle", "multi_targets_revival")
+			},
+			{
+				eSEPartial.MULTI_TARGETS_START,
+				new SoundParam("se_battle", "multi_targets_start")
+			},
+			{
+				eSEPartial.BTL_FIREARM_ARROW_1,
+				new SoundParam("se_battle", "se_btl_firearm_arrow_1")
+			},
+			{
+				eSEPartial.DIE,
+				new SoundParam("se_battle", "die")
+			},
+			{
+				eSEPartial.BTL_DIE_FADEOUT,
+				new SoundParam("se_battle", "se_btl_die_fadeout")
+			},
+			{
+				eSEPartial.BTL_HIT_ARROW_1,
+				new SoundParam("se_battle", "se_btl_hit_arrow_1")
+			},
+			{
+				eSEPartial.BTL_HIT_AX_1,
+				new SoundParam("se_battle", "se_btl_hit_ax_1")
+			},
+			{
+				eSEPartial.BTL_HIT_AX_2,
+				new SoundParam("se_battle", "se_btl_hit_ax_2")
+			},
+			{
+				eSEPartial.BTL_HIT_KNUCKLE_1,
+				new SoundParam("se_battle", "se_btl_hit_knuckle_1")
+			},
+			{
+				eSEPartial.BTL_HIT_SHORTSWORD_1,
+				new SoundParam("se_battle", "se_btl_hit_shortsword_1")
+			},
+			{
+				eSEPartial.BTL_HIT_SWORD_1,
+				new SoundParam("se_battle", "se_btl_hit_sword_1")
+			},
+			{
+				eSEPartial.BTL_HIT_LONGSWORD_1,
+				new SoundParam("se_battle", "se_btl_hit_longsword_1")
+			},
+			{
+				eSEPartial.BTL_HIT_SPEAR_1,
+				new SoundParam("se_battle", "se_btl_hit_spear_1")
+			},
+			{
+				eSEPartial.BTL_DAMAGE,
+				new SoundParam("se_battle", "se_btl_damage")
+			},
+			{
+				eSEPartial.BTL_HIT_WAND_1,
+				new SoundParam("se_battle", "se_btl_hit_wand_1")
+			},
+			{
+				eSEPartial.BTL_HIT_BITE_1,
+				new SoundParam("se_battle", "se_btl_hit_bite_1")
+			},
+			{
+				eSEPartial.BTL_HIT_COMMON_1,
+				new SoundParam("se_battle", "se_btl_hit_common_1")
+			},
+			{
+				eSEPartial.BTL_HIT_COMMON_2,
+				new SoundParam("se_battle", "se_btl_hit_common_2")
+			},
+			{
+				eSEPartial.BTL_HIT_EXPLO_1,
+				new SoundParam("se_battle", "se_btl_hit_explo_1")
+			},
+			{
+				eSEPartial.BTL_HIT_HAMMER_1,
+				new SoundParam("se_battle", "se_btl_hit_hammer_1")
+			},
+			{
+				eSEPartial.BTL_HIT_SCRATCH_2,
+				new SoundParam("se_battle", "se_btl_hit_scratch_2")
+			},
+			{
+				eSEPartial.BTL_HIT_SCRATCH_1,
+				new SoundParam("se_battle", "se_btl_hit_scratch_1")
+			},
+			{
+				eSEPartial.BTLE_HIT_DUALSWORD_1,
+				new SoundParam("se_battle", "se_btle_hit_dualsword_1")
+			},
+			{
+				eSEPartial.BTL_HIT_DUALKNUCKLE_1,
+				new SoundParam("se_battle", "se_btl_hit_dualknuckle_1")
+			},
+			{
+				eSEPartial.BTL_HIT_SLINGSHOT_1,
+				new SoundParam("se_battle", "se_btl_hit_slingshot_1")
+			},
+			{
+				eSEPartial.BTL_HIT_GLORY_1,
+				new SoundParam("se_battle", "se_btl_hit_glory_1")
+			},
+			{
+				eSEPartial.BTL_HIT_CROSSBOW_1,
+				new SoundParam("se_battle", "se_btl_hit_crossbow_1")
+			},
+			{
+				eSEPartial.BTL_HIT_HORN_1,
+				new SoundParam("se_battle", "se_btl_hit_horn_1")
+			},
+			{
+				eSEPartial.BTL_HIT_PEN_1,
+				new SoundParam("se_battle", "se_btl_hit_pen_1")
+			},
+			{
+				eSEPartial.BTL_HIT_WING,
+				new SoundParam("se_battle", "se_btl_hit_wing")
+			},
+			{
+				eSEPartial.BTL_HIT_AMES,
+				new SoundParam("se_battle", "se_btl_hit_ames")
+			},
+			{
+				eSEPartial.BTL_HIT_KAISER,
+				new SoundParam("se_battle", "se_btl_hit_kaiser")
+			},
+			{
+				eSEPartial.BTL_HIT_WATERGUN_1,
+				new SoundParam("se_battle", "se_btl_hit_watergun_1")
+			},
+			{
+				eSEPartial.BTL_HALLOWEEN_BATTLE_START,
+				new SoundParam("se_battle", "se_btl_halloween_battle_start")
+			},
+			{
+				eSEPartial.BTL_DROP_BOX,
+				new SoundParam("se_battle", "se_btl_drop_box")
+			},
+			{
+				eSEPartial.BTL_DROP_MANA,
+				new SoundParam("se_battle", "se_btl_drop_mana")
+			},
+			{
+				eSEPartial.BTL_GET_BOX_MANA,
+				new SoundParam("se_battle", "se_btl_get_box_mana")
+			},
+			{
+				eSEPartial.BTL_NORMAL_BOX_01,
+				new SoundParam("se_battle", "se_btl_normal_box_01")
+			},
+			{
+				eSEPartial.BTL_BRONZE_BOX_01,
+				new SoundParam("se_battle", "se_btl_bronze_box_01")
+			},
+			{
+				eSEPartial.BTL_SILVER_BOX_01,
+				new SoundParam("se_battle", "se_btl_silver_box_01")
+			},
+			{
+				eSEPartial.BTL_GOLD_BOX_01,
+				new SoundParam("se_battle", "se_btl_gold_box_01")
+			},
+			{
+				eSEPartial.BTL_SILVER_BOX_02,
+				new SoundParam("se_battle", "se_btl_silver_box_02")
+			},
+			{
+				eSEPartial.BTL_GOLD_BOX_02,
+				new SoundParam("se_battle", "se_btl_gold_box_02")
+			},
+			{
+				eSEPartial.BTL_BUTTON_SKILL,
+				new SoundParam("se_battle", "se_btl_button_skill")
+			},
+			{
+				eSEPartial.BTL_BATTLE_START,
+				new SoundParam("se_battle", "se_btl_battle_start")
+			},
+			{
+				eSEPartial.BTL_BOSS_APPEAR,
+				new SoundParam("se_battle", "se_btl_boss_appear")
+			},
+			{
+				eSEPartial.BTL_RESULT_FAILED,
+				new SoundParam("se_battle", "se_btl_result_failed")
+			},
+			{
+				eSEPartial.BTL_RESULT_DEFEAT,
+				new SoundParam("se_battle", "se_btl_result_defeat")
+			},
+			{
 				eSEPartial.BTL_RESULT_GAGE_UP,
 				new SoundParam("se_battle", "se_btl_result_gage_up")
 			},
@@ -1621,68 +1921,28 @@ namespace Elements
 				new SoundParam("se_battle", "se_btl_support_gauge")
 			},
 			{
-				eSEPartial.FX_STATE_SEAL,
-				new SoundParam("se_battle", "fx_state_seal")
-			},
-			{
 				eSEPartial.BTL_NEXTWAVE,
 				new SoundParam("se_battle", "se_btl_nextwave")
 			},
 			{
-				eSEPartial.BTL_RESULT_FAILED,
-				new SoundParam("se_battle", "se_btl_result_failed")
+				eSEPartial.BTL_NEXTMODE_01,
+				new SoundParam("se_battle", "se_btl_nextmode_01")
 			},
 			{
-				eSEPartial.BTL_RESULT_DEFEAT,
-				new SoundParam("se_battle", "se_btl_result_defeat")
+				eSEPartial.BTL_ARENA_SKIP,
+				new SoundParam("se_battle", "se_btl_arena_skip")
 			},
 			{
 				eSEPartial.BTL_CLAN_RESULT,
 				new SoundParam("se_battle", "se_btl_clan_result")
 			},
 			{
-				eSEPartial.BTL_CLAN_CP_UP,
-				new SoundParam("se_battle", "se_btl_clan_cp_up")
-			},
-			{
 				eSEPartial.BTL_CLAN_GAGE_UP,
 				new SoundParam("se_battle", "se_btl_clan_gage_up")
 			},
 			{
-				eSEPartial.BTL_TOWER_TIMEUP,
-				new SoundParam("se_battle", "se_btl_tower_timeup")
-			},
-			{
-				eSEPartial.BTL_BRONZE_BOX_01,
-				new SoundParam("se_battle", "se_btl_bronze_box_01")
-			},
-			{
-				eSEPartial.BTL_GOLD_BOX_01,
-				new SoundParam("se_battle", "se_btl_gold_box_01")
-			},
-			{
-				eSEPartial.BTL_GOLD_BOX_02,
-				new SoundParam("se_battle", "se_btl_gold_box_02")
-			},
-			{
-				eSEPartial.BTL_TOWER_TIMEUP_COUNT,
-				new SoundParam("se_battle", "se_btl_tower_timeup_count")
-			},
-			{
-				eSEPartial.BTL_SILVER_BOX_01,
-				new SoundParam("se_battle", "se_btl_silver_box_01")
-			},
-			{
-				eSEPartial.BTL_SILVER_BOX_02,
-				new SoundParam("se_battle", "se_btl_silver_box_02")
-			},
-			{
-				eSEPartial.BTL_NORMAL_BOX_01,
-				new SoundParam("se_battle", "se_btl_normal_box_01")
-			},
-			{
-				eSEPartial.BTL_HALLOWEEN_BATTLE_START,
-				new SoundParam("se_battle", "se_btl_halloween_battle_start")
+				eSEPartial.BTL_CLAN_CP_UP,
+				new SoundParam("se_battle", "se_btl_clan_cp_up")
 			},
 			{
 				eSEPartial.BTL_HALLOWEEN_RESULT_WIN,
@@ -1693,32 +1953,12 @@ namespace Elements
 				new SoundParam("se_battle", "se_btl_halloween_result_lose")
 			},
 			{
-				eSEPartial.BTL_NEXTMODE_01,
-				new SoundParam("se_battle", "se_btl_nextmode_01")
+				eSEPartial.BTL_TOWER_TIMEUP,
+				new SoundParam("se_battle", "se_btl_tower_timeup")
 			},
 			{
-				eSEPartial.SP_SHADOW_SPAWN_0600,
-				new SoundParam("se_battle", "sp_shadow_spawn_0600")
-			},
-			{
-				eSEPartial.FX_STATE_CONFUSION,
-				new SoundParam("se_battle", "fx_state_confusion")
-			},
-			{
-				eSEPartial.FX_STATE_VENOM,
-				new SoundParam("se_battle", "fx_state_venom")
-			},
-			{
-				eSEPartial.MULTI_TARGETS_BREAK,
-				new SoundParam("se_battle", "multi_targets_break")
-			},
-			{
-				eSEPartial.MULTI_TARGETS_REVIVAL,
-				new SoundParam("se_battle", "multi_targets_revival")
-			},
-			{
-				eSEPartial.MULTI_TARGETS_START,
-				new SoundParam("se_battle", "multi_targets_start")
+				eSEPartial.BTL_TOWER_TIMEUP_COUNT,
+				new SoundParam("se_battle", "se_btl_tower_timeup_count")
 			},
 			{
 				eSEPartial.BTL_CLAN_RESULT_REWARD,
@@ -1733,44 +1973,52 @@ namespace Elements
 				new SoundParam("se_battle", "se_btl_clan_exbattle_start")
 			},
 			{
-				eSEPartial.BTL_CLAN_EXBATTLE_AWAKE_FINISH,
-				new SoundParam("se_battle", "se_btl_clan_exbattle_awake_finish")
-			},
-			{
 				eSEPartial.BTL_CLAN_EXBATTLE_AWAKE_LOOP,
 				new SoundParam("se_battle", "se_btl_clan_exbattle_awake_loop")
 			},
 			{
-				eSEPartial.BTL_MMAP_RESULT,
-				new SoundParam("se_battle", "se_btl_mmap_result")
+				eSEPartial.BTL_CLAN_EXBATTLE_AWAKE_FINISH,
+				new SoundParam("se_battle", "se_btl_clan_exbattle_awake_finish")
 			},
 			{
 				eSEPartial.BTL_MMAP_START,
 				new SoundParam("se_battle", "se_btl_mmap_start")
 			},
 			{
+				eSEPartial.BTL_MMAP_RESULT,
+				new SoundParam("se_battle", "se_btl_mmap_result")
+			},
+			{
 				eSEPartial.BTL_MMAP_WIN,
 				new SoundParam("se_battle", "se_btl_mmap_win")
 			},
 			{
-				eSEPartial.BTL_ARENA_SKIP,
-				new SoundParam("se_battle", "se_btl_arena_skip")
+				eSEPartial.BTL_SP_DUNGEON_ANNIHILATION_ROCK,
+				new SoundParam("se_battle", "se_btl_sp_dungeon_annihilation_rock")
 			},
 			{
-				eSEPartial.BTLE_HIT_DUALSWORD_1,
-				new SoundParam("se_battle", "se_btle_hit_dualsword_1")
+				eSEPartial.BTL_TALENT_BONUS_ONE,
+				new SoundParam("se_battle", "se_btl_talent_bonus_one")
 			},
 			{
-				eSEPartial.BTL_HIT_DUALKNUCKLE_1,
-				new SoundParam("se_battle", "se_btl_hit_dualknuckle_1")
+				eSEPartial.BTL_TALENT_BONUS_TWO,
+				new SoundParam("se_battle", "se_btl_talent_bonus_two")
 			},
 			{
-				eSEPartial.FX_SKILL_HEAL_ENERGY_DRAIN,
-				new SoundParam("se_battle", "fx_skill_heal_energy_drain")
+				eSEPartial.BTL_10047400_BATTLE_START,
+				new SoundParam("se_battle", "se_btl_10047400_battle_start")
 			},
 			{
-				eSEPartial.SKILL_HEAL3,
-				new SoundParam("se_battle", "skill_heal3")
+				eSEPartial.BTL_10047400_BATTLE_WIN,
+				new SoundParam("se_battle", "se_btl_10047400_battle_win")
+			},
+			{
+				eSEPartial.BTL_10047400_BATTLE_RESULT,
+				new SoundParam("se_battle", "se_btl_10047400_battle_result")
+			},
+			{
+				eSEPartial.BTL_RELIC_HIT,
+				new SoundParam("se_battle", "se_btl_relic_hit")
 			},
 			{
 				eSEPartial.SYS_MEMORYPIECE_RARITY_01,
@@ -2173,6 +2421,10 @@ namespace Elements
 				new SoundParam("se_common", "se_sys_ties_rank_up")
 			},
 			{
+				eSEPartial.SYS_CHAR_LEVEL_LIMIT,
+				new SoundParam("se_common", "se_sys_char_level_limit")
+			},
+			{
 				eSEPartial.SYS_LOGIN_BIRTHDAY_01,
 				new SoundParam("se_common", "se_sys_login_birthday_01")
 			},
@@ -2193,36 +2445,32 @@ namespace Elements
 				new SoundParam("se_common", "se_sys_login_birthday_blow_candle")
 			},
 			{
-				eSEPartial.PRIZEGACHA_1ST_GRADE,
-				new SoundParam("se_gacha", "se_prizegacha_1st_grade")
+				eSEPartial.SYS_LOGIN_BIRTHDAY_CALENDAR_BRUSH,
+				new SoundParam("se_common", "se_sys_login_birthday_calendar_brush")
 			},
 			{
-				eSEPartial.PRIZEGACHA_2ND_GRADE,
-				new SoundParam("se_gacha", "se_prizegacha_2nd_grade")
+				eSEPartial.SYS_LOGIN_BIRTHDAY_CALENDAR_3NOTE,
+				new SoundParam("se_common", "se_sys_login_birthday_calendar_3note")
 			},
 			{
-				eSEPartial.PRIZEGACHA_CARDOPEN,
-				new SoundParam("se_gacha", "se_prizegacha_cardopen")
+				eSEPartial.SYS_LOGIN_BIRTHDAY_CALENDAR_APPLAUSE,
+				new SoundParam("se_common", "se_sys_login_birthday_calendar_applause")
 			},
 			{
-				eSEPartial.PRIZEGACHA_GOLDCARD,
-				new SoundParam("se_gacha", "se_prizegacha_goldcard")
+				eSEPartial.SYS_LOGIN_BIRTHDAY_CALENDAR_COMPLETE,
+				new SoundParam("se_common", "se_sys_login_birthday_calendar_complete")
 			},
 			{
-				eSEPartial.PRIZEGACHA_3RD_GRADE,
-				new SoundParam("se_gacha", "se_prizegacha_3rd_grade")
+				eSEPartial.SYS_LOGIN_BIRTHDAY_CALENDAR_SMALLBRUSH,
+				new SoundParam("se_common", "se_sys_login_birthday_calendar_smallbrush")
+			},
+			{
+				eSEPartial.SYS_LOGIN_BIRTHDAY_CALENDAR_WHITEOUT,
+				new SoundParam("se_common", "se_sys_login_birthday_calendar_whiteout")
 			},
 			{
 				eSEPartial.GACHA_RAINBOW_OPEN_01,
 				new SoundParam("se_gacha", "se_gacha_rainbow_open_01")
-			},
-			{
-				eSEPartial.PRIZEGACHA_CIRCLE,
-				new SoundParam("se_gacha", "se_prizegacha_circle")
-			},
-			{
-				eSEPartial.GACHA_BONUS_01,
-				new SoundParam("se_gacha", "se_gacha_bonus_01")
 			},
 			{
 				eSEPartial.GACHA_PAPER_MOVE_01,
@@ -2237,20 +2485,32 @@ namespace Elements
 				new SoundParam("se_gacha", "se_gacha_transition")
 			},
 			{
-				eSEPartial.GAHCA_NORMAL_APPEAR,
-				new SoundParam("se_gacha", "se_gahca_normal_appear")
-			},
-			{
-				eSEPartial.GAHCA_NORMAL_OPEN,
-				new SoundParam("se_gacha", "se_gahca_normal_open")
-			},
-			{
 				eSEPartial.GACHA_WHOOSH,
 				new SoundParam("se_gacha", "se_gacha_whoosh")
 			},
 			{
 				eSEPartial.GACHA_PAPER_PASTING_SILVER,
 				new SoundParam("se_gacha", "se_gacha_paper_pasting_silver")
+			},
+			{
+				eSEPartial.GACHA_PAPER_PASTING_GOLD,
+				new SoundParam("se_gacha", "se_gacha_paper_pasting_gold")
+			},
+			{
+				eSEPartial.GACHA_PAPER_PASTING_RAINBOW,
+				new SoundParam("se_gacha", "se_gacha_paper_pasting_rainbow")
+			},
+			{
+				eSEPartial.GACHA_SKIP,
+				new SoundParam("se_gacha", "se_gacha_skip")
+			},
+			{
+				eSEPartial.GAHCA_NORMAL_APPEAR,
+				new SoundParam("se_gacha", "se_gahca_normal_appear")
+			},
+			{
+				eSEPartial.GAHCA_NORMAL_OPEN,
+				new SoundParam("se_gacha", "se_gahca_normal_open")
 			},
 			{
 				eSEPartial.GAHCA_NORMAL_OPEN_02,
@@ -2261,16 +2521,68 @@ namespace Elements
 				new SoundParam("se_gacha", "se_gahca_normal_shake")
 			},
 			{
-				eSEPartial.GACHA_PAPER_PASTING_RAINBOW,
-				new SoundParam("se_gacha", "se_gacha_paper_pasting_rainbow")
+				eSEPartial.PRIZEGACHA_1ST_GRADE,
+				new SoundParam("se_gacha", "se_prizegacha_1st_grade")
 			},
 			{
-				eSEPartial.GACHA_PAPER_PASTING_GOLD,
-				new SoundParam("se_gacha", "se_gacha_paper_pasting_gold")
+				eSEPartial.PRIZEGACHA_2ND_GRADE,
+				new SoundParam("se_gacha", "se_prizegacha_2nd_grade")
 			},
 			{
-				eSEPartial.GACHA_SKIP,
-				new SoundParam("se_gacha", "se_gacha_skip")
+				eSEPartial.PRIZEGACHA_3RD_GRADE,
+				new SoundParam("se_gacha", "se_prizegacha_3rd_grade")
+			},
+			{
+				eSEPartial.PRIZEGACHA_CARDOPEN,
+				new SoundParam("se_gacha", "se_prizegacha_cardopen")
+			},
+			{
+				eSEPartial.PRIZEGACHA_GOLDCARD,
+				new SoundParam("se_gacha", "se_prizegacha_goldcard")
+			},
+			{
+				eSEPartial.PRISEGACHA_SPECIAL_CARD,
+				new SoundParam("se_gacha", "se_prisegacha_special_card")
+			},
+			{
+				eSEPartial.PRISEGACHA_SPECIAL_APPEAR,
+				new SoundParam("se_gacha", "se_prisegacha_special_appear")
+			},
+			{
+				eSEPartial.PRISEGACHA_SPECIAL_RESULT,
+				new SoundParam("se_gacha", "se_prisegacha_special_result")
+			},
+			{
+				eSEPartial.PRISEGACHA_SPECIAL_1005801,
+				new SoundParam("se_gacha", "se_prisegacha_special_1005801")
+			},
+			{
+				eSEPartial.PRISEGACHA_SPECIAL_1005901,
+				new SoundParam("se_gacha", "se_prisegacha_special_1005901")
+			},
+			{
+				eSEPartial.PRISEGACHA_SPECIAL_1006001,
+				new SoundParam("se_gacha", "se_prisegacha_special_1006001")
+			},
+			{
+				eSEPartial.PRISEGACHA_SPECIAL_1006401,
+				new SoundParam("se_gacha", "se_prisegacha_special_1006401")
+			},
+			{
+				eSEPartial.PRIZEGACHA_CIRCLE,
+				new SoundParam("se_gacha", "se_prizegacha_circle")
+			},
+			{
+				eSEPartial.GACHA_BONUS_01,
+				new SoundParam("se_gacha", "se_gacha_bonus_01")
+			},
+			{
+				eSEPartial.GACHA_AMESPRIZE,
+				new SoundParam("se_gacha", "se_gacha_amesprize")
+			},
+			{
+				eSEPartial.GACHA_SCROLL,
+				new SoundParam("se_gacha", "se_gacha_scroll")
 			},
 			{
 				eSEPartial.ROOM_OBJECT_LEVEL_UP,
@@ -2305,6 +2617,10 @@ namespace Elements
 				new SoundParam("se_tower", "se_tower_exwindow")
 			},
 			{
+				eSEPartial.TOWER_FLOOR_01,
+				new SoundParam("se_tower", "se_tower_floor_01")
+			},
+			{
 				eSEPartial.TOWER_FLOOR_02,
 				new SoundParam("se_tower", "se_tower_floor_02")
 			},
@@ -2315,10 +2631,6 @@ namespace Elements
 			{
 				eSEPartial.TOWER_REACH_02,
 				new SoundParam("se_tower", "se_tower_reach_02")
-			},
-			{
-				eSEPartial.TOWER_FLOOR_01,
-				new SoundParam("se_tower", "se_tower_floor_01")
 			},
 			{
 				eSEPartial.TOWER_REACHTOP,
@@ -2335,12 +2647,20 @@ namespace Elements
 			{
 				eSEPartial.TOWER_RELEASE_01,
 				new SoundParam("se_tower", "se_tower_release_01")
+			},
+			{
+				eSEPartial.TOWER_REACH_03,
+				new SoundParam("se_tower", "se_tower_reach_03")
+			},
+			{
+				eSEPartial.TOWER_REACHAPEX,
+				new SoundParam("se_tower", "se_tower_reachapex")
 			}
 		};
 
+		[global::OpenPCR.Migration("4b799c24-49f6-4b5b-80b7-ac3b497db94f")]
 		public SoundManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.SoundManager::.ctor()", "body migration pending");
 		}
 
 		[global::OpenPCR.Migration("9049c00d-7c95-430f-98d0-d032eb7b0576")]
@@ -2375,6 +2695,7 @@ namespace Elements
 			cuteAudioManager.Enable3dListener(isEnable: false);
 		}
 
+		[global::OpenPCR.Migration("b8ad0ca0-996a-467a-9c20-525c541d391a")]
 		private AudioPlayback playSe(string _cueSheet, string _cueName, bool _loop)
 		{
 			if (string.IsNullOrEmpty(_cueName))
@@ -2385,6 +2706,7 @@ namespace Elements
 			return cuteAudioManager.Play(SoundGroup.Se, _cueSheet, _cueName, _loop);
 		}
 
+		[global::OpenPCR.Migration("4b961ef1-7ad0-4f79-9bbc-01aa2a66be79")]
 		private AudioPlayback playJingle(string _cueSheet, string _cueName, bool _loop, float _fadeTime)
 		{
 			if (string.IsNullOrEmpty(_cueName))
@@ -2395,6 +2717,7 @@ namespace Elements
 			return cuteAudioManager.PlayCrossFade(SoundGroup.Bgm, _cueSheet, _cueName, _loop, _fadeTime);
 		}
 
+		[global::OpenPCR.Migration("8c46fa79-e24d-41a2-b6d8-cfc4c235ac9f")]
 		private SoundParam getSoundParam(eSE _type)
 		{
 			eSEPartial value = eSEPartial.NONE;
@@ -2411,30 +2734,37 @@ namespace Elements
 			return value2;
 		}
 
+		[global::OpenPCR.Migration("f618d925-8aa9-4912-9b27-e6706d67e584")]
 		private static SoundParam searchSoundParam(eJINGLE _jingle)
 		{
 			return JINGLE_PARAM_DICT[_jingle];
 		}
 
+		[global::OpenPCR.Migration("765d13b7-dece-481c-a650-8226e9008bad")]
 		private static SoundParam searchSoundParam(eSEPartial _se)
 		{
-			if ((uint)(_se - 287) <= 1u)
+			if (_se == eSEPartial.SKILL || _se == eSEPartial.NONE)
 			{
 				return null;
 			}
 
 			return SE_PARAM_DICT[_se];
 		}
-		protected override void onInit() => global::OpenPCR.MigrationPending.Throw("Elements.SoundManager.onInit()", "behavior migration pending");
+
+		[global::OpenPCR.Migration("ee966e00-6601-48d1-b52a-e1ce612e3654")]
+		protected override void onInit() =>
+			throw new global::OpenPCR.OutOfBoundaryException("SoundManager.onInit: client volume and mute settings.");
 
 		private class SEDictComparer : global::System.Collections.Generic.IEqualityComparer<eSEPartial>
 		{
+			[global::OpenPCR.Migration("8eb10e2d-4c07-4f32-94ad-04aec4b4dfdc")]
 			public SEDictComparer()
 			{
-				throw new global::OpenPCR.MigrationPendingException("Elements.SoundManager\u002BSEDictComparer::.ctor()", "Behavior implementation is not available.");
 			}
 
+			[global::OpenPCR.Migration("99a0969c-9c1f-40be-9262-75a934aef9cc")]
 			public bool Equals(eSEPartial x, eSEPartial y) => x == y;
+			[global::OpenPCR.Migration("c823fae4-793a-449b-a55e-3a931e77df48")]
 			public int GetHashCode(eSEPartial obj) => (int)obj;
 		}
 
@@ -2444,14 +2774,16 @@ namespace Elements
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.SoundManager::PlaySeFromName(System.String,System.String,System.Boolean):OpenPCR.Foundation.Audio.AudioPlayback: runtime capability is unavailable.");
 		}
 
+		[global::OpenPCR.Migration("8ccab95a-eebd-4995-bc18-b7b5caa0de5a")]
 		public AudioPlayback PlayVoice(int _id, eVoiceType _type, int _index = 0)
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.SoundManager::PlayVoice(System.Int32,Elements.SoundManager+eVoiceType,System.Int32):OpenPCR.Foundation.Audio.AudioPlayback", "voice selection RNG requires Native migration before hardware boundary");
+			throw new global::OpenPCR.OutOfBoundaryException("SoundManager.PlayVoice: client cue sheet and playback handle.");
 		}
 
+		[global::OpenPCR.Migration("906549be-94c5-49fe-a72e-58bbca9a4b56")]
 		public void StopSe(AudioPlayback _audioPlayback, float _fadeTime = 0f)
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.SoundManager::StopSe(OpenPCR.Foundation.Audio.AudioPlayback,System.Single):System.Void", "audio state and timing require Native migration before hardware boundary");
+			throw new global::OpenPCR.OutOfBoundaryException("SoundManager.StopSe: stopping an active client playback handle.");
 		}
 
 	}

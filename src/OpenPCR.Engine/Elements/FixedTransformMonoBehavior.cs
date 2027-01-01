@@ -63,6 +63,7 @@ namespace Elements
 			{
 				[global::OpenPCR.Migration("5040db20-8b8d-49bb-84c8-8898d5512b23")]
 				get => TargetTransform.lossyScale;
+				[global::OpenPCR.Migration("57216f20-9d1e-4357-bbd4-1669d1601791")]
 				private set { }
 			}
 
@@ -120,6 +121,7 @@ namespace Elements
 				return transformRaw;
 			}
 
+			[global::OpenPCR.Migration("6034dd90-6c8b-433b-b290-ed22b0a3a50b")]
 			set
 			{
 			}
@@ -142,6 +144,7 @@ namespace Elements
 			transformRaw = null;
 		}
 
+		[global::OpenPCR.Migration("4f674105-686e-4594-a6e5-b3cfc0b99238")]
 		public void SetLocalPosX(float _x)
 		{
 			transform.SetLocalPosX(_x);

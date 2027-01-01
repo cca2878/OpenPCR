@@ -28,6 +28,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("de1aaece-771c-4e80-a8cd-54071a54c700")]
 		public void Reset()
 		{
 			foreach (int item in new List<int>(skillReserves.Keys))

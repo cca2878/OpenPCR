@@ -8,6 +8,7 @@ namespace Elements
 		private IBattleManagerForPartsBossGauge battleManager;
 
 
+		[global::OpenPCR.Migration("2803dc71-c634-49ef-9964-b4bc8cd5250c")]
 		private void Awake()
 		{
 			battleManager = this.CreateSingletonTree().Get<BattleManager>();

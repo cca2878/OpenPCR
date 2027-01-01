@@ -12,11 +12,13 @@ namespace Elements
 		public global::System.Int32 Status2 { get; private set; }
 		public global::System.Int32 Status3 { get; private set; }
 
+		[global::OpenPCR.Migration("4cefa193-d249-4576-a831-78a103efccb8")]
 		public UnlockRarity6Slot()
 		{
 			initializeUnlockRarity6Slot();
 		}
 
+		[global::OpenPCR.Migration("0560b4a8-fdbb-401b-92d5-1c324b9d5315")]
 		private void initializeUnlockRarity6Slot()
 		{
 			QuestClear = 0;

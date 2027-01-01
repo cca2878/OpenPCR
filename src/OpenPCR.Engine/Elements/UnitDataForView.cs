@@ -18,11 +18,13 @@ namespace Elements
 		public List<ExtraEquipSlot> ExEquipSlot { get; private set; }
 		public List<ExtraEquipSlot> CbExEquipSlot { get; private set; }
 
+		[global::OpenPCR.Migration("004246f8-4a88-44c7-bc14-3f50909236d4")]
 		public UnitDataForView()
 		{
 			initializeUnitDataForView();
 		}
 
+		[global::OpenPCR.Migration("a93e6fef-6988-4c21-b6e4-a030a9d2feb7")]
 		private void initializeUnitDataForView()
 		{
 			Id = 0;
@@ -35,6 +37,8 @@ namespace Elements
 			UniqueEquipSlot = new List<EquipSlot>();
 			ExEquipSlot = new List<ExtraEquipSlot>();
 			CbExEquipSlot = new List<ExtraEquipSlot>();
+			ConnectRank = 0;
+			ConnectRankLimit = 0;
 		}
 	}
 }

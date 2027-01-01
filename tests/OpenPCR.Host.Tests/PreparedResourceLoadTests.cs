@@ -1,11 +1,22 @@
 using System;
 using System.Collections.Generic;
+using Elements;
 using OpenPCR;
 
 internal static class PreparedResourceLoadTests
 {
 	internal static void Run(Action<bool, string> check)
 	{
+		long mixed = ResourceManager.CreateIndex(17, 3);
+		check(mixed == (3L << 30) + 17 && ResourceManager.CreateIndex(mixed, -1) == mixed, "Packed resource index changed.");
+		check(ResourceManager.MakePathNameByIndex("{1:D3}/{0:D2}", mixed | (7L << 50)) == "003/17", "High bits entered a resource path.");
+		check(ResourceDefineData.ResourceDefinePathToAssetName("Fx/A_BUNDLE/B/Foo.prefab") == "a/fx_a.unity3d" &&
+			ResourceDefineData.ResourceDefinePathToAssetName("Fx/A_BUNDLEROOT/B/Foo.prefab") == "a/fx_b.unity3d",
+			"Bundle folder rules must suppress the resource extension.");
+		check(ResourceDefineData.ResourceDefinePathToAssetName("Fx/X_BUNDLENAMECUT/Foo_Cut_Bar_Alpha.png") == "a/fx_foo.png.unity3d" &&
+			ResourceDefineData.ResourceDefinePathToAssetName("Fx/Foo_Mask_Alpha.png") == "a/fx_foo_mask_alpha.png.unity3d",
+			"Asset suffix or alpha-mask handling changed.");
+
 		var loader = new object(); var manager = new object(); var parent = new object();
 		var events = new List<string>();
 		var inputs = new List<(int Id, long Index, object? Parent)>();
@@ -30,6 +41,26 @@ internal static class PreparedResourceLoadTests
 			check(string.Join(",", events) == "instance:41:11,read:42:12,resource-callback,instance:43:13,instance-callback,complete", "Callback-free instantiation must retain shared request and completion ordering.");
 		}
 		finally { PreparedBattleResourceLoads.Release(loader, manager); PreparedResourceInputBinding.Release(manager); }
+
+		var owner = new ResourceManager();
+		events.Clear();
+		try
+		{
+			PreparedBattleResourceLoads.Bind(loader, owner, (_, _, _) => throw new InvalidOperationException(),
+				(_, index, required) => { events.Add($"{index}/{required}"); return new object(); });
+			owner.AddLoadResourceId(eResourceId.FX_BUFF, 1, _ =>
+			{
+				owner.StartLoad(() => events.Add("second"));
+				owner.AddLoadResourceId(eResourceId.FX_BUFF, _isNothingToError: false);
+			});
+			owner.StartLoad(() =>
+			{
+				events.Add("first");
+				owner.AddLoadResourceId(eResourceId.FX_DEBUFF, 2);
+			});
+			check(string.Join(",", events) == "1/True,0/False,first,2/True,second", "Queued work must run before each pending completion, even during a nested StartLoad.");
+		}
+		finally { PreparedBattleResourceLoads.Release(loader, owner); }
 
 		// Reuse both keys after releasing the first session, so these inputs cannot leak into later tests.
 		var failure = new InvalidOperationException("Synthetic instance producer failure.");

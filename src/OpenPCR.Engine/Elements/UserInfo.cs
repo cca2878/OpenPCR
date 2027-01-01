@@ -18,12 +18,17 @@ namespace Elements
 		public global::System.Int64 StaminaFullRecoveryTime { get; private set; }
 		public global::System.Int32 ArenaRank { get; private set; }
 		public global::System.Int32 InviteAcceptFlag { get; private set; }
+		public long RegTime { get; private set; }
+		public System.Collections.Generic.List<PlayerFrameData> MyProfilePictureFrameList { get; private set; }
+		public int MyProfilePictureFrame { get; private set; }
 
+		[global::OpenPCR.Migration("ae86ba46-a30d-4019-a7de-280ccdbbcc4f")]
 		public UserInfo()
 		{
 			initializeUserInfo();
 		}
 
+		[global::OpenPCR.Migration("572d12e9-083e-4914-b402-5d9e7165726b")]
 		private void initializeUserInfo()
 		{
 			ViewerId = 0;
@@ -39,6 +44,9 @@ namespace Elements
 			StaminaFullRecoveryTime = 0L;
 			ArenaRank = 0;
 			InviteAcceptFlag = 0;
+			RegTime = 0;
+			MyProfilePictureFrameList = new System.Collections.Generic.List<PlayerFrameData>();
+			MyProfilePictureFrame = 0;
 		}
 	}
 }

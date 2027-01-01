@@ -9,9 +9,9 @@ namespace Elements
 		public int Seed { get; set; }
 		public int SelectedEnemyIndex { get; set; }
 
+		[global::OpenPCR.Migration("4c28df44-4902-4594-8618-88a6c691e72d")]
 		public ArenaParametersBase()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.ArenaParametersBase::.ctor()", "body migration pending");
 		}
 	}
 }

@@ -22,11 +22,13 @@ namespace Elements
 		public List<ExtraEquipSlot> CbExEquipSlot { get; private set; }
 		public List<PartsInfo> PartsList { get; private set; }
 
+		[global::OpenPCR.Migration("90db5461-b091-4c9c-a185-7c038c37173e")]
 		public DungeonUnit()
 		{
 			initializeDungeonUnit();
 		}
 
+		[global::OpenPCR.Migration("7007fc9d-5fc5-4e57-9248-ffbf30cf25e7")]
 		private void initializeDungeonUnit()
 		{
 			UnitId = 0;
@@ -38,6 +40,8 @@ namespace Elements
 			Level = 0;
 			Rarity = 0;
 			PromotionLevel = 0;
+			ConnectRank = 0;
+			ConnectRankLimit = 0;
 			SkinData = null;
 			UniqueEquipSlot = new List<EquipSlot>();
 			ExEquipSlot = new List<ExtraEquipSlot>();

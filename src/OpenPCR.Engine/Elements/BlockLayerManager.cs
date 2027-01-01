@@ -13,7 +13,9 @@ namespace Elements
 		{
 
 
+			[global::OpenPCR.Migration("fb36869c-bc74-4349-8463-24ba791a564c")]
 			public bool Equals(eColliderType _x, eColliderType _y) => _x == _y;
+			[global::OpenPCR.Migration("2389a4f8-7745-425f-946b-0a6f9fdf2184")]
 			public int GetHashCode(eColliderType _obj) => (int)_obj;
 		}
 
@@ -38,74 +40,38 @@ namespace Elements
 
 		public Dictionary<eColliderType, bool> depthDictionary = new Dictionary<eColliderType, bool>(new eColliderType_DictComparer())
 		{
-			{
-				(eColliderType)0,
-				false
-			},
-			{
-				(eColliderType)1,
-				false
-			},
-			{
-				(eColliderType)2,
-				false
-			},
-			{
-				(eColliderType)3,
-				false
-			},
-			{
-				(eColliderType)4,
-				false
-			},
-			{
-				(eColliderType)5,
-				false
-			},
-			{
-				(eColliderType)6,
-				true
-			},
-			{
-				(eColliderType)7,
-				false
-			},
-			{
-				(eColliderType)8,
-				true
-			},
-			{
-				(eColliderType)9,
-				true
-			},
-			{
-				(eColliderType)10,
-				true
-			},
-			{
-				(eColliderType)11,
-				true
-			},
-			{
-				(eColliderType)12,
-				true
-			},
+			{ eColliderType.COMMON_MAIN, false },
+			{ eColliderType.COMMON_SUB, false },
+			{ eColliderType.TUTORIAL, false },
+			{ eColliderType.CONTENT_RELEASE, false },
+			{ eColliderType.LOAD, false },
+			{ eColliderType.CONNECT, false },
+			{ eColliderType.DIALOG, true },
+			{ eColliderType.DOWNLOAD, false },
+			{ eColliderType.BUTTON, true },
+			{ eColliderType.NON_LOGIC, true },
+			{ eColliderType.CLAN_BATTLE, true },
+			{ eColliderType.GAME_EXIT, true },
+			{ eColliderType.PERMISSION, true },
+			{ eColliderType.COMMON_FRONT, true }
 		};
-		[SerializeField]
-		private GameObject backObj;
-		[global::OpenPCR.Runtime.Api.SerializeField]
-		private UITexture backTexture;
-		[global::OpenPCR.Runtime.Api.SerializeField]
-		private UITexture frontTexture;
 		private static readonly Vector2 BLOCK_COLLIDER_SIZE = new Vector2(4000f, 4000f);
 		[SerializeField]
+		private GameObject backObj;
+		[SerializeField]
 		private GameObject frontObj;
+		[SerializeField]
+		private UITexture backTexture;
+		[SerializeField]
+		private UITexture frontTexture;
 		private BoxCollider[] colliderArray;
+		[global::OpenPCR.Migration("0be115dc-7ff4-49cf-8120-697da7f55014")]
 		public BlockLayerManager()
 		{
 		}
 
 
+		[global::OpenPCR.Migration("6c5624bc-5bb3-4a4c-8258-4e6f5d277ab5")]
 		public void SetEnabled(eColliderType _colliderType, bool _enable)
 		{
 			colliderArray[(int)_colliderType].enabled = _enable;
@@ -117,7 +83,7 @@ namespace Elements
 			}
 			else
 			{
-				for (int i = 0; i < 13; i++)
+				for (int i = 0; i < (int)eColliderType.MAX; i++)
 				{
 					if (colliderArray[i].enabled && depthDictionary[(eColliderType)i] == flag)
 					{
@@ -143,6 +109,7 @@ namespace Elements
 			SetEnabled(eColliderType.BUTTON, _isEnabled);
 		}
 
+		[global::OpenPCR.Migration("784f9854-dc58-4671-b199-3854a6f0114b")]
 		protected override void onInit()
 		{
 			Func<UITexture, BoxCollider> createCollider = uiTexture =>
@@ -152,8 +119,8 @@ namespace Elements
 				collider.enabled = false;
 				return collider;
 			};
-			colliderArray = new BoxCollider[13];
-			for (int i = 0; i < 13; i++)
+			colliderArray = new BoxCollider[(int)eColliderType.MAX];
+			for (int i = 0; i < (int)eColliderType.MAX; i++)
 				colliderArray[i] = createCollider(depthDictionary[(eColliderType)i] ? frontTexture : backTexture);
 		}
 

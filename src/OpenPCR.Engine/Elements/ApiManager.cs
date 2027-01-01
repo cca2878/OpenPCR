@@ -26,6 +26,7 @@ namespace Elements
 		[global::OpenPCR.ImplicitMigration("c387be95-81ed-44cb-841d-b62241aadc09")]
 		public int TaskCount => throw new global::OpenPCR.OutOfBoundaryException("Elements.ApiManager::TaskCount");
 
+		[global::OpenPCR.Migration("23b1ac07-64b3-4df1-8c51-51fa2901a442")]
 		public ApiManager()
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.ApiManager constructor: Native initializes network task queue and DateTime.Now throttle state before singleton base; network bootstrap producer outside static battle host");
@@ -68,6 +69,7 @@ namespace Elements
 			global::OpenPCR.PreparedBattleResultOutput.Capture(this, _clanBattleId, _phase, _orderNum, _battleLogId, _battleFinishUnit, _totalDamage);
 		}
 
+		[global::OpenPCR.Migration("01d09b9b-658f-4159-ad21-4470556e4d84")]
 		protected override void onInit()
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.ApiManager::onInit():System.Void: runtime capability is unavailable.");

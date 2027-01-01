@@ -97,6 +97,7 @@ namespace Elements
 			dicInstance.Remove(_key);
 		}
 
+		[global::OpenPCR.Migration("6e280e86-4bce-469e-88ed-7b672f65867d")]
 		public void AllRemoveInstance()
 		{
 			dicInstance.Clear();
@@ -109,6 +110,7 @@ namespace Elements
 			return getWithClassName<T>(className, this);
 		}
 
+		[global::OpenPCR.Migration("e08f832b-e987-443b-a6b2-ab858876409d")]
 		public T Get<T>(string _key)
 		{
 			return getWithClassName<T>(_key, this);

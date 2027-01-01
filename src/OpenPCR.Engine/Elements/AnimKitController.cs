@@ -54,11 +54,13 @@ namespace Elements
 
 		public Color CurColorOffset
 		{
+			[global::OpenPCR.Migration("370e0247-2164-46e5-a6ac-3e0e2dc2cd35")]
 			get
 			{
 				return colorShader.CurColorOffset;
 			}
 
+			[global::OpenPCR.Migration("476ab611-551f-4771-b292-59d23972a267")]
 			set
 			{
 				colorShader.CurColorOffset = value;
@@ -89,6 +91,7 @@ namespace Elements
 			ChangeShader(defaultShader);
 		}
 
+		[global::OpenPCR.Migration("5b0394d3-65fd-4de2-b1e7-aee591540c91")]
 		public void ChangeShader(Shader _shader)
 		{
 			curShader = _shader;
@@ -116,6 +119,7 @@ namespace Elements
 			return skeleton.data.IsAnimation(_animeName);
 		}
 
+		[global::OpenPCR.Migration("d52f7a21-9367-4afb-9396-4685544128c2")]
 		protected virtual void EntryCallBack()
 		{
 			startEndDelegate = delegate (TrackEntry _animationState)

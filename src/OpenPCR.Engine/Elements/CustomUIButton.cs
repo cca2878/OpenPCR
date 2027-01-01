@@ -16,8 +16,20 @@ namespace Elements
 		private List<EventDelegate> onPressNow;
 		private List<EventDelegate> onLongPress;
 		private List<EventDelegate> onPressDown;
-		[global::OpenPCR.Runtime.Api.SerializeField]
+		[SerializeField]
+		private string strButtonEffect;
+		[SerializeField]
+		private eButtonSE enabledSE;
+		[SerializeField]
+		private eButtonSE disabledSE;
+		[SerializeField]
 		private BoxCollider curBoxCollider;
+		[SerializeField]
+		private List<UIWidget> ignoreColorList;
+		private List<UIWidget> childUIWidgetList;
+		private List<Color> childColorList;
+		private List<UILabel> childUILabelList;
+		private List<Color> childOutlineColorList;
 		private ParticleSystem[] childParticleArray;
 		private bool initEnable;
 		private float pressStartActionInterval;
@@ -70,8 +82,9 @@ namespace Elements
 			}
 		}
 
-		public bool isCollider { get => curBoxCollider.enabled; set => curBoxCollider.enabled = value; }
+		public bool isCollider { [global::OpenPCR.Migration("98557d9e-5635-42c0-ba22-a0404f9f397a")] get => curBoxCollider.enabled; [global::OpenPCR.Migration("e63715f1-9a53-4ca1-8f05-5e282597fb12")] set => curBoxCollider.enabled = value; }
 
+		[global::OpenPCR.Migration("57029cee-a71e-4d41-b119-91ac1e6d26c1")]
 		public CustomUIButton()
 		{
 			flag = new BitArray(1);
@@ -79,25 +92,30 @@ namespace Elements
 			onPressNow = new List<EventDelegate>();
 			onLongPress = new List<EventDelegate>();
 			onPressDown = new List<EventDelegate>();
+			strButtonEffect = string.Empty;
+			ignoreColorList = new List<UIWidget>();
+			childUIWidgetList = new List<UIWidget>();
+			childColorList = new List<Color>();
+			childUILabelList = new List<UILabel>();
+			childOutlineColorList = new List<Color>();
 			initEnable = true;
 			actionInterval = 0.5f;
 			pressStartActionInterval = 0.5f;
 			pressEndActionInterval = 0.0625f;
 			changingDuration = 1f;
 			changeCoefficient = -0.4375f;
-			// Native child color/label output lists are excluded with their rendering consumers.
 		}
 
 		[global::OpenPCR.Migration("d7d0d65d-2f93-4163-8a9b-60603a04fa0f")]
 		public void ChangeEnabledSE(eButtonSE seType = eButtonSE.NONE)
 		{
-			global::OpenPCR.Presentation.Noop();
+			enabledSE = seType;
 		}
 
 		[global::OpenPCR.Migration("0a9c0385-8e52-4dcf-b9c9-2b6afe1141b2")]
 		public void ChangeDisabledSE(eButtonSE seType = eButtonSE.NONE)
 		{
-			global::OpenPCR.Presentation.Noop();
+			disabledSE = seType;
 		}
 
 		[global::OpenPCR.Migration("db8001af-59c1-438d-afc6-c5684c4ee316")]

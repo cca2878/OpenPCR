@@ -21,11 +21,13 @@ namespace Elements
 		public global::System.Int32 SuspendCount { get; private set; }
 		public global::System.Int32 Suspend { get; private set; }
 
+		[global::OpenPCR.Migration("6f5e22dd-d14d-48b2-90f3-cd9d667372b4")]
 		public BattleLogType()
 		{
 			initializeBattleLogType();
 		}
 
+		[global::OpenPCR.Migration("a0730f52-78d0-45a5-8492-2825e1a604ba")]
 		private void initializeBattleLogType()
 		{
 			Miss = 0;

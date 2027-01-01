@@ -7,9 +7,9 @@ namespace Elements
 	{
 		public UIWidget RedUi;
 		public UIPanel Panel;
+		[global::OpenPCR.Migration("3f9973de-059c-4e0c-bb31-0c2ef2bd91a4")]
 		public MultiTargetCursor()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.MultiTargetCursor::.ctor()", "body migration pending");
 		}
 	}
 }

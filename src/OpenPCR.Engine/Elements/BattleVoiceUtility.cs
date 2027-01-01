@@ -75,37 +75,42 @@ namespace Elements
 		private static IBattleManagerForBattleVoiceUtility staticBattleManager = null;
 
 		private static readonly Dictionary<eBattleCategory, List<int>> BORDER_UNIT_NUM = new Dictionary<eBattleCategory, List<int>>
-{
-	{ (eBattleCategory)0, new List<int> { 1, 2 } },
-	{ (eBattleCategory)10, new List<int> { 1, 2 } },
-	{ (eBattleCategory)56, new List<int> { 1, 2 } },
-	{ (eBattleCategory)3, new List<int> { 3, -1 } },
-	{ (eBattleCategory)24, new List<int> { 3, -1 } },
-	{ (eBattleCategory)7, new List<int> { 3, -1 } },
-	{ (eBattleCategory)1, new List<int> { 1, 2 } },
-	{ (eBattleCategory)9, new List<int> { 3, -1 } },
-	{ (eBattleCategory)2, new List<int> { 1, 2 } },
-	{ (eBattleCategory)30, new List<int> { 1, 2 } },
-	{ (eBattleCategory)11, new List<int> { 1, 2 } },
-	{ (eBattleCategory)14, new List<int> { 1, 2 } },
-	{ (eBattleCategory)15, new List<int> { 3, -1 } },
-	{ (eBattleCategory)21, new List<int> { 1, 2 } },
-	{ (eBattleCategory)36, new List<int> { 1, 2 } },
-	{ (eBattleCategory)37, new List<int> { 1, 2 } },
-	{ (eBattleCategory)38, new List<int> { 1, 2 } },
-	{ (eBattleCategory)31, new List<int> { 1, 2 } },
-	{ (eBattleCategory)32, new List<int> { 1, 2 } },
-	{ (eBattleCategory)59, new List<int> { 1, 2 } },
-	{ (eBattleCategory)60, new List<int> { 3, -1 } },
-};
+		{
+			{ eBattleCategory.QUEST, new List<int> { 1, 2 } },
+			{ eBattleCategory.HATSUNE_BATTLE, new List<int> { 1, 2 } },
+			{ eBattleCategory.SEVEN_QUEST, new List<int> { 1, 2 } },
+			{ eBattleCategory.ARENA, new List<int> { 3, -1 } },
+			{ eBattleCategory.FRIEND, new List<int> { 3, -1 } },
+			{ eBattleCategory.GRAND_ARENA, new List<int> { 3, -1 } },
+			{ eBattleCategory.TRAINING, new List<int> { 1, 2 } },
+			{ eBattleCategory.CLAN_BATTLE, new List<int> { 3, -1 } },
+			{ eBattleCategory.DUNGEON, new List<int> { 1, 2 } },
+			{ eBattleCategory.DUNGEON_SPECIAL, new List<int> { 1, 2 } },
+			{ eBattleCategory.HATSUNE_BOSS_BATTLE, new List<int> { 1, 2 } },
+			{ eBattleCategory.TOWER, new List<int> { 1, 2 } },
+			{ eBattleCategory.TOWER_EX, new List<int> { 3, -1 } },
+			{ eBattleCategory.TOWER_CLOISTER, new List<int> { 1, 2 } },
+			{ eBattleCategory.DIMENSION_FAULT, new List<int> { 1, 2 } },
+			{ eBattleCategory.DIMENSION_FAULT_REHEARSAL, new List<int> { 1, 2 } },
+			{ eBattleCategory.DIMENSION_FAULT_TREASURE, new List<int> { 1, 2 } },
+			{ eBattleCategory.TRIAL_BATTLE, new List<int> { 1, 2 } },
+			{ eBattleCategory.TRIAL_CLAN_BATTLE, new List<int> { 1, 2 } },
+			{ eBattleCategory.LABYRINTH, new List<int> { 1, 2 } },
+			{ eBattleCategory.LABYRINTH_EX, new List<int> { 3, -1 } },
+			{ eBattleCategory.INVASION_SINGLE, new List<int> { 1, 2 } },
+			{ eBattleCategory.INVASION_SINGLE_REHEARSAL, new List<int> { 1, 2 } },
+			{ eBattleCategory.INVASION_TRIPLE, new List<int> { 3, -1 } },
+			{ eBattleCategory.INVASION_TRIPLE_REHEARSAL, new List<int> { 3, -1 } },
+		};
 
 		public enum eConditionType { VICTORY = 0, NORMAL = 1, NARROW = 2, MAX = 3 }
 
+		[global::OpenPCR.Migration("781c7851-86c8-4538-ae05-8e17fd841465")]
 		private static eConditionType getWinCondition(List<UnitCtrl> _unitList, eBattleCategory _battleCategory)
 		{
 			List<int> borderUnitNum;
 			if (!BORDER_UNIT_NUM.TryGetValue(_battleCategory, out borderUnitNum))
-				borderUnitNum = BORDER_UNIT_NUM[(eBattleCategory)0];
+				borderUnitNum = BORDER_UNIT_NUM[eBattleCategory.QUEST];
 			int deadCount = _unitList.FindAll(e =>
 				(e.ComponentParameter.Hp == 0L || e.IsRecreated) && !e.IsSummonOrPhantom).Count;
 			if (deadCount < borderUnitNum[0]) return eConditionType.VICTORY;
@@ -113,6 +118,7 @@ namespace Elements
 			return eConditionType.NARROW;
 		}
 
+		[global::OpenPCR.Migration("d8ed62f5-5552-4b2f-8941-1ce5ea268626")]
 		private static void groupPlayVoice(int _groupId, int _groupUnitId, SoundManager.eVoiceType _voiceType, int _index)
 		{ ManagerSingleton<SoundManager>.Instance.PlaySpecialVoice(_groupId, _groupUnitId, _voiceType, _index); }
 
@@ -134,6 +140,7 @@ namespace Elements
 			staticBattleManager = null;
 		}
 
+		[global::OpenPCR.Migration("0a9b9f4f-054d-4240-a61d-58e1a7545df0")]
 		private static int getRandomNumber(int _min, int _max)
 		{
 			return unchecked(_min + (int)(Singleton<TempData>.Instance.XorShiftRandom.Next() % (long)unchecked(_max - _min)));
@@ -180,6 +187,7 @@ namespace Elements
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.BattleVoiceUtility.GetEnableGroupList: special voice Master group production");
 		}
 
+		[global::OpenPCR.Migration("ebf8e184-fa93-4ad6-8d98-5a631aab450a")]
 		public static void PlayWinVoice(List<UnitCtrl> _unitList, eBattleCategory _battleCategory, bool _isNormalOnly = false)
 		{
 			SoundManager sound = ManagerSingleton<SoundManager>.Instance;
@@ -271,7 +279,11 @@ namespace Elements
 
 		[global::OpenPCR.Migration("ef798942-b290-4343-b222-b5419b4f3434")]
 		public static void PlayWaveStartVoice(UnitCtrl _targetUnit)
-		{ if (!_targetUnit.GetIsMuteVoice()) throw new global::OpenPCR.OutOfBoundaryException("Prepared runtime requires an explicit muted wave-start voice output"); }
+		{
+			// SPECIAL_WAVE_START uses only the voice selector's XorShift stream.
+			if (!_targetUnit.GetIsMuteVoice())
+				throw new global::OpenPCR.OutOfBoundaryException("Wave-start voice requires the muted battle configuration.");
+		}
 
 		[global::OpenPCR.Migration("ac7fa826-0594-4b52-973d-08dd28d00b44")]
 		public static void PlayDialogueVoice(SoundManager.eVoiceType _voiceType, UnitCtrl _targetUnit, List<UnitCtrl> _otherUnitList, int _cutInGroupId = 0, int _groupUnitId = 0)

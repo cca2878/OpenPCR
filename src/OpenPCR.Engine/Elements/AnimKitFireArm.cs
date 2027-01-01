@@ -140,6 +140,9 @@ namespace Elements
 			unitSpineController.PlayAnimeNoOverlap(eAnimKitCharacterAnimeId.SUMMON_SKILL_EFFECT_WALK, skillId);
 			List<GameObject> list = (isLeftDir ? WalkEffectPrefabLeft : WalkEffectPrefab);
 			effectSmokeList = new List<SkillEffectCtrl>();
+			base.battleManager.AppendCoroutine(updatePosition(), ePauseType.SYSTEM, (base.Skill.BlackOutTime > 0f) ? base.owner : null);
+			if (base.battleManager.IsUbSkippingDuringBlackout) return;
+
 			for (int i = 0; i < list.Count; i++)
 			{
 				SkillEffectCtrl effect = battleEffectPool.GetEffect(list[i]);
@@ -152,8 +155,6 @@ namespace Elements
 				effect.ExecAppendCoroutine(base.owner);
 				effectSmokeList.Add(effect);
 			}
-
-			base.battleManager.AppendCoroutine(updatePosition(), ePauseType.SYSTEM, (base.Skill.BlackOutTime > 0f) ? base.owner : null);
 		}
 
 		[global::OpenPCR.Migration("ade62963-a5e8-420c-94f7-5674c502e603")]

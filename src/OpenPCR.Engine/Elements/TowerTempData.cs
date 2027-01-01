@@ -12,9 +12,10 @@ namespace Elements
 		public List<string> battleLogList;
 		public eBattleResult ReplayBackupTowerBattleResult = eBattleResult.INVALID_VALUE;
 
+		[global::OpenPCR.Migration("f88232be-0b13-4913-bfb6-be42be296d74")]
 		public TowerTempData()
 		{
-			throw new OpenPCR.MigrationPendingException("Elements.TowerTempData::.ctor()", "structure diagnostic remains after declaration migration");
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.TowerTempData::.ctor() (tower challenge)");
 		}
 	}
 }

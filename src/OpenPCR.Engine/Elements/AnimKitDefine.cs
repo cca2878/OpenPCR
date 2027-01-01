@@ -191,6 +191,9 @@ namespace Elements
 					return $"{index1:D7}_{animeName}";
 				case eAnimKitCharacterAnimeId.COMBINE_JOY_RESULT:
 					return string.Format("{0:D6}" + animeName + "{1:D6}", unitId, index1);
+				case eAnimKitCharacterAnimeId.CINEMA:
+					return string.Format("{0:D6}" + animeName + "{1:D4}", weaponId == 0 ? unitId : 0, index1);
+				case eAnimKitCharacterAnimeId.MINI_BANNER:
 				case eAnimKitCharacterAnimeId.SMILE:
 				case eAnimKitCharacterAnimeId.RARITYUP_POSING:
 				case eAnimKitCharacterAnimeId.MANA_IDLE:

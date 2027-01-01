@@ -104,7 +104,7 @@ namespace Elements
 			ProtectParts = new Dictionary<BasePartsData, BasePartsData>();
 			effectObjs = new List<SkillEffectCtrl>();
 			loopEffectObjs = new List<SkillEffectCtrl>();
-			BlackoutColor = new Color32(0, 0, 0, 245);
+			BlackoutColor = BattleDefine.DEFAULT_BLACK_OUT_COLOR;
 			CutInMovieFadeStartTime = 1.9f;
 			CutInMovieFadeDurationTime = 0.1f;
 			TrackDamageNum = true;

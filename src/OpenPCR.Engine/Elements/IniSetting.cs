@@ -43,11 +43,13 @@ namespace Elements
 		public MaxOnceConsumeGoldSetting MaxOnceConsumeGold { get; private set; }
 		public SpecialFesDiscountIniSetting Sfd { get; private set; }
 
+		[global::OpenPCR.Migration("167d6869-b6f2-4c4d-8efb-adcb5cda8428")]
 		public IniSetting()
 		{
 			initializeIniSetting();
 		}
 
+		[global::OpenPCR.Migration("3edc6b03-3cc4-46a0-9dfb-5010074cfc5d")]
 		private void initializeIniSetting()
 		{
 			EquipmentEnhance = null;

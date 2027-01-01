@@ -102,7 +102,9 @@ namespace Elements
 
 		public static readonly Dictionary<int, float> UNIT_DEFAULT_POS;
 		public static readonly float HIKARITAKE_POS;
+		[global::OpenPCR.Migration("e5c02a6a-a386-4326-ad81-d4a92fb18348")]
 		public TutorialDefine()
-		{ throw new global::OpenPCR.MigrationPendingException("Elements.TutorialDefine::.ctor()", "Behavior implementation is not available."); }
+		{
+		}
 	}
 }

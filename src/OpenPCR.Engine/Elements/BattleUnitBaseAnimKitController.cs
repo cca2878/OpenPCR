@@ -63,6 +63,19 @@ namespace Elements
 			state.TimeScale = timeScaleForEffect * timeScaleMain;
 		}
 
+		[global::OpenPCR.Migration("4f470b17-c940-45ad-859e-59d20e76afd9")]
+		protected override void EntryCallBack()
+		{
+			startEndDelegate = delegate { IsPlayAnime = false; };
+			state.Complete += startEndDelegate;
+			startStartDelegate = delegate
+			{
+				IsPlayAnime = true;
+				AnimeName = base.AnimationName;
+			};
+			state.Start += startStartDelegate;
+		}
+
 		[global::OpenPCR.Migration("a8f6dbce-2ac7-4e27-8df1-3cff1b0dda6a")]
 		public void LoadAnimationIDImmediately(eAnimKitBinaryAnimationId _binaryAnimationId)
 		{
@@ -76,6 +89,7 @@ namespace Elements
 			global::OpenPCR.PreparedAnimKitLoads.LoadAnimation(this, (int)_binaryAnimationId, _index);
 		}
 
+		[global::OpenPCR.Migration("80b31f86-d622-4e7b-9560-ce80ad2e4b32")]
 		private int getResourceIndexFromUnitIdWeaponId(eAnimKitBinaryAnimationId _binaryAnimationId)
 		{
 			return AnimKitManager.SelectResourceIndexFromUnitIdWeaponId(_binaryAnimationId, UnitId, MotionType);

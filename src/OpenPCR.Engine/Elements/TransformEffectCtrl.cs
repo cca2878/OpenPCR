@@ -26,6 +26,7 @@ namespace Elements
 		public bool IsPlay { get; private set; }
 		public bool Pause { get; set; }
 
+		[global::OpenPCR.Migration("10331df4-a35d-4888-995c-86f8db0b8308")]
 		public TransformEffectCtrl()
 		{
 
@@ -33,6 +34,7 @@ namespace Elements
 
 
 
+		[global::OpenPCR.Migration("b801347b-17dd-44a5-ba86-413796664529")]
 		private void Awake()
 		{
 			gameObject.SetActive(false);
@@ -55,6 +57,7 @@ namespace Elements
 			StartCoroutine(playCoroutine(_endCallback));
 		}
 
+		[global::OpenPCR.Migration("f6abd551-34bf-4e1d-ab3f-7c5e2b5a6e30")]
 		private IEnumerator playCoroutine(Action _endCallback)
 		{
 			timer = 0f;
@@ -76,6 +79,7 @@ namespace Elements
 			_endCallback.Call();
 		}
 
+		[global::OpenPCR.Migration("5e27b1f6-5241-4b94-a32d-1df1d973c45a")]
 		private void moveObject(bool _isHalfBefor)
 		{
 			if (Pause) return;

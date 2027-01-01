@@ -28,9 +28,9 @@ namespace Elements
 		public Vector3 CurrentShakePos { get; set; }
 		public bool ShakeLoopEnd { get; set; }
 
+		[global::OpenPCR.Migration("a7f23fec-9265-4e85-b78a-6ea5f73132e5")]
 		public ShakeEffect()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.ShakeEffect::.ctor()", "body migration pending");
 		}
 
 		[global::OpenPCR.Migration("3cbd7a7c-c8aa-41d4-93a3-1cf0c5e0235e")]

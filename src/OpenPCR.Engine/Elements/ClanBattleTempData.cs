@@ -24,11 +24,13 @@ namespace Elements
 		public bool IsActualBossStatus { get; set; }
 		public int SelectedStockIndex { get; set; }
 
+		[global::OpenPCR.Migration("b4f3b468-1772-4b3c-a959-23faa9e238c8")]
 		public ClanBattleTempData()
 		{
-			ResetData();
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.ClanBattleTempData::.ctor() (clan lobby)");
 		}
 
+		[global::OpenPCR.Migration("1652c644-c646-4f1a-aac7-0ca7c9462f77")]
 		public void ResetData()
 		{
 			// Account lobby production creates TopInfo, reward, ranking and result records; combat consumes the native support, lap, phase and mode properties directly.

@@ -14,6 +14,7 @@ namespace Elements
 		public TrialBattleDefine.DuringClanBattleModeParam DuringClanBattleModeParam;
 		public Dictionary<int, TrialBattleDefine.TalentCustomSettingInfo> TalentCustomSettingInfoDic;
 
+		[global::OpenPCR.Migration("917b448d-2fc7-48c0-8a33-1f9af7d3045a")]
 		public TrialBattleTempData()
 		{
 			SupportBattleRarities = new List<TrialBattleDefine.SupportBattleRarity>();

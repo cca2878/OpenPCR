@@ -11,8 +11,10 @@ namespace Elements
 {
 	public class ViewBattle : ViewBase, ISingletonField
 	{
-		public override void StartView() => global::OpenPCR.MigrationPending.Throw("Elements.ViewBattle.StartView()", "behavior migration pending");
-		public override void FinishView() => global::OpenPCR.MigrationPending.Throw("Elements.ViewBattle.FinishView()", "behavior migration pending");
+		[global::OpenPCR.Migration("6c3098fc-af52-4681-b522-260a0328c2e4")]
+		public override void StartView() => throw new global::OpenPCR.OutOfBoundaryException("Elements.ViewBattle::StartView():System.Void (client view lifetime)");
+		[global::OpenPCR.Migration("30271f22-39cf-4f28-9958-0dffbd7caf3b")]
+		public override void FinishView() => throw new global::OpenPCR.OutOfBoundaryException("Elements.ViewBattle::FinishView():System.Void (client view lifetime)");
 		[SerializeField]
 		private UnitUiCtrl unitUiCtrl;
 		[SerializeField]
@@ -30,6 +32,7 @@ namespace Elements
 		public bool StartFadeInCalled { get; private set; }
 		public bool FinishFadeInCalled { get; private set; }
 
+		[global::OpenPCR.Migration("a486682b-e16f-462a-a992-83e1b9312e3e")]
 		public ViewBattle()
 		{
 
@@ -40,6 +43,11 @@ namespace Elements
 		[global::OpenPCR.Migration("98915504-b752-4ccd-9bbc-4053263f6fa2")]
 		public IEnumerator ShowResultDialog(eBattleCategory _battleCategory, bool _win)
 		{
+			if (!_win && _battleCategory == eBattleCategory.LABYRINTH_EX)
+			{
+				IsResultEnable = true;
+				yield break;
+			}
 			if (_battleCategory != eBattleCategory.CLAN_BATTLE && _battleCategory != eBattleCategory.TRIAL_CLAN_BATTLE)
 				throw new global::OpenPCR.OutOfBoundaryException("ViewBattle.ShowResultDialog: other mode-specific result lifecycle outside clan/training scope.");
 			if (_win)
@@ -105,6 +113,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("181a2fc7-38e8-40e4-9faf-43597d4105c9")]
 		private void openResultDialog(Action _callback)
 		{
 			switch ((int)battleManager.BattleCategory)
@@ -173,16 +182,22 @@ namespace Elements
 				case 60:
 					if (battleManager.BattleResult == eBattleResult.WIN) battleManager.DisplayUnitFrontOfDialog();
 					break;
+				case 7:
+					break;
+				default:
+					throw new global::OpenPCR.OutOfBoundaryException("ViewBattle.openResultDialog: mode-specific result animation.");
 			}
 			_callback.Call();
 		}
 
+		[global::OpenPCR.Migration("7e84e14d-0393-4668-929f-d6817b1b361c")]
 		private IEnumerator delayedExec(float _delay, Action _callback)
 		{
 			yield return new WaitForSeconds(_delay);
 			_callback.Call();
 		}
 
+		[global::OpenPCR.Migration("031d96b8-b7b7-433c-93a6-7b3d6375eac7")]
 		public void PlayHXUIAnimation(DialogFlatoutPlayer.FlatoutType flatout, Action _callback = null)
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("ViewBattle.PlayHXUIAnimation: scene animation completion producer; preserve callback instead of invoking it immediately.");
@@ -194,12 +209,13 @@ namespace Elements
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.ViewBattle::OpenResultWin(Elements.eBattleCategory):System.Void: periphery timing member; behavior is supplied by the wiring phase");
 		}
 
+		[global::OpenPCR.Migration("4c0caa2d-1b1b-4b8c-ba41-8cbe6989335b")]
 		private void openResultFailed(eBattleCategory _battleCategory)
 		{
 			switch (_battleCategory)
 			{
 				case eBattleCategory.CLAN_BATTLE:
-					dialogManager.OpenQuestFailed();
+					dialogManager.OpenBossResult(this);
 					return;
 				case eBattleCategory.TRIAL_BATTLE:
 				case eBattleCategory.TRIAL_CLAN_BATTLE:

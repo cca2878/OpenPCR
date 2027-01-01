@@ -13,14 +13,17 @@ namespace Elements
 		}
 
 
+		[global::OpenPCR.Migration("a0fb46f0-3cd7-4fe7-8d56-0d64528b85d2")]
 		public void OpenBossResult(ViewBattle _viewBattle)
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("DialogManager.OpenBossResult: Native Open(BOSS_RESULT), Initialize(view), Show scene production; lifecycle effects have not been excluded as pure output.");
 		}
+		[global::OpenPCR.Migration("3259f07a-aff6-4a2e-8c2c-7bc77dd4f749")]
 		public void OpenTrialBattleResult(ViewBattle _viewBattle)
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("DialogManager.OpenTrialBattleResult: Native Open(TRIAL_BATTLE_RESULT), Initialize(view), Show scene production; no fabricated completion.");
 		}
+		[global::OpenPCR.Migration("17c38076-c44b-4825-acb7-b8259e0b8821")]
 		public void OpenQuestFailed()
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("DialogManager.OpenQuestFailed: Native Open(QUEST_FAILED), Initialize, Show scene production; lifecycle effects have not been excluded as pure output.");
@@ -50,14 +53,16 @@ namespace Elements
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.DialogManager::OpenFlatoutPlayer(Elements.DialogFlatoutPlayer+FlatoutType,System.Int32,System.Int32,System.Int32,System.Single):Elements.DialogFlatoutPlayer: periphery timing member; behavior is supplied by the wiring phase");
 		}
 
+		[global::OpenPCR.Migration("d8f585ec-323c-44b4-8836-251abf72999c")]
 		public DialogManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.DialogManager::.ctor():System.Void", "Native consumer declaration; behavior evidence pending");
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.DialogManager::.ctor() (client dialog bootstrap)");
 		}
 
+		[global::OpenPCR.Migration("f1a08528-792c-4e7a-92da-ef9a08636ffc")]
 		protected override void onInit()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.DialogManager::onInit():System.Void", "Native consumer declaration; behavior evidence pending");
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.DialogManager::onInit():System.Void (client dialog bootstrap)");
 		}
 
 		[global::OpenPCR.Migration("414b08b8-f136-436d-8f77-74f1c876f915")]

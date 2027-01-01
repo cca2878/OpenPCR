@@ -74,12 +74,11 @@ namespace Elements
 					timeToDie = true;
 					yield break;
 				}
-				if (localStartTime <= 0f) yield return null;
-				else localStartTime -= battleManager.DeltaTime;
+				if (localStartTime > 0f) localStartTime -= battleManager.DeltaTime;
+				else yield return null;
 				time -= battleManager.DeltaTime;
 				float value = customEasing.GetCurVal(battleManager.DeltaTime / startDuration);
-				float clamped = value <= 1f ? value : 1f;
-				if (value < 0f) clamped = 0f;
+				float clamped = Mathf.Clamp01(value);
 				_target.GetCurrentSpineCtrl().SetTimeScaleForEffect(startTimeScale + clamped * (timeScale - startTimeScale));
 				if (time < 0f) break;
 			}
@@ -93,8 +92,8 @@ namespace Elements
 					yield break;
 				}
 				_target.GetCurrentSpineCtrl().SetTimeScaleForEffect(timeScale);
-				if (localStartTime <= 0f) yield return null;
-				else localStartTime -= battleManager.DeltaTime;
+				if (localStartTime > 0f) localStartTime -= battleManager.DeltaTime;
+				else yield return null;
 				time -= battleManager.DeltaTime;
 				if (time < 0f) break;
 			}
@@ -108,12 +107,11 @@ namespace Elements
 					timeToDie = true;
 					yield break;
 				}
-				if (localStartTime <= 0f) yield return null;
-				else localStartTime -= battleManager.DeltaTime;
+				if (localStartTime > 0f) localStartTime -= battleManager.DeltaTime;
+				else yield return null;
 				time -= battleManager.DeltaTime;
 				float value = customEasing.GetCurVal(battleManager.DeltaTime / endDuration);
-				float clamped = value <= 1f ? value : 1f;
-				if (value < 0f) clamped = 0f;
+				float clamped = Mathf.Clamp01(value);
 				_target.GetCurrentSpineCtrl().SetTimeScaleForEffect(timeScale + clamped * (1f - timeScale));
 				if (time < 0f) break;
 			}

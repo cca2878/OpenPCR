@@ -6,9 +6,9 @@ namespace Elements
 	public class VoiceTimingData : ScriptableObject
 	{
 		public List<VoiceTimingGroup> VoiceTimingGroupList;
+		[global::OpenPCR.Migration("281350d4-e890-4220-9857-66859a9483a6")]
 		public VoiceTimingData()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.VoiceTimingData::.ctor()", "body migration pending");
 		}
 	}
 }

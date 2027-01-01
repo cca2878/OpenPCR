@@ -16,8 +16,12 @@ namespace Elements
 
 		public string TargetAttachmentName;
 		public string AppliedAttachmentName;
+		[global::OpenPCR.Migration("4b5a0e70-fdb5-4d54-9e53-9c356410eeb6")]
 		public AttachmentChangeData()
-		{ throw new global::OpenPCR.MigrationPendingException("Elements.AttachmentChangeData::.ctor()", "Behavior implementation is not available."); }
+		{
+			TargetAttachmentName = string.Empty;
+			AppliedAttachmentName = string.Empty;
+		}
 	}
 
 }

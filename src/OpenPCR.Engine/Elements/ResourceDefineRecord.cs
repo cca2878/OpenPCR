@@ -18,6 +18,7 @@ namespace Elements
 		public eResourceId[] PreloadResource;
 		[global::OpenPCR.Runtime.Api.SerializeField]
 		public eBundleId[] PreloadBundle;
+		[global::OpenPCR.Migration("5a6eca4c-5823-4db0-91e9-9b6435355e63")]
 		public ResourceDefineRecord(eResourceId _resourceId, string _pathName, eResourceDataType _dataType, eResourceLoadType _loadType, eResourceId[] _preloadResource, eBundleId[] _preloadBundle)
 		{
 			ResourceId = _resourceId;

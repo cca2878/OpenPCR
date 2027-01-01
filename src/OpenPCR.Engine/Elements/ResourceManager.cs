@@ -31,34 +31,41 @@ namespace Elements
 		{
 			public bool AbleAbandon;
 			public bool IsNothingToError = true;
+			[global::OpenPCR.ImplicitMigration("8df79583-1eef-4287-a715-3dfc66e61e25")]
 			public virtual eRequestType RequestType => eRequestType.NONE;
 		}
 
 		private class RequestLoadResource : RequestBase
 		{
+			[global::OpenPCR.ImplicitMigration("97ab8a87-944e-47eb-a0f6-f8e9621ab4a8")]
+			public override eRequestType RequestType => eRequestType.RESOURCE;
 			public object LoadedObject;
 			public eResourceId Id { get; private set; }
 			public long Index { get; private set; }
 			public Action<object> FinishCallback { get; private set; }
 
+			[global::OpenPCR.Migration("dfc37a86-e964-4dc4-b1e8-e6ec460c0f6d")]
 			public RequestLoadResource(eResourceId _resourceId, long _resourceIndex = 0L, Action<object> _finishCallback = null, bool _ableAbandon = false, bool _isNothingToError = true)
 			{
 				Id = _resourceId;
 				Index = _resourceIndex;
 				FinishCallback = _finishCallback;
-				AbleAbandon = _ableAbandon;
 				IsNothingToError = _isNothingToError;
 				LoadedObject = null;
+				AbleAbandon = _ableAbandon;
 			}
 		}
 
 		private class RequestInstantiate : RequestBase
 		{
+			[global::OpenPCR.ImplicitMigration("adca3419-3f0a-4c21-ae27-707ff2b77874")]
+			public override eRequestType RequestType => eRequestType.INSTANTIATE;
 			public eResourceId Id { get; private set; }
 			public long Index { get; private set; }
 			public Transform ParentTransform { get; private set; }
 			public Action<GameObject> FinishCallback { get; private set; }
 
+			[global::OpenPCR.Migration("07f98622-e0c0-49ee-93a4-56fde1b25002")]
 			public RequestInstantiate(eResourceId _resourceId, long _resourceIndex = 0L, Transform _parentTransform = null, Action<GameObject> _finishCallback = null)
 			{
 				Id = _resourceId;
@@ -70,8 +77,11 @@ namespace Elements
 
 		private class RequestLoadBundle : RequestBase
 		{
+			[global::OpenPCR.ImplicitMigration("f14ff4c1-9810-424b-97f2-a6b6ace1444d")]
+			public override eRequestType RequestType => eRequestType.BUNDLE;
 			public string BundleFileName { get; private set; }
 
+			[global::OpenPCR.Migration("f4fbff55-57eb-4ed0-99d8-38dd5424f3fc")]
 			public RequestLoadBundle(eBundleId _bundleId, long _bundleIndex = 0L, bool _ableAbandon = false, bool _isNothingToError = true)
 			{
 				AbleAbandon = _ableAbandon;
@@ -82,6 +92,8 @@ namespace Elements
 
 		private class StartLoadRequest : RequestBase
 		{
+			[global::OpenPCR.ImplicitMigration("f6cc065d-7483-4608-9c3b-251e17798b61")]
+			public override eRequestType RequestType => eRequestType.STARTLOAD;
 			public Action FinishCallback { get; private set; }
 
 			[global::OpenPCR.Migration("cb336366-7aaf-475f-80f3-d60ded8f62a0")]
@@ -109,6 +121,7 @@ namespace Elements
 			public long ResourceIndex { get; private set; }
 			public object LoadedObject { get; set; }
 
+			[global::OpenPCR.Migration("4493ac94-53f4-4ad4-a6d3-a0474bf698f3")]
 			public ResourceIdIndexAndObject(eResourceId _resourceId, long _resourceIndex, object _loadedObject)
 			{
 				ResourceId = _resourceId;
@@ -152,6 +165,7 @@ namespace Elements
 			unloadCuteAssetHandle(bundleFilename, _isUnloadTypeNoneOnly);
 		}
 
+		[global::OpenPCR.Migration("f123cfc9-4792-4570-bf3e-0df280ddfd99")]
 		private void unloadCuteAssetHandle(string _bundleFilename, bool _isUnloadTypeNoneOnly = false)
 		{
 			AssetHandle assetHandle = assetMgr.GetAssetHandle(_bundleFilename, isWarning: false);
@@ -258,6 +272,7 @@ namespace Elements
 			return obj2;
 		}
 
+		[global::OpenPCR.Migration("e8528441-9388-4952-99af-b64443e49986")]
 		public object loadResourceImmediatelyNoPreloadPrime(eResourceId _resourceId, long _resourceIndex = 0L, bool _isCacheOnly = false, bool _isNothingToError = true)
 		{
 			Type systemType = ResourceDefineData.GetSystemType(_resourceId);
@@ -314,11 +329,13 @@ namespace Elements
 			return CreateIndexPrime(_index0, _index1);
 		}
 
+		[global::OpenPCR.Migration("6c78b499-de9a-4885-98f1-814978717ff1")]
 		public static long CreateIndexPrime(long _index0, long _index1 = 0L)
 		{
 			return (_index1 << 30) | _index0;
 		}
 
+		[global::OpenPCR.Migration("bf00e990-ef6d-4d1e-a373-13197fcc645a")]
 		public static bool IsUseAssetBundle()
 		{
 			return Toolbox.ResourcesManager.IsUseAssetBundle();
@@ -379,6 +396,7 @@ namespace Elements
 			isLoadCoroutineActive = false;
 		}
 
+		[global::OpenPCR.Migration("311297b8-e6a6-4b76-8d72-8e44df4bc82a")]
 		private void execRequest(RequestBase _request)
 		{
 			switch (_request.RequestType)
@@ -400,6 +418,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("594dcbfd-827f-4f7d-baa7-42b66b20da16")]
 		private void execRequestLoadBundle(RequestLoadBundle _request)
 		{
 			AssetHandle assetHandle = assetMgr.GetAssetHandle(_request.BundleFileName, isWarning: false);
@@ -410,6 +429,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("fa246b34-3b87-4111-bb78-bbdd0616fd44")]
 		private void execRequestLoadResource(RequestLoadResource _request)
 		{
 			global::OpenPCR.Runtime.Api.Object obj = dataDicGet(_request.Id, _request.Index) as global::OpenPCR.Runtime.Api.Object;
@@ -449,6 +469,7 @@ namespace Elements
 			_request.FinishCallback.Call(obj2);
 		}
 
+		[global::OpenPCR.Migration("ef1d271c-d7ed-4dd3-864d-67b2c1ac6137")]
 		private void execRequestInstantiate(RequestInstantiate _request)
 		{
 			object obj = dataDicGet(_request.Id, _request.Index);
@@ -460,6 +481,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("f5525f82-5556-4027-a8b7-fba31a45105e")]
 		private bool isLoadFromAssetBundle(eResourceId _resourceId)
 		{
 			if (ResourceDefineData.GetLoadType(_resourceId) != eResourceLoadType.PREIN)
@@ -470,11 +492,13 @@ namespace Elements
 			return false;
 		}
 
+		[global::OpenPCR.Migration("bf9a3cc6-7211-45eb-87d4-e9a0eef6a606")]
 		private bool loadAssetBundleImmediatelyByName(string _bundleFilename, bool _isNothingToError = true)
 		{
 			return loadAssetBundleImmediatelyByNameLoadOnly(_bundleFilename, _isNothingToError, _isShader: false);
 		}
 
+		[global::OpenPCR.Migration("29a7f9dd-8282-4886-a19e-089abf0bad80")]
 		private bool loadAssetBundleImmediatelyByNameLoadOnly(string _bundleFileName, bool _isNothingToError, bool _isShader)
 		{
 			if (assetMgr.HasObjectList(_bundleFileName))
@@ -499,6 +523,7 @@ namespace Elements
 			return true;
 		}
 
+		[global::OpenPCR.Migration("4dba7dc0-75c7-4f27-88fe-571000399ddb")]
 		private List<AssetObject> getRegistList(AssetBundle _assetBundle, bool _isShader)
 		{
 			List<AssetObject> list = new List<AssetObject>();
@@ -538,6 +563,7 @@ namespace Elements
 			return list;
 		}
 
+		[global::OpenPCR.Migration("0d4cba5d-691b-49a7-b17a-2a13f56717f1")]
 		private object dataDicGet(eResourceId _resourceId, long _resourceIndex)
 		{
 			if (dataDic.TryGetValue(_resourceId, out var value) && value.TryGetValue(_resourceIndex, out var value2))
@@ -548,6 +574,7 @@ namespace Elements
 			return null;
 		}
 
+		[global::OpenPCR.Migration("fa11e0d4-73f4-42db-9869-9f6c86f04f9c")]
 		private void dataDicSet(eResourceId _resourceId, long _resourceIndex, object _resourceObject)
 		{
 			if (!dataDic.TryGetValue(_resourceId, out var value))
@@ -562,11 +589,13 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("fe5c0739-3da6-4a95-a1e7-39e9ac5d113c")]
 		private void dataDicSet(eResourceId _resourceId, long _resourceIndex, global::OpenPCR.Runtime.Api.Object _resourceObject)
 		{
 			dataDicSet(_resourceId, _resourceIndex, (object)_resourceObject);
 		}
 
+		[global::OpenPCR.Migration("eb6ee0b0-a55b-45c2-a018-04e1cdba3656")]
 		protected override void onInit()
 		{
 			cuteResourcesMgr = Toolbox.ResourcesManager;
@@ -577,6 +606,7 @@ namespace Elements
 			jpFont = Resources.Load<Font>("Fonts/FOT-HummingStd-Eorg");
 		}
 
+		[global::OpenPCR.Migration("0fcec57e-27f3-44a7-a42e-1625258f5778")]
 		public void ClearForViewTitle()
 		{
 			IsAllCommonAssetBundleDownloaded = false;
@@ -585,6 +615,7 @@ namespace Elements
 			ClearForViewChange();
 		}
 
+		[global::OpenPCR.Migration("fd1a0cfb-8e98-49c9-983d-74af549c82f4")]
 		public void ClearForViewChange()
 		{
 			for (int i = 0; i < regidentPreinResourceList.Count; i++)
@@ -601,11 +632,13 @@ namespace Elements
 			}
 
 			requestList.Clear();
+			// FLATOUT 只整理客户端显示层和网格，资源释放仍在请求清空后执行。
 			assetMgr.UnloadAssetAll();
 			isUnloadUnusedAssetsExecuting = false;
 			KickUnloadUnusedAssets(null);
 		}
 
+		[global::OpenPCR.Migration("9793e128-d2f1-47dd-8bb7-0705feacc7ff")]
 		private void loadAttachedResourcesBundleIdArray(eBundleId[] _preloadBundloeIdArray, long _resourceIndex, bool _isImmidate, bool _ableAbandon = false, bool _isNothingToError = true)
 		{
 			if (_preloadBundloeIdArray == null)
@@ -627,6 +660,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("abfafa2e-bac1-4ac9-9eee-f0031f8ebdb1")]
 		private void loadAttachedResourcesResourceIdArray(eResourceId[] _preloadResourceIdArray, long _resourceIndex, bool _isImmidate, bool _ableAbandon = false, bool _isNothingToError = true)
 		{
 			if (_preloadResourceIdArray == null)
@@ -658,6 +692,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("3f872a08-cbd0-48db-8777-eed3d0a2176f")]
 		public static long[] SeparteIndex(long _mixtureIndex)
 		{
 			long[] array = new long[2];
@@ -666,18 +701,21 @@ namespace Elements
 			return array;
 		}
 
+		[global::OpenPCR.Migration("ce3cdf88-2658-4901-9cc0-20296026678c")]
 		public static string MakePathNameByIndex(string _formatString, long _mixtureIndex)
 		{
 			long[] array = SeparteIndex(_mixtureIndex);
 			return string.Format(_formatString, array[0], array[1]);
 		}
 
+		[global::OpenPCR.Migration("6d1fc4ae-1609-4393-8f17-ec3025859b44")]
 		public IEnumerator CoroutineUnloadUnusedAssets(Action _finishCallback = null)
 		{
 			yield return Resources.UnloadUnusedAssets();
 			_finishCallback.Call();
 		}
 
+		[global::OpenPCR.Migration("4d1623c7-fc23-454a-aa44-f6045d91b004")]
 		public void KickUnloadUnusedAssets(Action _finishCallback = null)
 		{
 			if (isUnloadUnusedAssetsExecuting)

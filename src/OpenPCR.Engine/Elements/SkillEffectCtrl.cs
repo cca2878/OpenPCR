@@ -36,6 +36,7 @@ namespace Elements
 		{
 			public string BoneName;
 			public float Time;
+			[global::OpenPCR.Migration("c3492dad-ac36-47a5-87ca-a1b140661f8b")]
 			public BoneTimeLineData()
 			{
 				BoneName = string.Empty;
@@ -123,6 +124,7 @@ namespace Elements
 				return skillSeSource;
 			}
 
+			[global::OpenPCR.Migration("f0a2e744-2eb9-451c-8cbd-72cf4d4510b9")]
 			set
 			{
 				skillSeSource = value;
@@ -207,45 +209,6 @@ namespace Elements
 		[global::OpenPCR.Migration("747ba0f9-e057-4123-95f9-a82577d8e0ff")]
 		public virtual void SetPossitionAppearanceType(SkillEffectBase _skillEffect, BasePartsData _target, UnitCtrl _owner, Skill _skill, eToadTrackType _toadTrackType = eToadTrackType.NONE)
 		{
-			if (_skillEffect.EffectBehavior != eEffectBehavior.FIREARM && _skillEffect.EffectBehavior != eEffectBehavior.SERIES_FIREARM)
-			{
-				source = _owner;
-				if ((uint)_skillEffect.EffectTarget <= 6u)
-				{
-					SortTarget = _target.Owner;
-					if (_skillEffect.TargetBone == eTargetBone.ANY_BONE)
-					{
-						if (_skillEffect.TrackType != eTrackType.BONE_TIME_LINE) _skillEffect.TrackType = eTrackType.BONE;
-						_skillEffect.TrackDimension = eTrackDimension.XY;
-					}
-				}
-				if (_skillEffect.EffectBehavior == eEffectBehavior.NORMAL && _skillEffect.EffectTarget == eEffectTarget.TARGET_CENTER_FOR_FIREARM)
-					_skillEffect.TrackType = eTrackType.NONE;
-				switch (_skillEffect.TrackType)
-				{
-					case eTrackType.BONE:
-					case eTrackType.BOTTOM:
-						switch (_skillEffect.TrackDimension)
-						{
-							case eTrackDimension.X:
-								battleManager.StartCoroutine(TrackTarget(_target, Vector3.zero, true, false));
-								break;
-							case eTrackDimension.Y:
-								battleManager.StartCoroutine(TrackTarget(_target, Vector3.zero, false));
-								break;
-							case eTrackDimension.XY:
-								battleManager.StartCoroutine(TrackTarget(_target, Vector3.zero));
-								break;
-						}
-						break;
-					case eTrackType.BONE_TIME_LINE:
-						bool flag = _skill.SkillId == _owner.UnionBurstSkillId;
-						AppendCoroutine(updateBoneTimeLine(_target, _skillEffect.TrackRotation), flag ? ePauseType.NO_DIALOG : ePauseType.VISUAL, flag ? null : _target.Owner);
-						break;
-				}
-				return;
-			}
-
 			source = _owner;
 			Vector3 vector = new Vector3(0f, 9.259259f, 0f);
 			Bone bone = null;
@@ -270,21 +233,44 @@ namespace Elements
 						vector = _target.GetBottomTransformPosition() + _target.GetFixedCenterPos();
 						break;
 					case eTargetBone.ANY_BONE:
-						bone = SortTarget.GetCurrentSpineCtrl().skeleton.FindBone(_skillEffect.TargetBoneName);
+						BattleAnimKitController spine = SortTarget.GetCurrentSpineCtrl();
+						bone = spine.skeleton.FindBone(_skillEffect.TargetBoneName);
 						if (_skillEffect.TrackType != eTrackType.BONE_TIME_LINE)
 						{
 							_skillEffect.TrackType = eTrackType.BONE;
 						}
 						_skillEffect.TrackDimension = eTrackDimension.XY;
-						vector = BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(bone, SortTarget.RotateCenter, SortTarget.BottomTransform.lossyScale);
+						vector = BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(bone, SortTarget.RotateCenter, spine.transform.lossyScale);
 						break;
 				}
 			}
 			if (_skillEffect.EffectBehavior == eEffectBehavior.SERIES_FIREARM || (_skillEffect.EffectBehavior == eEffectBehavior.FIREARM && _skillEffect.TargetBone != eTargetBone.BOTTOM && global::OpenPCR.PreparedEffectInputs.HasParticle(this)))
 			{
+				// Prepared particles do not have a renderer transform. The root always
+				// uses the fixed center, independently of the particle's visual offset.
+				if (particle != null)
+					particle.transform.position += vector - _target.GetBottomTransformPosition() - _target.GetFixedCenterPos();
 				vector = _target.GetBottomTransformPosition() + _target.GetFixedCenterPos();
 			}
-			base.transform.position += vector;
+			if (_skillEffect.EffectBehavior == eEffectBehavior.NORMAL && _skillEffect.EffectTarget == eEffectTarget.TARGET_CENTER_FOR_FIREARM)
+			{
+				float min = float.MaxValue;
+				float max = float.MinValue;
+				for (int i = 0; i < _skillEffect.TargetAction.TargetList.Count; i++)
+				{
+					int count = _skillEffect.TargetAction.TargetNum;
+					if (i >= count && i != 0 && count != 0) break;
+					BasePartsData part = _skillEffect.TargetAction.TargetList[i];
+					max = Mathf.Max(max, part.GetPosition().x);
+					min = Mathf.Min(min, part.GetPosition().x);
+				}
+				base.transform.position = new Vector3((min + max) * 0.5f, _target.GetBottomTransformPosition().y, 0f);
+				_skillEffect.TrackType = eTrackType.NONE;
+			}
+			else
+			{
+				base.transform.position += vector;
+			}
 			eEffectBehavior effectBehavior = _skillEffect.EffectBehavior;
 			if (effectBehavior == eEffectBehavior.FIREARM || effectBehavior == eEffectBehavior.SERIES_FIREARM)
 			{
@@ -340,10 +326,32 @@ namespace Elements
 		[global::OpenPCR.Migration("1d93f8b3-8a81-49a7-a37d-08cd26703142")]
 		public IEnumerator TrackTarget(BasePartsData _trans, Vector3 _absolutePosition, bool _followX = true, bool _followY = true, Bone _bone = null, bool _trackRotation = false, eToadTrackType _toadTrackType = eToadTrackType.NONE)
 		{
-			trackTargetCoroutinueId++;
-			int localId = trackTargetCoroutinueId;
-			while (!(this == null) && _trans != null && !timeToDie && !(_trans.Owner == null) && localId == trackTargetCoroutinueId)
+			int localId = ++trackTargetCoroutinueId;
+			while (this != null && _trans != null && !timeToDie && _trans.Owner != null && localId == trackTargetCoroutinueId)
 			{
+				Bone bone = _bone;
+				if (_toadTrackType != eToadTrackType.NONE && bone != null)
+				{
+					if (_trans.Owner.ComponentAbnormal.ToadDatas.Count > 0)
+						throw new global::OpenPCR.OutOfBoundaryException("SkillEffectCtrl.TrackTarget: ToadAction skeleton.");
+					if (_trans.Owner.MotionPrefix == 1)
+						bone = _toadTrackType == eToadTrackType.HEAD ? _trans.Owner.StateBoneModeChange : _trans.Owner.CenterBoneModeChange;
+				}
+
+				Vector3 position = _followX && _followY ? default : transform.position;
+				Vector3 target = bone == null
+					? _trans.GetBottomTransformPosition() + _absolutePosition
+					: BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(bone, _trans.Owner.RotateCenter, _trans.Owner.GetCurrentSpineCtrl().transform.lossyScale);
+				if (!_followX) position.y = target.y;
+				else if (!_followY) position.x = target.x;
+				else position = target;
+				transform.position = position;
+				if (_trackRotation && bone != null)
+				{
+					bool reverse = bone.skeleton.flipX ^ bone.skeleton.flipY ^ (_trans.Owner.GetCurrentSpineCtrl().transform.localScale.x < 0f);
+					Vector3 euler = transform.localRotation.eulerAngles;
+					transform.localRotation = Quaternion.Euler(euler.x, euler.y, reverse ? -bone.WorldRotationX : bone.WorldRotationX);
+				}
 				yield return null;
 			}
 		}
@@ -440,21 +448,7 @@ namespace Elements
 				pauseSe(isPause: true);
 			}
 
-			for (int i = 0; i < TweenerList.Length; i++)
-			{
-				if (!global::OpenPCR.PreparedEffectInputs.IsRendererOnlyTweener(TweenerList[i])) TweenerList[i].enabled = false;
-			}
-
-			for (int j = 0; j < TweenRotList.Length; j++)
-			{
-				TweenRotList[j].enabled = false;
-			}
-
-			for (int k = 0; k < AnimatorList.Length; k++)
-			{
-				AnimatorList[k].enabled = false;
-			}
-
+			setEnableAnimations(false);
 			isPause = true;
 		}
 
@@ -472,22 +466,28 @@ namespace Elements
 				pauseSe(isPause: false);
 			}
 
+			setEnableAnimations(true);
+			isPause = false;
+		}
+
+		[global::OpenPCR.Migration("6a4a4a8d-0ec0-42b1-823c-4a574ec30858")]
+		protected void setEnableAnimations(bool _enable)
+		{
 			for (int i = 0; i < TweenerList.Length; i++)
 			{
-				if (!global::OpenPCR.PreparedEffectInputs.IsRendererOnlyTweener(TweenerList[i])) TweenerList[i].enabled = true;
+				if (!global::OpenPCR.PreparedEffectInputs.IsRendererOnlyTweener(TweenerList[i]) && TweenerList[i] != null)
+					TweenerList[i].enabled = _enable;
 			}
 
-			for (int j = 0; j < TweenRotList.Length; j++)
+			for (int i = 0; i < TweenRotList.Length; i++)
 			{
-				TweenRotList[j].enabled = true;
+				if (TweenRotList[i] != null) TweenRotList[i].enabled = _enable;
 			}
 
-			for (int k = 0; k < AnimatorList.Length; k++)
+			for (int i = 0; i < AnimatorList.Length; i++)
 			{
-				AnimatorList[k].enabled = true;
+				if (AnimatorList[i] != null) AnimatorList[i].enabled = _enable;
 			}
-
-			isPause = false;
 		}
 
 		[global::OpenPCR.Migration("1d0642ba-cdf6-4e0e-a802-54521f4d756f")]
@@ -526,6 +526,12 @@ namespace Elements
 					key.sortingOrder = 11000;
 				}
 			}
+			setSortOrderBackPostProcess();
+		}
+
+		[global::OpenPCR.Migration("cfe42a70-3c50-472b-8bd3-33078cc352fc")]
+		protected virtual void setSortOrderBackPostProcess()
+		{
 		}
 
 		[global::OpenPCR.Migration("715f9e5e-f93b-490f-b5e3-22276c56be8c")]
@@ -780,11 +786,11 @@ namespace Elements
 				}
 				if (_trackRotation)
 				{
-					float num = ((bone.skeleton.flipX ^ bone.skeleton.flipY ^ (_partsData.Owner.BottomTransform.localScale.x < 0f)) ? (-1f) : 1f);
+					float num = ((bone.skeleton.flipX ^ bone.skeleton.flipY ^ (_partsData.Owner.GetCurrentSpineCtrl().transform.localScale.x < 0f)) ? (-1f) : 1f);
 					Vector3 eulerAngles = base.transform.localRotation.eulerAngles;
 					base.transform.localRotation = Quaternion.Euler(eulerAngles.x, eulerAngles.y, bone.WorldRotationX * num);
 				}
-				base.transform.position = BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(bone, _partsData.Owner.RotateCenter, _partsData.Owner.BottomTransform.lossyScale);
+				base.transform.position = BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(bone, _partsData.Owner.RotateCenter, _partsData.Owner.GetCurrentSpineCtrl().transform.lossyScale);
 				if (hasNext && timer >= nextTime)
 				{
 					currentIndex++;
@@ -806,8 +812,25 @@ namespace Elements
 		[global::OpenPCR.Migration("7414a0a3-4f54-4a86-b837-9f936df2f0f0")]
 		public IEnumerator TrackTarget(BattleUnitBaseAnimKitController _spine, Vector3 _absolutePosition, bool _followX = true, bool _followY = true, Bone _bone = null, bool _trackRotation = false, Transform _traskScale = null, float _coefficient = 1f, bool _callFromBossDialog = false)
 		{
-			while (!(this == null) && !(_spine == null) && !timeToDie)
+			Vector3 baseLocalScale = transform.localScale;
+			while (this != null && _spine != null && !timeToDie)
 			{
+				Vector3 position = _followX && _followY ? default : transform.position;
+				Vector3 target = _bone == null
+					? _spine.transform.position + _absolutePosition
+					: BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(_bone, _spine.transform, _spine.transform.lossyScale, _callFromBossDialog);
+				if (!_followX) position.y = target.y;
+				else if (!_followY) position.x = target.x;
+				else position = target;
+				transform.position = position;
+				if (_trackRotation && _bone != null)
+				{
+					bool reverse = _bone.skeleton.flipX ^ _bone.skeleton.flipY ^ (_spine.transform.localScale.x < 0f);
+					Vector3 euler = transform.localRotation.eulerAngles;
+					transform.localRotation = Quaternion.Euler(euler.x, euler.y, reverse ? -_bone.WorldRotationX : _bone.WorldRotationX);
+				}
+				if (_traskScale != null)
+					transform.localScale = Vector3.Scale(baseLocalScale * _coefficient, _traskScale.localScale);
 				yield return null;
 			}
 		}

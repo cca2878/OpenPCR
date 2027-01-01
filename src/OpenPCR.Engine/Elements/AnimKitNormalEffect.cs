@@ -225,6 +225,7 @@ namespace Elements
 				TweenPosition.enabled = false;
 			}
 
+			setEnableAnimations(false);
 			isPause = true;
 		}
 
@@ -237,6 +238,7 @@ namespace Elements
 				TweenPosition.enabled = true;
 			}
 
+			setEnableAnimations(true);
 			isPause = false;
 		}
 
@@ -298,7 +300,8 @@ namespace Elements
 							effect.SetStartTime(startTime - time);
 						}
 
-						base.battleManager.StartCoroutine(effect.TrackTarget(unitSpineController, Vector3.zero, _followX: true, _followY: true, null, _data[i].IsTrackRotation));
+						var bone = unitSpineController.skeleton.FindBone(_data[i].TargetBoneName);
+						base.battleManager.StartCoroutine(effect.TrackTarget(unitSpineController, Vector3.zero, _followX: true, _followY: true, bone, _data[i].IsTrackRotation));
 						effectCreated[i] = true;
 					}
 				}

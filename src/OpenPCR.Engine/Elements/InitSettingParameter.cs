@@ -40,42 +40,10 @@ namespace Elements
 		public int ArenaSkipUpperRank { get; private set; }
 		public MaxOnceConsumeGoldSetting MaxOnceConsumeGoldSetting { get; private set; }
 
+		[global::OpenPCR.Migration("12f2f991-0370-410d-bdc7-e042cc21581b")]
 		public InitSettingParameter(IniSetting setting)
 		{
-			EquipStr = new InitSettingEquipment(setting);
-			QuestSetting = setting.Quest;
-			Unit = new InitSettingUnit(setting.Unit);
-			Arena = setting.Arena;
-			GrandArena = setting.GrandArena;
-			Limit = setting.Limit;
-			DungeonSetting = setting.Dungeon;
-			ClanSetting = setting.Clan;
-			ClanBattleSetting = setting.ClanBattle;
-			RoomSetting = setting.Room;
-			FriendSetting = setting.Friend;
-			RecoverChallengeCountSetting = setting.RecoverChallengeCount;
-			VeryHardRecoverChallengeCountSetting = setting.VeryHardRecoverChallengeCount;
-			TowerSetting = setting.Tower;
-			SendApi = setting.SendApi;
-			BattleLogType = setting.BattleLogType;
-			NormalGachaSetting = setting.NormalGacha;
-			HatsuneRecoverChallengeCountSetting = setting.HatsuneRecoverChallengeCount;
-			CartoonSetting = setting.Cartoon;
-			UniqueEquipSetting = setting.UniqueEquip;
-			EquipRecoverChallengeCount = setting.EquipRecoverChallengeCount;
-			HighRarityEquipRecoverChallengeCount = setting.HighRarityEquipRecoverChallengeCount;
-			UnreadStoryNoticeSetting = setting.UnreadStoryNotice;
-			FriendSupportUnitSetting = setting.FriendSupportUnit;
-			BulkSkipSetting = setting.MultipleSkip;
-			KaiserBattleIniSetting = setting.KaiserBattle;
-			LegionBattleIniSetting = setting.LegionBattle;
-			StoryRaidEventBattleIniSetting = setting.Sre;
-			SerialCodeSetting = setting.SerialCode;
-			ArenaSkipUpperRank = setting.ArenaSkipUpperRank;
-			TravelSetting = setting.Travel;
-			ExEquipSetting = setting.ExEquip;
-			MaxOnceConsumeGoldSetting = setting.MaxOnceConsumeGold;
-			SpecialFesDiscountIniSetting = setting.Sfd;
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.InitSettingParameter::.ctor(Elements.IniSetting) (full login settings)");
 		}
 	}
 }

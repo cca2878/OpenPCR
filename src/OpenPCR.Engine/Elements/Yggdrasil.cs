@@ -7,6 +7,7 @@ namespace Elements
 		{
 		}
 
+		[global::OpenPCR.Migration("c2c1121f-4217-46f2-b171-8096b7690851")]
 		protected override void setupTree()
 		{
 			// The complete Native product tree belongs to host bootstrap.

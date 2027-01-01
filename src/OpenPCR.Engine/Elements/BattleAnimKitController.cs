@@ -38,6 +38,7 @@ namespace Elements
 
 		public bool IsIndependentBattleSync
 		{
+			[global::OpenPCR.Migration("24df1db6-6efd-4906-8a2a-cfe0320a0d9e")]
 			get
 			{
 				return isIndependentBattleSync;
@@ -91,14 +92,13 @@ namespace Elements
 		[global::OpenPCR.Migration("815cbf29-900d-4fba-a8a6-072e81524c6e")]
 		public override void Update()
 		{
-			// Native intentionally suppresses the automatic Update reached by AnimationName's setter.
-			// BattleManager drives the same animation state explicitly through RealUpdate.
+			if (CallUpdate) base.Update();
 		}
 
 		[global::OpenPCR.Migration("77d4af4c-d906-4697-a460-40b793050553")]
 		public override void LateUpdate()
 		{
-			// Native suppresses the inherited automatic mesh update; battle rendering is explicitly driven.
+			if (CallUpdate) base.LateUpdate();
 		}
 
 		[global::OpenPCR.Migration("00fb7dbf-5ba8-4e1a-ac1f-5196603fc86e")]
@@ -281,6 +281,7 @@ namespace Elements
 
 		public bool IsColorStone
 		{
+			[global::OpenPCR.Migration("d861afd0-15fe-4375-bd69-38a2dbe06c3c")]
 			get
 			{
 				return isStone;
@@ -295,6 +296,7 @@ namespace Elements
 
 		public bool IsColorPauseAction
 		{
+			[global::OpenPCR.Migration("e84220a0-e558-48cb-8ee5-8d28df0f19a1")]
 			get
 			{
 				return isPauseAction;

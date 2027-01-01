@@ -23,6 +23,7 @@ namespace Elements
 
 		private static readonly Vector3 STATE_ICON_POSITION = new Vector3(0f, 180f);
 
+		[global::OpenPCR.ImplicitMigration("bab4e045-2f2b-4390-8783-a30134ba39da")]
 		private IBattleManagerForLifeGaugeController battleManager => staticBattleManager;
 
 		private UnitCtrl owner { get; set; }

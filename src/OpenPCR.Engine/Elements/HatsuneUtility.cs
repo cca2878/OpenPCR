@@ -22,6 +22,7 @@ namespace Elements
 			return settings != null && settings.Count > 1;
 		}
 
+		[global::OpenPCR.Migration("0ded89c2-7bae-424d-b9b8-e3ace396e137")]
 		public static bool IsMultiTargetBossRelease()
 		{
 			UserData user = Singleton<UserData>.Instance;

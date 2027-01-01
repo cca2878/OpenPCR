@@ -11,6 +11,7 @@ namespace Elements
 		public VoiceDelayAndEnable Voice2;
 		public VoiceDelayAndEnable Voice3;
 		public VoiceDelayAndEnable Voice4;
+		[global::OpenPCR.Migration("6a854b67-e93a-4454-8091-1bd317f1e5c5")]
 		public VoiceTimingSet(VoiceDelayAndEnable _Cutin, VoiceDelayAndEnable _Voice1, VoiceDelayAndEnable _Voice2, VoiceDelayAndEnable _Voice3, VoiceDelayAndEnable _Voice4)
 		{
 			Cutin = new VoiceDelayAndEnable

@@ -22,11 +22,13 @@ namespace Elements
 		public global::System.Int32 EredRate { get; private set; }
 		public global::System.Int32 Accuracy { get; private set; }
 
+		[global::OpenPCR.Migration("20453907-2c27-4802-b8b5-726b9fa3f38b")]
 		public StatusParamShort()
 		{
 			initializeStatusParamShort();
 		}
 
+		[global::OpenPCR.Migration("91993591-3f44-4718-b574-0e6ccad00424")]
 		private void initializeStatusParamShort()
 		{
 			Hp = 0L;

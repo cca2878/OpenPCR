@@ -18,9 +18,9 @@ namespace Elements
 			global::OpenPCR.Presentation.Noop();
 		}
 
+		[global::OpenPCR.Migration("e147aef7-a40b-45d7-bd1b-8378c3f7094d")]
 		public PartsSkillWindow()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements/PartsSkillWindow.cs::.ctor", "Native consumer declaration; body migration pending");
 		}
 	}
 }

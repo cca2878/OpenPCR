@@ -12,9 +12,10 @@ namespace Elements
 	{
 		private bool disableTips;
 
+		[global::OpenPCR.Migration("148c9ab7-530d-4542-8710-6a5f4ddf61e3")]
 		public LoadingManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.LoadingManager::.ctor()", "body migration pending");
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.LoadingManager::.ctor() (loading-screen bootstrap)");
 		}
 
 		[global::OpenPCR.Migration("938c3c9b-8b56-4710-8fd8-86c9b6095d5f")]
@@ -22,7 +23,8 @@ namespace Elements
 		{
 			disableTips = true;
 		}
-		protected override void onInit() => global::OpenPCR.MigrationPending.Throw("Elements.LoadingManager.onInit()", "behavior migration pending");
+		[global::OpenPCR.Migration("fa6ce615-3b84-449b-b522-f4044179e241")]
+		protected override void onInit() => throw new global::OpenPCR.OutOfBoundaryException("Elements.LoadingManager::onInit():System.Void (loading-screen bootstrap)");
 
 	}
 }

@@ -1509,6 +1509,16 @@ namespace Elements.Battle
 			return result;
 		}
 
+		[global::OpenPCR.Migration("b1a8552b-617b-4629-994e-5c52fc21809a")]
+		public static float HeldRandom(float _min, float _max)
+		{
+			if (_min == _max) return _min;
+			var state = global::OpenPCR.Runtime.Api.Random.state;
+			float result = global::OpenPCR.Runtime.Api.Random.Range(_min, _max);
+			global::OpenPCR.Runtime.Api.Random.state = state;
+			return result;
+		}
+
 		[global::OpenPCR.Migration("ff4aa874-f0ba-4b3e-82e1-1ca307fedc2c")]
 		public void CreateUnit(int _unitId, Action<UnitCtrl> _callback, bool _addUnitList = true)
 		{

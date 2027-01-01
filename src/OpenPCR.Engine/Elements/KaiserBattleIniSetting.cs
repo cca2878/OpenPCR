@@ -11,11 +11,13 @@ namespace Elements
 		public global::System.Int32 AllowableBarrierPoint { get; private set; }
 		public global::System.Int32 RemainingCountMax { get; private set; }
 
+		[global::OpenPCR.Migration("71ce1f12-dce6-4e5a-a9ae-8fef9654203f")]
 		public KaiserBattleIniSetting()
 		{
 			initializeKaiserBattleIniSetting();
 		}
 
+		[global::OpenPCR.Migration("ffa7cae1-0cd8-4b32-9424-5fe1d84780bd")]
 		private void initializeKaiserBattleIniSetting()
 		{
 			SupportLvBand = 0;

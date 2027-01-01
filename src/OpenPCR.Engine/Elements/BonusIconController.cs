@@ -16,12 +16,13 @@ namespace Elements
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.BonusIconController::DeleteStatus(System.Int32):System.Void: periphery output member; behavior is supplied by the wiring phase");
 		}
+		private readonly Vector3 REVERSE_X = new Vector3(-1f, 1f, 1f);
 		private static Yggdrasil<BonusIconController> staticSingletonTree;
 		private static IBattleManagerForAbromalStateIconController staticBattleManager;
 
+		[global::OpenPCR.Migration("f2836f7a-0d3f-417e-876f-89a7d7710f30")]
 		public BonusIconController()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.BonusIconController::.ctor()", "body migration pending");
 		}
 
 		[global::OpenPCR.Migration("2e01f9a6-129e-486d-8f15-d9eb7cf964d2")]

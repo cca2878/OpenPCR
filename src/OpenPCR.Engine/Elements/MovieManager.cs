@@ -44,9 +44,10 @@ namespace Elements
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.MovieManager::GetStopIsNotComplete(Elements.eMovieType,System.Int64,System.Int64):System.Boolean: periphery timing member; behavior is supplied by the wiring phase");
 		}
+		[global::OpenPCR.Migration("2bf2fd92-6fbc-4358-bb98-5e3893dbc110")]
 		public MovieManager()
 		{
-			throw new global::OpenPCR.MigrationPendingException("Elements.MovieManager::.ctor()", "body migration pending");
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.MovieManager::.ctor() (client movie bootstrap)");
 		}
 
 		[global::OpenPCR.Migration("a4733b3d-7ef8-4661-9177-7f639613d894")]
@@ -92,6 +93,7 @@ namespace Elements
 			return global::OpenPCR.PreparedPrincessMoviePlayback.Duration(this, (int)_movieType, _movieId, _movieIndex);
 		}
 
-		protected override void onInit() => global::OpenPCR.MigrationPending.Throw("Elements.MovieManager.onInit()", "behavior migration pending");
+		[global::OpenPCR.Migration("dc8d2baa-93d4-432c-a126-27a77ac4499d")]
+		protected override void onInit() => throw new global::OpenPCR.OutOfBoundaryException("Elements.MovieManager::onInit():System.Void (client movie bootstrap)");
 	}
 }

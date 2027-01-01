@@ -75,7 +75,11 @@ namespace Elements
 				Renderer key = item.Key;
 				if (item.Value.SortOrder < 4500)
 				{
-					if (!base.battleManager.IsSortBackBossBattle || IsBehindSortBackBoss)
+					if (IsBehindSortBackBoss && base.battleManager.IsExistsMiddleGround2)
+					{
+						key.sortingOrder = 650;
+					}
+					else if (!base.battleManager.IsSortBackBossBattle || IsBehindSortBackBoss)
 					{
 						key.sortingOrder = 690;
 					}

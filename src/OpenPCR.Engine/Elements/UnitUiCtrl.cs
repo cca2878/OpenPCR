@@ -45,6 +45,8 @@ namespace Elements
 		[SerializeField]
 		private UISprite[] FrameSprites;
 		[SerializeField]
+		private UITexture[] connectRankFrameTextures;
+		[SerializeField]
 		private CustomUIButton[] buttonArray;
 		[SerializeField]
 		private CustomUIButton guestButton;
@@ -70,6 +72,8 @@ namespace Elements
 		private IBattleManagerForUnitUiCtrl battleManager;
 		private bool isDisableUpdate;
 		private ViewManager viewManager = ManagerSingleton<ViewManager>.Instance;
+		private const int NO_SELECTED_SKILL = 0;
+		private int selectedSkillId;
 		private float battleDeltaTime = 1f / 30f;
 		private Yggdrasil<UnitUiCtrl> singletonTree;
 		private IBattleTimeScaleForUnitUiCtrl battleTimeScale;
@@ -102,6 +106,8 @@ namespace Elements
 		private GameObject skillOnPrefab { get; set; }
 		private ParticleSystem skillReserveExecParticle { get; set; }
 		private GameObject skillReserveExecParticlePrefab { get; set; }
+		private ParticleSystem skillExecParticleForSkip { get; set; }
+		private GameObject skillExecParticlePrefabForSkip { get; set; }
 		public UnitCtrl[] UnitCtrls { get; private set; }
 		public bool IsAutoMode { get; private set; }
 		public bool IsEnabledChangeAutoMode { get; private set; }
@@ -327,16 +333,29 @@ namespace Elements
 			ResourceManager instance2 = ManagerSingleton<ResourceManager>.Instance;
 			instance2.AddLoadResourceId(eResourceId.ABNORMAL_STATEICON);
 			instance2.AddLoadResourceId(eResourceId.FX_SKILLON_1);
-			instance2.AddLoadResourceId(eResourceId.FX_UB_TAP, delegate (object obj)
+			if (battleManager.IsUbSkipMode)
 			{
-				skillOnPrefab = obj as GameObject;
-				skillOnObj = global::OpenPCR.Runtime.Api.Object.Instantiate(skillOnPrefab).GetComponent<AnimKitNormalEffect>();
-				skillOnObj.transform.SetParent(ExceptUIRoot.Transform);
-				skillOnObj.SetDepth(4901);
-				skillOnObj.SetActive(_isActive: false);
-				skillOnObj.SetIsIndependentBattleSync();
-			});
-			instance2.AddLoadResourceId(eResourceId.FX_SKILL_EXECUTE, delegate (object obj)
+				instance2.AddLoadResourceId(eResourceId.FX_UB_SKIP_TAP, delegate (object obj)
+				{
+					skillExecParticlePrefabForSkip = global::OpenPCR.Runtime.Api.Object.Instantiate(obj as GameObject);
+					skillExecParticleForSkip = skillExecParticlePrefabForSkip.GetComponentInChildren<ParticleSystem>();
+					skillExecParticlePrefabForSkip.transform.SetParent(skillReserveExecuteEffectBaseObj.transform);
+					skillExecParticlePrefabForSkip.SetActive(false);
+				});
+			}
+			else
+			{
+				instance2.AddLoadResourceId(eResourceId.FX_UB_TAP, delegate (object obj)
+				{
+					skillOnPrefab = obj as GameObject;
+					skillOnObj = global::OpenPCR.Runtime.Api.Object.Instantiate(skillOnPrefab).GetComponent<AnimKitNormalEffect>();
+					skillOnObj.transform.SetParent(ExceptUIRoot.Transform);
+					skillOnObj.SetDepth(4901);
+					skillOnObj.SetActive(_isActive: false);
+					skillOnObj.SetIsIndependentBattleSync();
+				});
+			}
+			instance2.AddLoadResourceId(battleManager.IsUbSkipMode ? eResourceId.FX_SKILL_SKIP_EXECUTE : eResourceId.FX_SKILL_EXECUTE, delegate (object obj)
 			{
 				skillReserveExecParticlePrefab = global::OpenPCR.Runtime.Api.Object.Instantiate(obj as GameObject);
 				skillReserveExecParticle = skillReserveExecParticlePrefab.GetComponentInChildren<ParticleSystem>();
@@ -361,9 +380,8 @@ namespace Elements
 				setVisibleSkillFrame(num10, _isVisible: false);
 				setVisibleSkillReserveFrame(num10, _isVisible: false);
 				controllingSkillReserveAnimation(num10, _isPlay: false);
-				// Native pure icon color/energy-slider output reset excluded.
+				// Only the prepared effective-icon nodes have activation state.
 				effectiveIcons[num10].SetActive(value: false);
-				// Native pure icon color/energy-slider output reset excluded.
 				if (num10 >= count)
 				{
 					setVisibleObject(num10, _enable: false);
@@ -416,7 +434,8 @@ namespace Elements
 					otherUser2 = isOtherUnit(dispatchOwnerId, dispatchUnitId, unitId);
 				}
 
-				// Native icon texture, star/equipment badge, effective and trait sprite outputs are excluded.
+				// Portrait, equipment and trait sprites have no prepared renderers.
+				setConnectRankFrame(forCallbackKeepI, battleUnitData.ConnectRank, battleUnitData.ConnectRankLimit);
 				if (!flag)
 				{
 					buttonArray[forCallbackKeepI].SetOnClickDelegate(this, onTapPanel, num10, _arg1: true, _arg2: false);
@@ -635,7 +654,7 @@ namespace Elements
 					if (battleManager.IsTowerContent)
 					{
 						prepareForNotFullAutoSkip();
-						// Native ShowAnimation(0.2f, 0.25f, null) is a pure rendering output; omitted.
+						viewManager.PartsBattleSkipAnime.ShowAnimation(0.2f, 0.25f);
 					}
 				}
 			}
@@ -648,7 +667,7 @@ namespace Elements
 				List<UnitParameter> value = null;
 				if (pUnitListDictionary.TryGetValue(myViewerId, out value))
 				{
-					bool mOBKHPNMEDM = false;
+					bool isOther = false;
 					int j = 0;
 					for (int count2 = value.Count; j < count2; j++)
 					{
@@ -664,7 +683,7 @@ namespace Elements
 						{
 							if (BattleUtil.IsCheckSupportChara(battleCategory))
 							{
-								mOBKHPNMEDM = isOtherUnit(dispatchOwnerId, dispatchUnitId, unitParameter3.MasterData.UnitId);
+								isOther = isOtherUnit(dispatchOwnerId, dispatchUnitId, unitParameter3.MasterData.UnitId);
 							}
 
 							neededCount++;
@@ -675,7 +694,7 @@ namespace Elements
 								{
 									IsUnitCreated = true;
 								}
-							}, mOBKHPNMEDM);
+							}, isOther);
 						}
 					}
 				}
@@ -769,12 +788,24 @@ namespace Elements
 					}
 
 					return false;
+				case eBattleCategory.EMPRESS_LOSING_BATTLE:
+				case eBattleCategory.EMPRESS_BOSS_BATTLE:
+					throw new global::OpenPCR.OutOfBoundaryException("UnitUiCtrl.IsDispatchUnit: Empress support slots.");
 				case eBattleCategory.SEVEN_SCENARIO_BOSS:
 				case eBattleCategory.MRE_BOSS:
 					return unchecked((uint)(_unitId - 1)) < 5U;
 				default:
 					return 1 == _unitId;
 			}
+		}
+
+		[global::OpenPCR.Migration("109bee17-5f8b-4568-b663-1d569093dbbd")]
+		private void setConnectRankFrame(int _index, int _connectRank, int _connectRankLimit)
+		{
+			if (_connectRank != 0 && _connectRankLimit >= 1)
+				throw new global::OpenPCR.OutOfBoundaryException("UnitUiCtrl.setConnectRankFrame: Connect Rank.");
+			if (connectRankFrameTextures != null)
+				connectRankFrameTextures[_index].gameObject.SetActive(false);
 		}
 
 		[global::OpenPCR.Migration("d73590a1-f186-4edd-8457-17a3942025aa")]
@@ -883,12 +914,14 @@ namespace Elements
 			IsAutoMode = _isAutoMode;
 		}
 
+		[global::OpenPCR.Migration("fb74d0e5-1e60-4ca6-98ff-ce4cbc743ef1")]
 		private void setAutoModeFlagBackup()
 		{
 			autoModeFlagBackup = IsAutoMode;
 			allSetModeFlagBackup = IsAllSetMode;
 		}
 
+		[global::OpenPCR.Migration("beec8c73-70db-4215-bf30-2dd21144455b")]
 		private void setSpeedModeSettingsBackup()
 		{
 			speedModeFlagBackup = isSpeedMode;
@@ -898,13 +931,17 @@ namespace Elements
 		[global::OpenPCR.Migration("7a751b3c-ffc5-4b58-acc2-23933dcebeda")]
 		public void HideSettingButtons()
 		{
-			global::OpenPCR.Presentation.Noop();
+			gameSpeedButton.SetActiveWithCheck(false);
+			skillModeButton.SetActiveWithCheck(false);
+			if (allSetModeButton != null) allSetModeButton.SetActive(false);
+			if (skipBattleButton != null) skipBattleButton.SetActive(false);
 		}
 
 		[global::OpenPCR.Migration("8313a25e-2328-4ba6-9ba6-f10f8119d802")]
 		public void HidePopUp()
 		{
-			global::OpenPCR.Presentation.Noop();
+			// The offline scene does not open a POP_UP dialog.
+			selectedSkillId = NO_SELECTED_SKILL;
 		}
 
 		[global::OpenPCR.Migration("cdf64e95-f90c-42fd-91d5-6cb91f2b7d98")]
@@ -933,6 +970,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("867c982b-8f47-41eb-b05f-5e7fa746bf37")]
 		private void setGuestIcon(bool _isEnable)
 		{
 			guestUnitIconPnl.color = (_isEnable ? ENABLE_COLOR : DESABLE_COLOR);
@@ -997,6 +1035,7 @@ namespace Elements
 			// and slot-dead state above have real consumers and must remain live.
 		}
 
+		[global::OpenPCR.Migration("649df635-8745-4f14-9d1a-f017f5625028")]
 		private void onGuestDie()
 		{
 			guestUnitDead = true;
@@ -1005,6 +1044,7 @@ namespace Elements
 			setGuestIcon(_isEnable: false);
 		}
 
+		[global::OpenPCR.Migration("a643ae78-7b08-4a20-8450-ab6bada46196")]
 		private void onGuestChangeState(eStateIconType _iconType, bool _enable)
 		{
 			if (guestIsUnit && !(guestUnitDead & _enable))
@@ -1020,6 +1060,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("3ce67ef8-3e23-4d1f-9e12-527508e288b6")]
 		private void onGuestChangeStateNum(eStateIconType _iconType, int _num)
 		{
 			if (guestIsUnit && !guestUnitDead)
@@ -1028,6 +1069,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("325af1ee-0fd6-4145-a5a6-e8db2cb8e0c4")]
 		private void onGuestChangeStatePassiveEnable(eStateIconType _iconType, bool _enable)
 		{
 			if (guestIsUnit && !guestUnitDead)
@@ -1073,6 +1115,7 @@ namespace Elements
 			saveSpeedSetting();
 		}
 
+		[global::OpenPCR.Migration("36b53b9d-a1fa-4e27-a3a3-cad73a6cd2bd")]
 		private void saveSpeedSetting()
 		{
 			AutoSpeedSetting autoSpeedSetting = saveDataManager.AutoSpeedSetting;
@@ -1091,6 +1134,7 @@ namespace Elements
 			// Native UI speed sprites and effect position outputs are intentionally excluded.
 		}
 
+		[global::OpenPCR.Migration("2c41c383-f178-4956-99d1-f4d9cca7912c")]
 		private void setSpeedModeSettings(bool _isSpeedMode, bool _isBattleSpeedQuadruple)
 		{
 			isSpeedMode = _isSpeedMode;
@@ -1266,11 +1310,13 @@ namespace Elements
 				setGuestVisibleSkillReserveFrame(_isActive);
 				controllingGuestSkillReserveAnimation(_isActive);
 				ReservedGuestSkill = _isActive;
-				if (_isActive && syncSkillReserveAnimationTimeCoroutine == null)
+				// Only a rendered guest reservation has an Animator clock to synchronize.
+				if (_isActive && syncSkillReserveAnimationTimeCoroutine == null && guestSkillReserveAnimation != null)
 					syncSkillReserveAnimationTimeCoroutine = StartCoroutine(syncSkillReserveAnimationTime());
 			}
 		}
 
+		[global::OpenPCR.Migration("23f3e747-69fb-4df9-91ee-2f9afe1bea28")]
 		private float getSkillReserveAnimationNormalizedTime()
 		{
 			if (!battleManager.CanReserveSkill || !saveDataManager.UseUbSetMode)
@@ -1285,6 +1331,7 @@ namespace Elements
 			return ReservedGuestSkill ? guestSkillReserveAnimation.GetCurrentAnimatorStateInfo(0).normalizedTime % 1f : 0f;
 		}
 
+		[global::OpenPCR.Migration("2dbe6fa9-be36-43df-bc16-6ba9730a64f5")]
 		private IEnumerator syncSkillReserveAnimationTime()
 		{
 			yield return new WaitForSecondsRealtime(2f);
@@ -1453,7 +1500,14 @@ namespace Elements
 		[global::OpenPCR.Migration("2164cf5b-cfa3-425b-add4-e1ccb02c8b45")]
 		private void hideAllSetButton()
 		{
-			global::OpenPCR.Presentation.Noop();
+			// The effect and background may be absent from the prepared UI.
+			allSetModeButtonEffect.SetActiveWithCheck(false);
+			allSetModeButtonBg.SetActiveWithCheck(false);
+			if (allSetModeButton != null)
+			{
+				allSetModeButton.SetActive(false);
+				buttonLayoutGrid.Reposition();
+			}
 		}
 
 		[global::OpenPCR.Migration("a51be825-31cb-46e5-be41-4d8fbc202f37")]
@@ -1477,6 +1531,7 @@ namespace Elements
 			};
 		}
 
+		[global::OpenPCR.Migration("12b8b932-48d8-4fd4-9c28-c98bf08b5e0c")]
 		private void onGuestEnergyChange(float _energyAmount)
 		{
 			if (guestIsUnit && !guestUnitDead)
@@ -1553,14 +1608,15 @@ namespace Elements
 				return;
 			battleManager.ExecuteSkipProcess(() =>
 			{
-				int category = (int)battleCategory;
-				if (category > 8 || ((1 << category) & 0x198) == 0)
+				uint category = (uint)battleCategory;
+				if (category > 8 || ((1 << (int)category) & 0x198) == 0)
 					prepareForNotFullAutoSkip();
-				// Native audio-only PlaySe output is intentionally excluded.
+				ManagerSingleton<SoundManager>.Instance.PlaySe(eSE.BTL_ARENA_SKIP);
 				executeSkip();
 			});
 		}
 
+		[global::OpenPCR.Migration("788ab9a5-1342-46ce-94d7-dcb30491e9e8")]
 		private void executeSkip()
 		{
 			Singleton<TempData>.Instance.BattleSkipState = eBattleSkipState.PREPARING_TO_SKIP;
@@ -1568,11 +1624,13 @@ namespace Elements
 			float duration = fullScreenFade.Duration + 0.2f;
 			battleManager.FadeOutAllVoices(duration);
 			battleManager.FadeOutAllSe(duration);
-			Singleton<BlockLayerManager>.Instance.SetBlockButton(true);
-			// Native ShowAnimation(0.2f, 0f, null) has no completion callback; pure rendering is excluded.
+			ManagerSingleton<BlockLayerManager>.Instance.SetBlockButton(true);
+			if (!battleManager.IsLocalReplay())
+				viewManager.PartsBattleSkipAnime.ShowAnimation(0.2f);
 			fullScreenFade.FadeOut(true, () => StartCoroutine(startSkipping()));
 		}
 
+		[global::OpenPCR.Migration("eba7f8ee-90c8-4d2d-8e8e-fdb200bad4e0")]
 		private IEnumerator startSkipping()
 		{
 			while (battleManager.IsPrincessSkillMovieRunning || battleManager.GetIsPlayCutin() || battleManager.IsPlayingNoCutInMotionForPSkill || battleManager.IsPlayingNoCutInMotion)

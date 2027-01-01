@@ -25,11 +25,15 @@ namespace Elements
 		private bool isPause { get; set; }
 		private float timescale { get; set; }
 		private int dummySortingOrder { get; set; }
+		[global::OpenPCR.ImplicitMigration("bdf4fec6-d95c-4e2c-b651-96982b7f40a8")]
 		protected IBattleManagerForDamageEffectCtrlBase battleManager => staticBattleManager;
+		[global::OpenPCR.ImplicitMigration("3d0bdcf8-8f3e-4318-8b9d-9e209028ce5e")]
 		protected IBattleCameraEffectForDamageEffectCtrl battleCameraEffect => staticBattleCameraEffect;
+		[global::OpenPCR.ImplicitMigration("71e1d486-fece-4616-9cde-2ced57253787")]
 		protected IBattleTimeScaleForDamageEffectCtrlBase battleTimeScale => staticBattleTimeScale;
 
 		public UnitCtrl Source { get; private set; }
+		[global::OpenPCR.Migration("4fb96e8d-76bd-4af2-9517-a5ddd973ba71")]
 		public DamageEffectCtrlBase()
 		{
 
@@ -52,6 +56,7 @@ namespace Elements
 			StartCoroutine(updateStability(_unitctrl, _scale));
 		}
 
+		[global::OpenPCR.Migration("e4b998d9-fc15-481f-998d-f6e54607d9ba")]
 		private IEnumerator updateStability(BasePartsData _unitctrl, float _scale)
 		{
 			BattleHeaderController battleHeaderController = SingletonMonoBehaviour<BattleHeaderController>.Instance;
@@ -132,17 +137,20 @@ namespace Elements
 			uiPanel.sortingOrder = order;
 		}
 
+		[global::OpenPCR.Migration("f3f189c6-be36-45fd-8908-c9b087778514")]
 		public void SetSource(UnitCtrl _source)
 		{
 			Source = _source;
 		}
 
+		[global::OpenPCR.Migration("0bbb0f0b-ac29-4aee-b392-4f8c55ccb149")]
 		public void DestroySelf()
 		{
 			IsPlaying = false;
 			base.gameObject.SetActive(value: false);
 		}
 
+		[global::OpenPCR.Migration("e6c94e68-7313-4ac5-b44e-2d4c3ce2c2ec")]
 		public virtual void ResetParameter(GameObject prefab)
 		{
 			if (defaultScale < 0f)
@@ -159,12 +167,14 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("055198f2-b35c-4080-aeb4-a80b91314ecc")]
 		private IEnumerator updateAnimation()
 		{
 			yield return new WaitWhile(() => serializedAnimation.isPlaying);
 			DestroySelf();
 		}
 
+		[global::OpenPCR.Migration("a77d6fba-8be4-45e5-80f1-4520b1507b43")]
 		private void Awake()
 		{
 			if (staticSingletonTree == null)
