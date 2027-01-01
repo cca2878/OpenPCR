@@ -25,6 +25,6 @@ jobs:
       - name: Publish the release
         run: |
           pipx run git-cliff==2.14.2 --config .github/cliff.toml --current --output "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}
