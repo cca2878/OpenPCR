@@ -272,9 +272,10 @@ namespace Elements
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::CalcUnitBaseParameter(Elements.eParamType,System.Int32,System.Int32,System.Int32,System.Int32):System.Int32") /* Native Master/account growth parameter or display-power producer; complete Native capture retained; prepared battle parameters required, full growth calculator outside current scope */;
 		}
 
-		public static int CalcEquipParameter(eParamType _paramType, List<EquipSlot> _equipSlotList, List<EquipSlot> _uniqueEquipSlotList)
+		[global::OpenPCR.Migration("7e23746f-5479-48f7-8e4a-6ad3652f6911")]
+		private static int calcEquipParameter(eParamType _paramType, List<EquipSlot> _equipSlotList, List<EquipSlot> _uniqueEquipSlotList)
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::CalcEquipParameter(Elements.eParamType,System.Collections.Generic.List`1<Elements.EquipSlot>,System.Collections.Generic.List`1<Elements.EquipSlot>):System.Int32") /* Native Master/account growth parameter or display-power producer; complete Native capture retained; prepared battle parameters required, full growth calculator outside current scope */;
+			throw new global::OpenPCR.OutOfBoundaryException("Elements.UnitUtility::calcEquipParameter(Elements.eParamType,System.Collections.Generic.List`1<Elements.EquipSlot>,System.Collections.Generic.List`1<Elements.EquipSlot>):System.Int32") /* Native Master/account growth parameter or display-power producer; complete Native capture retained; prepared battle parameters required, full growth calculator outside current scope */;
 		}
 
 		[global::OpenPCR.Migration("66e2adb1-99f5-4afd-b713-23ac3b863c00")]
@@ -469,23 +470,23 @@ namespace Elements
 			StatusParam statusParam = new StatusParam();
 			List<EquipSlot> equipSlot = _unitData.EquipSlot;
 			List<EquipSlot> uniqueEquipSlot = _unitData.UniqueEquipSlot;
-			statusParam.SetHp(CalcEquipParameter(eParamType.HP, equipSlot, uniqueEquipSlot));
-			statusParam.SetAtk(CalcEquipParameter(eParamType.ATK, equipSlot, uniqueEquipSlot));
-			statusParam.SetDef(CalcEquipParameter(eParamType.DEF, equipSlot, uniqueEquipSlot));
-			statusParam.SetMagicStr(CalcEquipParameter(eParamType.MAGIC_ATK, equipSlot, uniqueEquipSlot));
-			statusParam.SetMagicDef(CalcEquipParameter(eParamType.MAGIC_DEF, equipSlot, uniqueEquipSlot));
-			statusParam.SetPhysicalCritical(CalcEquipParameter(eParamType.PHYSICAL_CRITICAL, equipSlot, uniqueEquipSlot));
-			statusParam.SetMagicCritical(CalcEquipParameter(eParamType.MAGIC_CRITICAL, equipSlot, uniqueEquipSlot));
-			statusParam.SetDodge(CalcEquipParameter(eParamType.DODGE, equipSlot, uniqueEquipSlot));
-			statusParam.SetLifeSteal(CalcEquipParameter(eParamType.LIFE_STEAL, equipSlot, uniqueEquipSlot));
-			statusParam.SetWaveHpRecovery(CalcEquipParameter(eParamType.WAVE_HP_RECOVERY, equipSlot, uniqueEquipSlot));
-			statusParam.SetWaveEnergyRecovery(CalcEquipParameter(eParamType.WAVE_ENERGY_RECOVERY, equipSlot, uniqueEquipSlot));
-			statusParam.SetPhysicalPenetrate(CalcEquipParameter(eParamType.PHYSICAL_PENETRATE, equipSlot, uniqueEquipSlot));
-			statusParam.SetMagicPenetrate(CalcEquipParameter(eParamType.MAGIC_PENETRATE, equipSlot, uniqueEquipSlot));
-			statusParam.SetEnergyRecoveryRate(CalcEquipParameter(eParamType.ENERGY_RECOVERY_RATE, equipSlot, uniqueEquipSlot));
-			statusParam.SetHpRecoveryRate(CalcEquipParameter(eParamType.HP_RECOVERY_RATE, equipSlot, uniqueEquipSlot));
-			statusParam.SetEnergyReduceRate(CalcEquipParameter(eParamType.ENERGY_REDUCE_RATE, equipSlot, uniqueEquipSlot));
-			statusParam.SetAccuracy(CalcEquipParameter(eParamType.ACCURACY, equipSlot, uniqueEquipSlot));
+			statusParam.SetHp(calcEquipParameter(eParamType.HP, equipSlot, uniqueEquipSlot));
+			statusParam.SetAtk(calcEquipParameter(eParamType.ATK, equipSlot, uniqueEquipSlot));
+			statusParam.SetDef(calcEquipParameter(eParamType.DEF, equipSlot, uniqueEquipSlot));
+			statusParam.SetMagicStr(calcEquipParameter(eParamType.MAGIC_ATK, equipSlot, uniqueEquipSlot));
+			statusParam.SetMagicDef(calcEquipParameter(eParamType.MAGIC_DEF, equipSlot, uniqueEquipSlot));
+			statusParam.SetPhysicalCritical(calcEquipParameter(eParamType.PHYSICAL_CRITICAL, equipSlot, uniqueEquipSlot));
+			statusParam.SetMagicCritical(calcEquipParameter(eParamType.MAGIC_CRITICAL, equipSlot, uniqueEquipSlot));
+			statusParam.SetDodge(calcEquipParameter(eParamType.DODGE, equipSlot, uniqueEquipSlot));
+			statusParam.SetLifeSteal(calcEquipParameter(eParamType.LIFE_STEAL, equipSlot, uniqueEquipSlot));
+			statusParam.SetWaveHpRecovery(calcEquipParameter(eParamType.WAVE_HP_RECOVERY, equipSlot, uniqueEquipSlot));
+			statusParam.SetWaveEnergyRecovery(calcEquipParameter(eParamType.WAVE_ENERGY_RECOVERY, equipSlot, uniqueEquipSlot));
+			statusParam.SetPhysicalPenetrate(calcEquipParameter(eParamType.PHYSICAL_PENETRATE, equipSlot, uniqueEquipSlot));
+			statusParam.SetMagicPenetrate(calcEquipParameter(eParamType.MAGIC_PENETRATE, equipSlot, uniqueEquipSlot));
+			statusParam.SetEnergyRecoveryRate(calcEquipParameter(eParamType.ENERGY_RECOVERY_RATE, equipSlot, uniqueEquipSlot));
+			statusParam.SetHpRecoveryRate(calcEquipParameter(eParamType.HP_RECOVERY_RATE, equipSlot, uniqueEquipSlot));
+			statusParam.SetEnergyReduceRate(calcEquipParameter(eParamType.ENERGY_REDUCE_RATE, equipSlot, uniqueEquipSlot));
+			statusParam.SetAccuracy(calcEquipParameter(eParamType.ACCURACY, equipSlot, uniqueEquipSlot));
 			return statusParam;
 		}
 

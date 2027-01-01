@@ -135,7 +135,6 @@ internal static class GrowthFormulaTests
 			["unique_equipment_data"] = ["equipment_id"],
 			["unique_equip_enhance_rate"] = ["equipment_id", "min_lv", "max_lv"],
 			["unique_equipment_enhance_rate"] = ["equipment_id"],
-			["unique_equipment_bonus"] = ["equipment_id", "min_lv"],
 			["unlock_rarity_6"] = ["unit_id", "slot_id", "unlock_level"],
 		};
 		private readonly SqliteConnection connection = new("Data Source=:memory:");

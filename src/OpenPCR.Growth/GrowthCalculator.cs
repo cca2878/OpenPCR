@@ -157,6 +157,7 @@ public sealed partial class GrowthCalculator : IDisposable
 		}
 		return sum;
 	}
+	[global::OpenPCR.Migration("7edb0ff9-64ea-477e-9bbd-52a71e2d31b9")]
 	[global::OpenPCR.Migration("a03e1365-59fb-4cf5-b593-b46b8112f7a4")]
 	[global::OpenPCR.Migration("d7047c7d-8155-4a20-8f07-65ebae539e4f")]
 	internal int CalcEquipParameter(int type, UnitData unit)
@@ -199,18 +200,8 @@ public sealed partial class GrowthCalculator : IDisposable
 						if (maxLv != -1 && maxLv < segmentMinLv)
 							start += DecimalDouble(previous.Float(column) * (maxLv - previous.Int("min_lv") + 1));
 					}
-					var bonuses = master.GroupBy("unique_equipment_bonus", "equipment_id", id);
-					GrowthMasterData.Row? bonus = null;
-					int bestBonusMinLv = int.MinValue;
-					for (int i = 0; i < bonuses.Length; i++)
-					{
-						var candidate = bonuses[i];
-						int minLv = candidate.Int("min_lv");
-						if (minLv <= level && (bonus is null || minLv > bestBonusMinLv)) { bonus = candidate; bestBonusMinLv = minLv; }
-					}
 					float product = segment.Float(column) * (level - segmentMinLv + 1);
-					float inner = (bonus?.Float(column) ?? 0f) + product;
-					addition = Math.Ceiling(start + DecimalDouble(inner));
+					addition = Math.Ceiling(start + DecimalDouble(product));
 				}
 				else
 				{
