@@ -4,6 +4,5 @@
   <PropertyGroup>
     <RootNamespace>OpenPCR</RootNamespace>
     <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 </Project>

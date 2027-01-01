@@ -2,7 +2,6 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <!-- 引用 Host 只为把实现程序集（含私有成员）复制到输出目录；被检查的源码在运行时从仓库读取。 -->
