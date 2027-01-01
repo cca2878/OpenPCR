@@ -80,7 +80,7 @@ namespace Elements.Battle.Core
 			if (SealBuffDebuffDataDictionary != null)
 				foreach (var pair in SealBuffDebuffDataDictionary)
 					pair.Value.UpdateValue(GetCurrentCount());
-			if (DisplayCount)
+			if (DisplayCount && NotifyStateIcon)
 				_target.ComponentAbnormal.OnChangeStateNum.Call(_iconType, GetCurrentCount());
 			IEnumerator enumerator = updateData(_limitTime, _target, _iconType, currentSealId);
 			updateDataDic.Add(currentSealId, enumerator);
@@ -92,7 +92,7 @@ namespace Elements.Battle.Core
 		private IEnumerator updateData(float _limitTime, UnitCtrl _target, eStateIconType _iconType, int _sealId)
 		{
 			UnitCtrl owner = SourceForMonitorAlive;
-			while (!(_limitTime <= 0f) && !_target.ComponentState.IdleOnly && !_target.ComponentState.IsDead && !(owner != null && owner.ComponentState.IsDead) && enableSealIdList.Contains(_sealId))
+			while (_limitTime > 0f && !_target.ComponentState.IdleOnly && !_target.ComponentState.IsDead && !(owner != null && owner.ComponentState.IsDead) && enableSealIdList.Contains(_sealId))
 			{
 				_limitTime -= _target.DeltaTimeForPause;
 				yield return null;
@@ -105,13 +105,13 @@ namespace Elements.Battle.Core
 				foreach (var pair in SealBuffDebuffDataDictionary)
 					pair.Value.UpdateValue(GetCurrentCount());
 			UnitComponentAbnormal abnormal = _target.ComponentAbnormal;
-			if (DisplayCount)
+			if (DisplayCount && NotifyStateIcon)
 				abnormal.OnChangeStateNum.Call(_iconType, GetCurrentCount());
 			if (Count == 0 && GetCurrentCount() == 0)
 			{
 				if (Effect != null)
 					Effect.SetTimeToDie(true);
-				abnormal.OnChangeState.Call(_iconType, false);
+				if (NotifyStateIcon) abnormal.OnChangeState.Call(_iconType, false);
 			}
 		}
 

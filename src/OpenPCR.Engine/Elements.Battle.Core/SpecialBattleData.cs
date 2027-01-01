@@ -9,6 +9,7 @@ namespace Elements.Battle.Core
 		public double AppearTime { get; }
 		public double StartIdleTrigger { get; }
 
+		[global::OpenPCR.Migration("7d20929c-92cd-463c-9524-82186f3783a4")]
 		public SpecialBattleData(MasterHatsuneSpecialBattle.HatsuneSpecialBattle _data)
 		{
 			PurposeCount = _data.purpose_count;

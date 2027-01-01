@@ -23,6 +23,7 @@ namespace Elements.Battle.Core
 			AppendIsAlreadyExeced(_target.Owner, _num);
 			if (_target.Owner.ComponentAbnormal.ConvertDamageOverTimeData != null)
 				_target.Owner.ComponentAbnormal.ConvertDamageOverTimeData.Disable(true);
+			var icon = (eStateIconType)ActionDetail1;
 			_target.Owner.ComponentAbnormal.ConvertDamageOverTimeData = new ConvertDamageOverTimeData
 			{
 				Enable = true,
@@ -31,9 +32,10 @@ namespace Elements.Battle.Core
 				DamageCutValue = _valueDictionary[eValueNumber.VALUE_1] / 100.0,
 				Timer = _valueDictionary[eValueNumber.VALUE_2],
 				NumberOfDamage = BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_3]),
-				OwnerAction = this
+				OwnerAction = this,
+				IconType = icon
 			};
-			_target.Owner.ComponentAbnormal.OnChangeState.Call((eStateIconType)204, true);
+			_target.Owner.ComponentAbnormal.OnChangeState.Call(icon, true);
 			_target.Owner.ComponentAbnormal.ConvertDamageOverTimeData.StartTimer();
 		}
 

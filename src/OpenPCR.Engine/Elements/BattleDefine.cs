@@ -8,8 +8,8 @@ namespace Elements
 {
 	public class BattleDefine
 	{
-		public static readonly Color DEFAULT_BLACK_OUT_COLOR = new Color(0f, 0f, 0f, 0.960784316f);
-		public static readonly Color UB_SKIP_BLACK_OUT_COLOR = new Color(0f, 0f, 0f, 0f);
+		public static readonly Color DEFAULT_BLACK_OUT_COLOR;
+		public static readonly Color UB_SKIP_BLACK_OUT_COLOR;
 
 		[global::OpenPCR.Migration("8f9cedff-45b6-49be-b716-772a18fa06b6")]
 		public static eRelicContentType ConvertBattleCategoryToRelicContentType(eBattleCategory _battleCategory)
@@ -485,6 +485,14 @@ namespace Elements
 					(eBattleCategory)66,
 					null
 				},
+				{ eBattleCategory.INVASION_SINGLE, null },
+				{ eBattleCategory.INVASION_SINGLE_REHEARSAL, null },
+				{ eBattleCategory.INVASION_TRIPLE, null },
+				{ eBattleCategory.INVASION_TRIPLE_REHEARSAL, null },
+				{ eBattleCategory.HUNT_QUEST, null },
+				{ eBattleCategory.HUNT_QUEST_REHEARSAL, null },
+				{ eBattleCategory.EMPRESS_LOSING_BATTLE, null },
+				{ eBattleCategory.EMPRESS_BOSS_BATTLE, null },
 			};
 			UnitRespawnPosList = new List<eUnitRespawnPos>
 			{
@@ -1298,6 +1306,8 @@ namespace Elements
 				"#085499FF",
 				"#8D3A1AFF"
 			};
+			DEFAULT_BLACK_OUT_COLOR = new Color(0f, 0f, 0f, 0.960784316f);
+			UB_SKIP_BLACK_OUT_COLOR = new Color(0f, 0f, 0f, 0f);
 			HEAD_OFFSET = 100f;
 			AUDIO_LISTENER_POS_Z = -9.25926018f;
 			TREASURE_POS_OFFSET_X = new[]

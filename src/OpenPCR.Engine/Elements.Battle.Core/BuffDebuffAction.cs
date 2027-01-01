@@ -143,6 +143,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("30dc083c-2b51-49a3-82ba-2866155289bb")]
 		public static long CalculateBuffDebuffParam(BasePartsData _target, double _value, eChangeParameterType _changeParamType, BuffParamKind _targetChangeParamKind, bool _isDebuff)
 		{
+			if (_targetChangeParamKind == BuffParamKind.DEBUFF_ENHANCE)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported DEBUFF_ENHANCE calculation");
 			double result = 0.0;
 			if (_changeParamType == eChangeParameterType.CURRENT_VALUE_PERCENTAGE)
 				result = getBuffDebuffValueForCurrentValuePercentage(_target, _value, _targetChangeParamKind);
@@ -269,6 +271,8 @@ namespace Elements.Battle.Core
 					return scale * (double)((long)parameter.MaxHp);
 				case BuffParamKind.BUFF_ENHANCE:
 					return scale * (double)((long)parameter.BuffEnhance);
+				case BuffParamKind.DEBUFF_ENHANCE:
+					throw new global::OpenPCR.OutOfBoundaryException("Unsupported DEBUFF_ENHANCE calculation");
 				default:
 					return 0.0;
 			}

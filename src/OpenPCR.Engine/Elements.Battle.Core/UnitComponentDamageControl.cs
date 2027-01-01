@@ -99,6 +99,7 @@ namespace Elements.Battle.Core
 				damage *= 1d - componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_MGC_DAMAGE) / 100d;
 			if (componentAbnormal.IsAbnormalState(eAbnormalState.CUT_ALL_DAMAGE))
 				damage *= 1d - componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_ALL_DAMAGE) / 100d;
+			damage *= 1d - componentParameterClamped.WholeDamageCutPercentOrMin / 100d;
 			if (!_ignoreStrikeBackAndAllUnitDamageCutTrigger)
 				damage *= 1d - battleManager.TryApplyAllUnitDamageSeal(unitController.IsOther, _source, unitController, _sourceAction);
 			if (componentAbnormal.DamageCutForSpecialNullificationData != null)
@@ -150,7 +151,7 @@ namespace Elements.Battle.Core
 					damage *= (Math.Log((total - start) / effect + 1d) * effect + start) / total;
 				}
 			}
-			var strikeBack = searchStrikeBack(new DamageData { Source = _source, ActionType = _actionType, DamageType = _damageType });
+			var strikeBack = searchStrikeBack(new DamageData { Source = _source, DamageType = _damageType, ActionType = _actionType });
 			bool noDamageByResist;
 			if (_actionType != eActionType.ATTACK)
 			{
@@ -173,11 +174,13 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("250ad6ef-fee9-4247-886c-a57c7a4ace74")]
 		public long SetDamage(DamageData _damageData, bool _byAttack, int _actionId, ActionParameter.OnDamageHitDelegate _onDamageHit = null, bool _hasEffect = true, Skill _skill = null, bool _energyAdd = true, Action _onDefeat = null, bool _noMotion = false, double _damageWeight = 1.0, double _damageWeightSum = 1.0, Func<long, double, long> _upperLimitFunc = null, double _energyChargeMultiple = 1.0, Dictionary<eStateIconType, List<UnitCtrl>> _usedChargeEnergyByReceiveDamage = null)
 		{
+			if (_damageData.ActionType == eActionType.FOLLOW_UP_DAMAGE)
+				throw new global::OpenPCR.OutOfBoundaryException("Follow-up damage (action_type 134)");
 			bool critical = BattleUtil.LessThanOrApproximately(BattleManager.Random(0f, 1f), _damageData.CriticalRate) && !BattleUtil.Approximately(_damageData.CriticalDamageRate, 0d) && !BattleUtil.Approximately(_damageData.CriticalRate, 0f);
 			if (_damageData.ActionType == eActionType.ATTACK) critical = _damageData.IsLogBarrierCritical;
 			long damage = setDamageImpl(_damageData, _byAttack, _onDamageHit, _hasEffect, _skill, _energyAdd, critical, _onDefeat, _noMotion, _upperLimitFunc, _energyChargeMultiple, _actionId, out bool isHit);
 			if (_skill != null && isHit && _byAttack)
-			{ var action = _skill.ActionParameters.Find(e => e.ActionId == _actionId); if (action.TargetAssignment == (eTargetAssignment)1) OnDamageForExecToSource.Call(_damageData, action); }
+			{ var action = _skill.ActionParameters.Find(e => e.ActionId == _actionId); if (action.TargetAssignment == eTargetAssignment.OTHER_SIDE) OnDamageForExecToSource.Call(_damageData, action); }
 			if (_damageData.Target is PartsData target)
 			{
 				if (!_damageData.IsSlipDamage) target.SetDamage(damage, _damageData.Source);
@@ -226,7 +229,11 @@ namespace Elements.Battle.Core
 			if (_skill != null)
 			{
 				if (_damageData.Source != null && _skill.SkillId == _damageData.Source.UnionBurstSkillId)
-				{ if (_byAttack) _damageData.Target.PassiveUbIsMagic = _damageData.DamageType == DamageData.eDamageType.MGC; _damageData.Target.TotalDamage = Math.Min(unchecked(_damageData.Target.TotalDamage + damage), 99999999L); }
+				{
+					if (_byAttack) _damageData.Target.PassiveUbIsMagic = _damageData.DamageType == DamageData.eDamageType.MGC;
+					_damageData.Target.TotalDamage = unchecked(_damageData.Target.TotalDamage + damage);
+					_damageData.Target.TotalDamage = Math.Min(_damageData.Target.TotalDamage, 99999999L);
+				}
 				if (damage > 0L && !_skill.DamagedPartsList.Contains(_damageData.Target)) _skill.DamagedPartsList.Add(_damageData.Target);
 			}
 			if (!componentState.IsDead && _damageData.Source != null && componentAbnormal.DamageSealDataDictionary.ContainsKey(_damageData.Source))
@@ -262,7 +269,7 @@ namespace Elements.Battle.Core
 					else if ((condition == 3 && damage > 0L) || (condition == 4 && critical && damage > 0L) || (condition == 5 && isHit)) data.AddSeal(unitController);
 				}
 			}
-			if (damage > 0L && _damageData.Source != null)
+			if (_damageData.Source != null && damage > 0L)
 			{
 				var sourceDamageControl = _damageData.Source.ComponentDamageControl;
 				sourceDamageControl.OnActionByDamage.Call();
@@ -440,9 +447,9 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("0067dba4-25a5-42e8-8189-17a9b77ac6a3")]
 		private void createDamageEffectFromSetDamageImpl(DamageData _damageData, bool _hasEffect, Skill _skill, bool _critical, long _damage, bool _ignoreComboReset)
 		{
-			if (!_hasEffect || _damage < 0L || battleManager == null) return;
-			if (!battleManager.CanCreateBattleEffect()) return;
-			// Floating digits use a separate output-only number pool; no authored digit prefab is required.
+			if (!_hasEffect || battleManager == null || _damage < 0L) return;
+			if (!battleManager.CanCreateBattleEffect() || battleManager.IsUbSkippingDuringBlackout) return;
+			// The number pool only renders digits. Retain its combo and sort timing below.
 			CreateDamageNumEffect(_damage, null, _skill, _damageData.DamageNumMagic || _damageData.DamageType == DamageData.eDamageType.MGC,
 				_damageData.SourceForDamageNumEffect != null ? _damageData.SourceForDamageNumEffect : _damageData.Source,
 				_damageData.DamageSoundType, _damageData.Target, _damageData.DamegeNumScale, _ignoreComboReset, false, false);
@@ -471,7 +478,7 @@ namespace Elements.Battle.Core
 			if (_parts == null) _parts = componentMultiPartsBoss.GetFirstParts(true);
 			battleLog.AppendBattleLog(eBattleLogType.MISS, (int)_missLogType, 0L, 0L, 0, 0, 1, 1, _source, unitController);
 			if (!battleManager.CanCreateBattleEffect()) return;
-			int size = BattleEffectUtility.GetDamageNumEffectSize(battleManager.BlackOutUnitList.Count > 0, battleManager.BattleCategory);
+			int size = BattleEffectUtility.GetDamageNumEffectSize(battleManager.GetBlackOutUnitLength() > 0, battleManager.BattleCategory);
 			if (size < 1) return;
 			float time = Time.time;
 			if (lastHitTime + 0.45f < time) comboCount = 0;
@@ -494,8 +501,18 @@ namespace Elements.Battle.Core
 			GameObject prefab = Singleton<BattleResourceManager>.Instance.AttackHitCenterEffectPrefabDic[key];
 			GameObject effect = battleEffectPool.GetEffect(prefab, null).gameObject;
 			effect.transform.parent = ExceptUIRoot.Transform;
-			// TrackingObject changes only the particle/digit render position; no numerical projectile or callback consumes this output.
-			effect.transform.position = BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(unitController.CenterBone, unitController.RotateCenter, unitController.BottomTransform.lossyScale, false) + prefab.transform.localPosition;
+			// TrackingObject follows this bone only for rendering after the initial placement.
+			var bone = unitController.CenterBone;
+			if (_parts != null && bone != null && _parts.Owner != null)
+			{
+				if (_parts.Owner.ComponentAbnormal.ToadDatas.Count > 0)
+					throw new global::OpenPCR.OutOfBoundaryException("Toad hit effect (action_type 69)");
+				if (_parts.Owner.MotionPrefix == 1)
+					bone = _parts.Owner.CenterBoneModeChange;
+			}
+			Vector3 position = bone == null ? _parts.GetPosition() :
+				BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(bone, unitController.RotateCenter, unitController.GetCurrentSpineCtrl().transform.lossyScale, false);
+			effect.transform.position = position + prefab.transform.localPosition;
 			effect.transform.localScale = prefab.transform.localScale;
 			SkillEffectCtrl controller = effect.GetComponent<SkillEffectCtrl>();
 			controller.InitializeSort();
@@ -654,14 +671,22 @@ namespace Elements.Battle.Core
 				else { energyHealComboCount = unchecked(energyHealComboCount + 1); if (energyHealComboCount > 6) energyHealComboCount = 0; }
 				lastEnergyHealTime = time;
 				int size = !(_energy >= 0d) ? BattleEffectUtility.GetDamageNumEffectSize(battleManager.BlackOutUnitList.Count > 0, battleManager.BattleCategory) : BattleEffectUtility.GetHealNumEffectSize(battleManager.BlackOutUnitList.Count > 0, battleManager.BattleCategory);
-				if (size < 1) return;
-				DamageEffectCtrl effect = battleEffectPool.LoadNumberEffect(prefab, unitController).GetComponent<DamageEffectCtrl>();
-				BasePartsData parts = componentMultiPartsBoss.GetFirstParts(true);
-				float scale = (float)size / 100f;
-				effect.SetPosition(parts, Vector3.up * (scale * 0.1f) * (float)energyHealComboCount, scale);
-				effect.SetSortOrder(componentSortOrder.IsFront ? 22750 : 11250);
-				effect.SetDamageText(((double)Math.Min(BattleUtil.DoubleToInt(energy), 99999999)).ToString(), (eDamageEffectColor)3, null);
+				if (size > 0)
+				{
+					DamageEffectCtrl effect = battleEffectPool.LoadNumberEffect(prefab, unitController).GetComponent<DamageEffectCtrl>();
+					BasePartsData parts = componentMultiPartsBoss.GetFirstParts(true);
+					float scale = (float)size / 100f;
+					effect.SetPosition(parts, Vector3.up * (scale * 0.1f) * (float)energyHealComboCount, scale);
+					effect.SetSortOrder(componentSortOrder.IsFront ? 22750 : 11250);
+					effect.SetDamageText(((double)Math.Min(BattleUtil.DoubleToInt(energy), 99999999)).ToString(), (eDamageEffectColor)3, null);
+				}
 			}
+			playChargeEnergyCommonEffect(_hasEffect, _effectType, _isRegenerate);
+		}
+
+		[global::OpenPCR.Migration("d7e6e208-1177-41f3-975b-06bef3c53770")]
+		private void playChargeEnergyCommonEffect(bool _hasEffect, eEffectType _effectType, bool _isRegenerate)
+		{
 			if (_effectType == eEffectType.COMMON && _hasEffect)
 				componentMultiPartsBoss.GetFirstParts(true).RecoveryEffect(unitController, true, battleEffectPool, _isRegenerate);
 		}
@@ -680,10 +705,10 @@ namespace Elements.Battle.Core
 		public void SetBossGaugeValue()
 		{
 			if (!battleManager.IsShowBossGauge) return;
-			if (battleManager.IsSubStoryRaidBattle || (battleManager.IsMiniRaidBattle && !battleManager.IsMiniRaidExtraPhase))
+			if ((battleManager.IsSubStoryRaidBattle && !battleManager.IsSubStoryRaidExtraPhase) || (battleManager.IsMiniRaidBattle && !battleManager.IsMiniRaidExtraPhase))
 			{ setRaidBossGaugeValue(); return; }
-			if (battleManager.IsAcnUnknownBattle)
-				throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.Core.UnitComponentDamageControl::SetBossGaugeValue AcnUnknown solo gauge presentation");
+			if (battleManager.IsAcnUnknownBattle || battleManager.IsEmpressBossBattle)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported solo boss gauge for " + battleManager.BattleCategory);
 			if (PartsMultiBossGauge != null) PartsMultiBossGauge.SetNormalizedLifeAmount(componentParameter.MaxHp, componentParameter.Hp);
 			else if (battleManager.BossList.Count == 1 && !battleManager.IsDefenseBattle)
 				SingletonMonoBehaviour<BattleHeaderController>.Instance.BossGauge.SetNormalizedLifeAmount(componentParameter.MaxHp, componentParameter.Hp);
@@ -738,8 +763,9 @@ namespace Elements.Battle.Core
 		public void ResetTotalDamage()
 		{
 			if (!unitController.IsPartsBoss) { componentMultiPartsBoss.GetFirstParts(true).ResetTotalDamage(); return; }
-			for (int i = 0; i < componentMultiPartsBoss.BossPartsListForBattle.Count; i++)
-				componentMultiPartsBoss.BossPartsListForBattle[i].ResetTotalDamage();
+			var parts = componentMultiPartsBoss.BossPartsListForBattle;
+			for (int i = 0; i < parts.Count; i++)
+				parts[i].ResetTotalDamage();
 		}
 
 		[global::OpenPCR.Migration("41c1ac3a-94d7-4be6-8153-cd363bda3014")]
@@ -813,13 +839,31 @@ namespace Elements.Battle.Core
 			double totalForBarrier = damage, energyDamage = damage;
 			if (_damageData.ActionType == eActionType.ATTACK)
 			{ damage = _damageData.LogBarrierExpectedDamage; energyDamage = _damageData.LogBarrierExpectedDamageForEnergyCalc; }
-			if (_damageData.DamageType == DamageData.eDamageType.ATK && componentAbnormal.IsAbnormalState(eAbnormalState.CUT_ATK_DAMAGE))
-			{ double rate = componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_ATK_DAMAGE) / -100d + 1d; damage *= rate; energyDamage *= rate; }
-			else if (_damageData.DamageType == DamageData.eDamageType.MGC && componentAbnormal.IsAbnormalState(eAbnormalState.CUT_MGC_DAMAGE))
-			{ double rate = componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_MGC_DAMAGE) / -100d + 1d; damage *= rate; energyDamage *= rate; }
 			bool ignoreDamageCut = SkillDefine.IGNORE_DAMAGE_CUT_ACTION.Contains(_damageData.ActionType);
+			if (!ignoreDamageCut)
+			{
+				if (_damageData.DamageType == DamageData.eDamageType.ATK && componentAbnormal.IsAbnormalState(eAbnormalState.CUT_ATK_DAMAGE))
+				{
+					double rate = componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_ATK_DAMAGE) / -100d + 1d;
+					damage *= rate;
+					energyDamage *= rate;
+				}
+				else if (_damageData.DamageType == DamageData.eDamageType.MGC && componentAbnormal.IsAbnormalState(eAbnormalState.CUT_MGC_DAMAGE))
+				{
+					double rate = componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_MGC_DAMAGE) / -100d + 1d;
+					damage *= rate;
+					energyDamage *= rate;
+				}
+			}
 			if (!ignoreDamageCut & componentAbnormal.IsAbnormalState(eAbnormalState.CUT_ALL_DAMAGE))
-			{ double rate = componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_ALL_DAMAGE) / -100d + 1d; damage *= rate; energyDamage *= rate; }
+			{
+				double rate = componentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.CUT_ALL_DAMAGE) / -100d + 1d;
+				damage *= rate;
+				energyDamage *= rate;
+			}
+			double wholeDamageRate = componentParameterClamped.WholeDamageCutPercentOrMin / -100d + 1d;
+			damage *= wholeDamageRate;
+			energyDamage *= wholeDamageRate;
 			if (_skill != null && _damageData.Source != null && !_damageData.IgnoreStrikeBackAndAllUnitDamageCutTrigger && _byAttack)
 			{ double rate = 1d - battleManager.TryApplyAllUnitDamageSeal(unitController.IsOther, _damageData.Source, unitController, _skill.ActionParameters.Find(e => e.ActionId == _actionId)); damage *= rate; energyDamage *= rate; }
 			var specialCut = componentAbnormal.DamageCutForSpecialNullificationData;
@@ -877,7 +921,7 @@ namespace Elements.Battle.Core
 				}
 				if (battleManager.NewAllLogBarrierEnabled && total > (double)battleManager.AllLogBarrierStartValue)
 				{ double start = battleManager.AllLogBarrierStartValue, effect = battleManager.AllLogBarrierEffectValue; double rate = (Math.Log((total - start) / effect + 1d) * effect + start) / total; transcend = true; total *= rate; damage *= rate; energyDamage *= rate; }
-				if (transcend && (_damageData.Source != null || _damageData.StrikeBackSource != null))
+				if (transcend & (_damageData.Source != null || _damageData.StrikeBackSource != null))
 				{
 					UnitCtrl source = _damageData.Source == null ? _damageData.StrikeBackSource : _damageData.Source;
 					double additional = 0d;
@@ -912,6 +956,13 @@ namespace Elements.Battle.Core
 			if (BattleUtil.LessThanOrApproximately(damage, 0d) && _damageData.ActionType == (eActionType)70)
 			{ createDamageEffectFromSetDamageImpl(_damageData, _hasEffect, _skill, _critical, BattleUtil.DoubleToLong(damage), ignoreComboReset); return 0L; }
 			if (!noDamageByResist) damage = Math.Max(damage, 1d);
+			if (_skill != null && _damageData.ActionType == eActionType.ATTACK)
+			{
+				var attack = (AttackAction)_skill.ActionParameters.Find(e => e.ActionId == _actionId);
+				var totals = attack.TotalDamageDictionaryForFollowUpDamage;
+				totals.TryGetValue(_damageData.Target, out long prior);
+				totals[_damageData.Target] = unchecked(prior + BattleUtil.DoubleToLong(damage));
+			}
 			if (battleManager.GetPurpose() == eSpecialBattlePurpose.ABSORBER && battleManager.AbsorberValue != 0L && unitController.IsBoss)
 			{
 				long amount = BattleUtil.DoubleToLong(damage);
@@ -994,7 +1045,7 @@ namespace Elements.Battle.Core
 				if (!_noMotion) componentState.PlayDamageWhenIdle(true, _skill != null && _skill.PauseStopState);
 				if ((long)componentParameter.Hp <= 0L && !componentState.IsDead && componentState.CurrentState < ActionState.DIE)
 				{
-					if (initialHpForHit > 0L && _damageData.Source != null)
+					if (_damageData.Source != null && initialHpForHit > 0L)
 					{ KillBonusTarget = _damageData.Source.ComponentAbnormal.IsAbnormalState(eAbnormalState.FEAR) ? null : _damageData.Source; _onDefeat.Call(); }
 					if (initialHpForHit > 0L)
 					{

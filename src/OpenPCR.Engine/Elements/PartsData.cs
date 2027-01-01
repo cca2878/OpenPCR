@@ -316,6 +316,8 @@ namespace Elements
 		[global::OpenPCR.Migration("df939b1e-83ff-4eb1-8037-574bfe47d767")]
 		public override void SetBuffDebuff(bool _enable, long _value, BuffParamKind _kind, UnitCtrl _source, IBattleLog _battleLog, bool _additional)
 		{
+			if (_kind == BuffParamKind.DEBUFF_ENHANCE)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported DEBUFF_ENHANCE buff (210)");
 			if (!_enable)
 			{
 				_value = unchecked(-_value);
@@ -416,11 +418,10 @@ namespace Elements
 			BreakPoint = unchecked(BreakPoint - _damage);
 			if (BreakPoint < 0L)
 			{
-				BreakPoint = 0L;
 				BreakSource = _source;
+				BreakPoint = 0L;
 			}
-			// Cursor RedUi alpha is rendering output; retain the damage, clamp and source above.
-
+			// The cursor prefab projection omits the visual RedUi widget.
 		}
 
 		[global::OpenPCR.Migration("20fe482e-670b-43fa-a3d8-640400b6383b")]

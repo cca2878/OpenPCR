@@ -957,8 +957,8 @@ namespace Elements
 				false
 			},
 			{
-				(eActionType)117,
-				true
+				eActionType.FORCE_CHANGE_SPEED,
+				false
 			},
 			{
 				(eActionType)118,

@@ -20,6 +20,7 @@ namespace Elements
 
 
 
+			[global::OpenPCR.Migration("90e5b5ad-0d56-4869-bde3-8d53c51038fe")]
 			public void SetIconType(eStateIconType _type, List<EnableAndCount> _statusList)
 			{
 				StateIconType = _type;
@@ -37,6 +38,7 @@ namespace Elements
 				}
 			}
 
+			[global::OpenPCR.Migration("55034d9e-b64c-415f-82ba-cac1725d5e4f")]
 			private void setCount(int _count)
 			{
 				if (_count == 0)
@@ -65,6 +67,7 @@ namespace Elements
 		private IEnumerator updateCoroutine;
 		private static Yggdrasil<AbromalStateIconController> staticSingletonTree;
 		private static IBattleManagerForAbromalStateIconController staticBattleManager;
+		private static HashSet<int> staticStatusIconIdSet;
 		private int elementNum { get; set; }
 		private SpriteAndLabel[] sprites1 { get; set; }
 		private SpriteAndLabel[] sprites2 { get; set; }
@@ -72,19 +75,30 @@ namespace Elements
 		private int count { get; set; }
 		private bool changePulse { get; set; }
 		private Dictionary<eStateIconType, int> statusCountDictionary { get; set; }
+		[global::OpenPCR.ImplicitMigration("19a11995-7558-4bae-9367-ac05d11972d2")]
 		protected IBattleManagerForAbromalStateIconController battleManager => staticBattleManager;
 
+		[global::OpenPCR.Migration("605ec49d-ed31-4665-bc16-587e1a981042")]
 		public AbromalStateIconController()
 		{
 		}
 
 
 
+		[global::OpenPCR.Migration("fb801bbf-3dad-40da-8e70-2ac8099b33bd")]
+		public static bool HasStatusIcon(eStateIconType _iconType)
+		{
+			if (_iconType == eStateIconType.INVALID_VALUE || _iconType == eStateIconType.NONE) return false;
+			// The headless scene has no sprite atlas. Native permits every valid ID before the atlas is loaded.
+			return staticStatusIconIdSet == null || staticStatusIconIdSet.Contains((int)_iconType);
+		}
+
 		[global::OpenPCR.Migration("47f4c57e-bf59-4005-9630-3c93d1c67eb0")]
 		public static void StaticRelease()
 		{
 			staticSingletonTree = null;
 			staticBattleManager = null;
+			staticStatusIconIdSet = null;
 		}
 
 		[global::OpenPCR.Migration("64149767-e5c5-4b45-9260-cbd0aeccfcbb")]
@@ -137,6 +151,7 @@ namespace Elements
 			global::OpenPCR.Presentation.Noop();
 		}
 
+		[global::OpenPCR.Migration("8b7c36c7-5a95-40d9-b434-e1f0df7ed150")]
 		private void addStatus(int num)
 		{
 			if (!statusList[num].Enable)
@@ -151,6 +166,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("4c871b10-f440-411a-973e-c05dd73680a9")]
 		private void deleteStatus(int num)
 		{
 			if (statusList[num].Enable)
@@ -163,6 +179,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.Migration("c8e88676-a361-4995-a18d-e1a3124f96c8")]
 		public void SetActiveAllIconGameObject(bool _isActive = true)
 		{
 			for (int i = 0; i < elementNum; i++)

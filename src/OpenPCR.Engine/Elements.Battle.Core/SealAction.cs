@@ -43,14 +43,14 @@ namespace Elements.Battle.Core
 				var value = new SealData
 				{
 					Max = global::OpenPCR.NativeNumeric.ToInt32(_valueDictionary[eValueNumber.VALUE_1]),
-					DisplayCount = ActionDetail1 == 1
+					DisplayCount = ActionDetail1 == 1,
+					NotifyStateIcon = AbromalStateIconController.HasStatusIcon(icon)
 				};
 				abnormal.SealDictionary.Add(icon, value);
 				if (ActionDetail3 == 1)
 				{
 					var cancel = new SealDamageCountCancelData(global::OpenPCR.NativeNumeric.ToInt32(Value[eValueNumber.VALUE_5]), () => value.RemoveSeal(1, true));
-					if (!abnormal.SealCancelDictionary.ContainsKey(eCancelTriggerType.DAMAGED_COUNT))
-						abnormal.SealCancelDictionary.Add(eCancelTriggerType.DAMAGED_COUNT, new Dictionary<eStateIconType, SealCancelData>());
+					abnormal.SealCancelDictionary.AddIfNoContains(eCancelTriggerType.DAMAGED_COUNT, new Dictionary<eStateIconType, SealCancelData>());
 					abnormal.SealCancelDictionary[eCancelTriggerType.DAMAGED_COUNT][icon] = cancel;
 					value.SealCancelData = cancel;
 				}
@@ -62,7 +62,7 @@ namespace Elements.Battle.Core
 			SealData seal = abnormal.SealDictionary[icon];
 			if (seal.GetCurrentCount() == 0 && _valueDictionary[eValueNumber.VALUE_4] > 0.0)
 			{
-				abnormal.OnChangeState.Call(icon, true);
+				if (seal.NotifyStateIcon) abnormal.OnChangeState.Call(icon, true);
 				if (ActionEffectList.Count != 0)
 				{
 					var data = ActionEffectList[0];
@@ -70,7 +70,13 @@ namespace Elements.Battle.Core
 					effect.transform.parent = ExceptUIRoot.Transform;
 					effect.SortTarget = _target.Owner;
 					effect.InitializeSort();
-					effect.SetPossitionAppearanceType(data, _target, _target.Owner, _skill);
+					var track = SkillEffectCtrl.eToadTrackType.NONE;
+					if (data.TrackType == eTrackType.BONE)
+					{
+						if (data.TargetBone == eTargetBone.HEAD) track = SkillEffectCtrl.eToadTrackType.HEAD;
+						else if (data.TargetBone == eTargetBone.CENTER) track = SkillEffectCtrl.eToadTrackType.CENTER;
+					}
+					effect.SetPossitionAppearanceType(data, _target, _target.Owner, _skill, track);
 					effect.ExecAppendCoroutine();
 				}
 
@@ -83,7 +89,8 @@ namespace Elements.Battle.Core
 			{
 				int count = seal.GetCurrentCount();
 				seal.AddSeal((float)_valueDictionary[eValueNumber.VALUE_3], _target.Owner, icon, BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_4]));
-				if (addEffect != null && count != seal.GetCurrentCount())
+				int current = seal.GetCurrentCount();
+				if (addEffect != null && count != current)
 				{
 					var effect = battleEffectPool.GetEffect(_target.Owner.IsLeftDir ? addEffect.PrefabLeft : addEffect.Prefab, _source);
 					effect.transform.parent = ExceptUIRoot.Transform;
@@ -97,7 +104,8 @@ namespace Elements.Battle.Core
 
 			if (_valueDictionary[eValueNumber.VALUE_4] < 0.0)
 			{
-				if (removeEffect != null && seal.GetCurrentCount() > 0)
+				int current = seal.GetCurrentCount();
+				if (removeEffect != null && current > 0)
 				{
 					var effect = battleEffectPool.GetEffect(_target.Owner.IsLeftDir ? removeEffect.PrefabLeft : removeEffect.Prefab, _source);
 					effect.transform.parent = ExceptUIRoot.Transform;
@@ -108,7 +116,8 @@ namespace Elements.Battle.Core
 					effect.ExecAppendCoroutine();
 				}
 
-				seal.RemoveSeal(-BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_4]), false);
+				bool immediate = BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_5]) == 1;
+				seal.RemoveSeal(-BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_4]), immediate);
 			}
 		}
 	}

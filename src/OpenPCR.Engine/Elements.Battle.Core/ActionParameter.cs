@@ -9,7 +9,6 @@ namespace Elements.Battle.Core
 {
 	public class ActionParameter : ISingletonField
 	{
-		public Dictionary<TriggerAction, HashSet<UnitCtrl>> AlreadyTriggeredTargetDictionary { get; set; } = new Dictionary<TriggerAction, HashSet<UnitCtrl>>();
 		public bool IgnoreProtect { get; set; }
 
 		public delegate void OnDamageHitDelegate(long damage);
@@ -58,6 +57,7 @@ namespace Elements.Battle.Core
 		public double AllSealDamageCutValueForCountZero { get; set; } = -1.0;
 		public List<UnitCtrl> ExecedMultiBossList { get; set; } = new List<UnitCtrl>();
 		public global::System.Collections.Generic.HashSet<global::Elements.Battle.Core.TriggerAction> AlreadyTriggeredActions { get; set; } = new HashSet<TriggerAction>();
+		public Dictionary<TriggerAction, HashSet<UnitCtrl>> AlreadyTriggeredTargetDictionary { get; set; } = new Dictionary<TriggerAction, HashSet<UnitCtrl>>();
 		public global::System.Collections.Generic.Dictionary<global::Elements.BasePartsData, double> ReductionDamageAtkDictionary { get; set; } = new Dictionary<BasePartsData, double>();
 		public global::System.Collections.Generic.Dictionary<global::Elements.BasePartsData, double> ReductionDamageMgcDictionary { get; set; } = new Dictionary<BasePartsData, double>();
 		public global::System.Collections.Generic.Dictionary<global::Elements.BasePartsData, double> ReductionDamageAllDictionary { get; set; } = new Dictionary<BasePartsData, double>();
@@ -128,6 +128,7 @@ namespace Elements.Battle.Core
 		{
 			AllSealDamageCutExecValueDic.Clear();
 			AlreadyTriggeredActions.Clear();
+			AlreadyTriggeredTargetDictionary.Clear();
 			ReductionDamageAtkDictionary.Clear();
 			ReductionDamageMgcDictionary.Clear();
 			ReductionDamageAllDictionary.Clear();

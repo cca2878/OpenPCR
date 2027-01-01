@@ -7,6 +7,7 @@ namespace Elements
 {
 	public class BattleUtil
 	{
+		[global::OpenPCR.Migration("035de1a0-a9b7-4544-aadf-ace5242632c1")]
 		public BattleUtil()
 		{
 		}
@@ -49,7 +50,8 @@ namespace Elements
 		{
 			uint category = (uint)_battleCategory;
 			if (category > (uint)eBattleCategory.SEVEN_QUEST)
-				return false;
+				return _battleCategory is eBattleCategory.HUNT_QUEST or eBattleCategory.HUNT_QUEST_REHEARSAL
+					or eBattleCategory.EMPRESS_LOSING_BATTLE or eBattleCategory.EMPRESS_BOSS_BATTLE;
 			if (((1L << (int)category) & 0x1FFC8F9EE38C607L) != 0)
 				return true;
 			if (_battleCategory == eBattleCategory.HATSUNE_SPECIAL_BATTLE)
@@ -78,11 +80,37 @@ namespace Elements
 		{
 			TempData tempData = Singleton<TempData>.Instance;
 			uint category = (uint)_battleCategory;
-			bool eligible = category <= (uint)eBattleCategory.HATSUNE_BATTLE ? ((1U << (int)category) & 0x403U) != 0 : unchecked(category - 46U) < 11U || (category <= (uint)eBattleCategory.SEVEN_SPECIAL_BOSS && ((1L << (int)category) & 0x400088000010000L) != 0);
+			uint offset = unchecked(category - (uint)eBattleCategory.HATSUNE_SPECIAL_BATTLE);
+			bool eligible = category <= (uint)eBattleCategory.HATSUNE_BATTLE
+				? ((1U << (int)category) & 0x403U) != 0
+				: offset <= 51U && ((1UL << (int)offset) & 0xB85FFC8800001UL) != 0;
 			if (!eligible)
 				return false;
 			SupportUnitDefine.QuestStartParam support = tempData.SupportQuestStartParam;
 			return support != null && support.ViewerId != 0 && support.UnitId != 0 && support.UnitId == _unitId;
+		}
+
+		[global::OpenPCR.Migration("dd373bc3-5870-46f9-b73a-20f01a9edb05")]
+		public static bool TryGetSupportOwnerViewerId(eBattleCategory _battleCategory, int _unitId, out long _ownerViewerId)
+		{
+			_ownerViewerId = 0L;
+			TempData tempData = Singleton<TempData>.Instance;
+			if (_battleCategory is eBattleCategory.LEGION_BATTLE_SUB or eBattleCategory.MIROKU_BATTLE
+				or eBattleCategory.EMPRESS_LOSING_BATTLE or eBattleCategory.EMPRESS_BOSS_BATTLE)
+				throw new global::OpenPCR.OutOfBoundaryException("Story raid support lookup for " + _battleCategory);
+
+			uint category = (uint)_battleCategory;
+			uint offset = unchecked(category - (uint)eBattleCategory.LEGION_BATTLE_SUB);
+			bool eligible = category <= (uint)eBattleCategory.HATSUNE_SPECIAL_BATTLE
+				? ((1U << (int)category) & 0x10403U) != 0
+				: offset <= 41U && ((1UL << (int)offset) & 0x2E17FF22000UL) != 0;
+			if (!eligible)
+				return false;
+			SupportUnitDefine.QuestStartParam support = tempData.SupportQuestStartParam;
+			if (support == null || support.ViewerId == 0L || support.UnitId == 0 || support.UnitId != _unitId)
+				return false;
+			_ownerViewerId = support.ViewerId;
+			return true;
 		}
 
 		[global::OpenPCR.Migration("be44f53e-899d-447a-a556-5103996c0585")]

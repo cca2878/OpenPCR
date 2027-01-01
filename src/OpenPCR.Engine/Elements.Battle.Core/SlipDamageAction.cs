@@ -51,6 +51,7 @@ namespace Elements.Battle.Core
 				EnergyChargeMultiple = (double)ActionDetail3 / -100.0 + 1.0;
 			float roll = BattleManager.Random(0f, 1f);
 			var owner = _target.Owner;
+			var state = AbnormalStateDic[(eSlipDamageType)ActionDetail1];
 			bool cancel = ActionDetail2 == 2 && BattleUtil.LessThanOrApproximately(
 				_valueDictionary[eValueNumber.VALUE_7] / 100.0,
 				(double)(long)owner.ComponentParameter.Hp / (double)(long)owner.ComponentParameter.MaxHp);
@@ -66,7 +67,6 @@ namespace Elements.Battle.Core
 			else
 			{
 				AppendIsAlreadyExeced(owner, _num);
-				var state = AbnormalStateDic[(eSlipDamageType)ActionDetail1];
 				var abnormal = owner.ComponentAbnormal;
 				abnormal.IsReleaseSlipDamageDic[state] = null;
 				if (ActionDetail2 == 2)

@@ -14,7 +14,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("c5a3c84f-fa25-4301-bf90-f64c8e417636")]
 		static AbnormalStateDefine()
 		{
-			ABNORMAL_CONST_DATA = new Dictionary<eAbnormalState, AbnormalConstData>
+			ABNORMAL_CONST_DATA = new Dictionary<eAbnormalState, AbnormalConstData>(new eAbnormalState_DictComparer())
 			{
 				{
 					(eAbnormalState)1,
@@ -165,6 +165,14 @@ namespace Elements.Battle.Core
 					new AbnormalConstData
 					{
 						IconType = (eStateIconType)35,
+						IsBuff = false
+					}
+				},
+				{
+					eAbnormalState.BERSERK,
+					new AbnormalConstData
+					{
+						IconType = eStateIconType.BERSERK,
 						IsBuff = false
 					}
 				},
@@ -688,6 +696,22 @@ namespace Elements.Battle.Core
 						IsBuff = true
 					}
 				},
+				{
+					eAbnormalState.STACKABLE_SLIP,
+					new AbnormalConstData
+					{
+						IconType = eStateIconType.STACKABLE_SLIP,
+						IsBuff = false
+					}
+				},
+				{
+					eAbnormalState.ENERGY_DAMAGE_REDUCE_LIMIT,
+					new AbnormalConstData
+					{
+						IconType = eStateIconType.ENERGY_DAMAGE_REDUCE_LIMIT,
+						IsBuff = true
+					}
+				},
 			};
 			IS_EFFECT_BOSS_BODY_ONLY = new Dictionary<BuffParamKind, bool>
 			{
@@ -773,6 +797,10 @@ namespace Elements.Battle.Core
 				},
 				{
 					(BuffParamKind)200,
+					true
+				},
+				{
+					BuffParamKind.DEBUFF_ENHANCE,
 					true
 				},
 			};

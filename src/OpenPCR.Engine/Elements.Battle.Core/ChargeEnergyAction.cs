@@ -20,6 +20,7 @@ namespace Elements.Battle.Core
 		public override void ExecAction(UnitCtrl _source, BasePartsData _target, int _num, UnitActionController _sourceActionController, Skill _skill, float _starttime, Dictionary<int, bool> _enabledChildAction, Dictionary<eValueNumber, double> _valueDictionary)
 		{
 			UnitCtrl owner = _target.Owner;
+			var parameter = owner.ComponentParameter;
 			base.ExecAction(_source, _target, _num, _sourceActionController, _skill, _starttime, _enabledChildAction, _valueDictionary);
 			AppendIsAlreadyExeced(owner, _num);
 			double value = 0.0;
@@ -33,12 +34,16 @@ namespace Elements.Battle.Core
 					value = -_valueDictionary[eValueNumber.VALUE_1];
 					break;
 				case eChargeType.DECREASE_BASED_ON_CURRENT_TP:
-					value = owner.ComponentParameter.Energy * _valueDictionary[eValueNumber.VALUE_1] / 100.0 - _target.Owner.ComponentParameter.Energy;
+					double current = parameter.Energy;
+					value = current * _valueDictionary[eValueNumber.VALUE_1] / 100.0 - current;
 					break;
 			}
 
-			if (owner.ComponentAbnormal.IsAbnormalState(eAbnormalState.ENERGY_DAMAGE_REDUCE) && value < 0.0)
-				value *= owner.ComponentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.ENERGY_DAMAGE_REDUCE);
+			var abnormal = owner.ComponentAbnormal;
+			if (abnormal.IsAbnormalState(eAbnormalState.ENERGY_DAMAGE_REDUCE) && value < 0.0)
+				value *= abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.ENERGY_DAMAGE_REDUCE);
+			if (abnormal.IsAbnormalState(eAbnormalState.ENERGY_DAMAGE_REDUCE_LIMIT) && value < 0.0)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported ENERGY_DAMAGE_REDUCE_LIMIT");
 			if (_skill.BonusId != 0)
 				battleManager.DeleteBonusIcon(_skill.BonusId);
 			owner.ComponentDamageControl.ChargeEnergy(eSetEnergyType.BY_CHANGE_ENERGY, value, false, null, hasRecoveryEffect((eChargeType)ActionDetail1), _source, ActionDetail2 != -1, (eEffectType)EffectType, ActionDetail1 != 4, false, 1.0);

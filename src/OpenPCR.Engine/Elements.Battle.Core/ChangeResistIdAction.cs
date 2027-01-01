@@ -59,7 +59,7 @@ namespace Elements.Battle.Core
 				passedTime += _target.Owner.DeltaTimeForPause;
 				if (_resistSetCount != getResistSetCount(_target))
 					yield break;
-				if (BattleUtil.LessThanOrApproximately(effectTime, passedTime))
+				if (BattleUtil.LessThanOrApproximately(effectTime, passedTime) || _target.Owner.ComponentState.IdleOnly)
 				{
 					setResistId(_target, getBattleStartResistId(_target));
 					yield break;

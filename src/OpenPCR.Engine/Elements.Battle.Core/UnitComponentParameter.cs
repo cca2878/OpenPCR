@@ -91,8 +91,8 @@ namespace Elements.Battle.Core
 		public global::System.Double EnergyCharge { get; set; } = 0d;
 		public global::System.Single MoveSpeed { get; set; } = 0f;
 		public Elements.Data.TranscendDamageParameterContainer TranscendDamageParameterContainer { get; set; } = new Elements.Data.TranscendDamageParameterContainer();
-		public long AdditionalWholeDamageUpPermyriad { get; set; }
-		public long AdditionalWholeDamageCutPermyriad { get; set; }
+		public long AdditionalWholeDamageUpPermyriad { get; set; } = 0L;
+		public long AdditionalWholeDamageCutPermyriad { get; set; } = 0L;
 		public global::System.Int64 MaxHpAfterPassive { get; set; } = 0L;
 		public double Energy { [global::OpenPCR.Migration("328a34b7-97d6-412c-9fee-1ecd03e98154")] get; [global::OpenPCR.Migration("c7aa8c18-72d4-4183-a600-71872b59b89e")] private set; }
 		public Action<float> OnEnergyChange { get; set; }
@@ -100,7 +100,7 @@ namespace Elements.Battle.Core
 		private UnitComponentLog componentLog { get; set; }
 
 		[global::OpenPCR.ImplicitMigration("fb8d05f1-e10e-409c-a619-b1a45101df49")] public float EnegryAmount => (float)Energy / 1000f;
-		[global::OpenPCR.ImplicitMigration("cdf81501-20a0-4cf5-97c8-a7edb13e0342")] public float LifeAmount => global::OpenPCR.Presentation.Noop<float>();
+		[global::OpenPCR.ImplicitMigration("cdf81501-20a0-4cf5-97c8-a7edb13e0342")] public float LifeAmount => (float)Hp / (float)MaxHpAfterPassive;
 		[global::OpenPCR.ImplicitMigration("64837f6a-c17b-4df2-af2b-1cea23a83983")] public float MaxLifeAmount => (float)(long)MaxHp / (float)(long)MaxHpAfterPassive;
 
 		[global::OpenPCR.Migration("f674745c-5cdc-4984-ad60-ac000167bf83")]
@@ -184,6 +184,9 @@ namespace Elements.Battle.Core
 			StartTalentFormationBonus = _additionalTalentBonusPermyriad;
 			TalentBonusEnhancePercent = _talentBonusEnhancePercent;
 			StartTalentBonusEnhancePercent = _talentBonusEnhancePercent;
+			TranscendDamageParameterContainer.Reset();
+			AdditionalWholeDamageCutPermyriad = 0;
+			AdditionalWholeDamageUpPermyriad = 0;
 			AbnormalStateDodgeHit = _abnormalStateDodgeHit;
 			StartAbnormalStateDodgeHit = _abnormalStateDodgeHit;
 			AbnormalStateDodgeResist = _abnormalStateDodgeResist;
@@ -198,9 +201,6 @@ namespace Elements.Battle.Core
 			StartHealEnhance = _healEnhance;
 			EnergyCharge = _energyCharge;
 			StartEnergyCharge = _energyCharge;
-			TranscendDamageParameterContainer.Reset();
-			AdditionalWholeDamageCutPermyriad = 0;
-			AdditionalWholeDamageUpPermyriad = 0;
 			MoveSpeed = _moveSpeed;
 			StartMoveSpeed = _moveSpeed;
 		}
@@ -236,8 +236,8 @@ namespace Elements.Battle.Core
 			AdditionalMagicDamageUpPermyriad = StartAdditionalMagicDamageUpPermyriadByRole;
 			AdditionalTalentBonusPermyriad = StartTalentFormationBonus;
 			TalentBonusEnhancePercent = StartTalentBonusEnhancePercent;
-			AbnormalStateDodgeResist = StartAbnormalStateDodgeResist;
 			AbnormalStateDodgeHit = StartAbnormalStateDodgeHit;
+			AbnormalStateDodgeResist = StartAbnormalStateDodgeResist;
 			AdditionalAttackEnhance = StartAdditionalAttackEnhance;
 			BuffEnhance = StartBuffEnhance;
 			DebuffEnhance = StartDebuffEnhance;

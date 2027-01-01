@@ -35,11 +35,13 @@ namespace Elements.Battle.Core
 		{
 
 
+			[global::OpenPCR.Migration("c4bd0766-3a22-4123-886f-325776baed40")]
 			public bool Equals(eChangeSpeedType _x, eChangeSpeedType _y)
 			{
 				return _x == _y;
 			}
 
+			[global::OpenPCR.Migration("f0b30fc1-d7e6-4d9e-9d15-a1056a55af8a")]
 			public int GetHashCode(eChangeSpeedType _obj)
 			{
 				return (int)_obj;
@@ -166,7 +168,7 @@ namespace Elements.Battle.Core
 			bool force = abnormal.TryUseForceHit(eActionType.CHANGE_SPEED, ActionDetail1);
 			if (!blocked && (hit || force))
 			{
-				AppendIsAlreadyExeced(owner, _num);
+				AppendIsAlreadyExeced(_target.Owner, _num);
 				double value = _valueDictionary[eValueNumber.VALUE_1];
 				if (abnormalState == eAbnormalState.HASTE && !BattleUtil.LessThanOrApproximately(value + abnormal.CalcAbnormalStateSpeed(), 1.0))
 					abnormal.SetBuffParam(BuffParamKind.NUM, BuffParamKind.NUM, new Dictionary<BasePartsData, long> { { _target, 0L } }, 0.5f, _skill.SkillId, _source, true, eEffectType.COMMON, true, false, false, 0, -1, true);
@@ -178,8 +180,8 @@ namespace Elements.Battle.Core
 					if (!owner.ComponentDamageControl.OnDamageListForChangeSpeedDisableByAttack.ContainsKey(ActionId))
 						owner.ComponentDamageControl.OnDamageListForChangeSpeedDisableByAttack.Add(ActionId, byAttack =>
 						{
-							if (byAttack && _target.Owner.ComponentAbnormal.IsAbnormalState(abnormalState))
-								_target.Owner.ComponentAbnormal.DisableAbnormalStateById(abnormalState, ActionId, true);
+							if (byAttack && abnormal.IsAbnormalState(abnormalState))
+								owner.ComponentAbnormal.DisableAbnormalStateById(abnormalState, ActionId, true);
 						});
 				}
 				else if (ActionDetail2 == (int)eCancelTriggerType.MAX_HP)
@@ -188,8 +190,8 @@ namespace Elements.Battle.Core
 					if (!owner.ComponentDamageControl.OnRecoverListForChangeSpeedDisableByMaxHp.ContainsKey(ActionId))
 						owner.ComponentDamageControl.OnRecoverListForChangeSpeedDisableByMaxHp.Add(ActionId, hpAmount =>
 						{
-							if (BattleUtil.LessThanOrApproximately(threshold, hpAmount) && _target.Owner.ComponentAbnormal.IsAbnormalState(abnormalState))
-								_target.Owner.ComponentAbnormal.DisableAbnormalStateById(abnormalState, ActionId, false);
+							if (BattleUtil.LessThanOrApproximately(threshold, hpAmount) && abnormal.IsAbnormalState(abnormalState))
+								abnormal.DisableAbnormalStateById(abnormalState, ActionId, false);
 						});
 				}
 
@@ -200,9 +202,9 @@ namespace Elements.Battle.Core
 			if (actionExecedData.ExecedPartsNumber == actionExecedData.TargetPartsNumber)
 			{
 				if (actionExecedData.TargetPartsNumber == 1)
-					_target.Owner.ComponentDamageControl.SetMissAtk(_source, eMissLogType.DODGE_CHANGE_SPEED, eDamageEffectType.NORMAL, _target);
+					owner.ComponentDamageControl.SetMissAtk(_source, eMissLogType.DODGE_CHANGE_SPEED, eDamageEffectType.NORMAL, _target);
 				else
-					_target.Owner.ComponentDamageControl.SetMissAtk(_source, eMissLogType.DODGE_CHANGE_SPEED);
+					owner.ComponentDamageControl.SetMissAtk(_source, eMissLogType.DODGE_CHANGE_SPEED);
 			}
 		}
 

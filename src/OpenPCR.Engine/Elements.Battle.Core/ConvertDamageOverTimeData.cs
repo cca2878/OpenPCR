@@ -53,7 +53,7 @@ namespace Elements.Battle.Core
 		{
 			Timer = 0.0;
 			Enable = false;
-			Target.ComponentAbnormal.OnChangeState.Call(eStateIconType.CONVERT_DAMAGE_OVER_TIME, false);
+			Target.ComponentAbnormal.OnChangeState.Call(IconType, false);
 			if (_resetDamage)
 				DamageList.Clear();
 		}

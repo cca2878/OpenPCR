@@ -93,7 +93,7 @@ namespace Elements.Battle.Core
 			};
 			UnitCtrl owner = _target.Owner;
 			OnDamageHitDelegate onDamageHit = base.OnDamageHit;
-			if (owner.ComponentDamageControl.SetDamage(damageData, _byAttack: true, base.ActionId, onDamageHit, _hasEffect: true, _skill, _energyAdd: true, null, _noMotion: false, base.ActionExecTimeList[_num].Weight, base.ActionWeightSum, null, EnergyChargeMultiple, base.UsedChargeEnergyByReceiveDamage) != 0L)
+			if (owner.ComponentDamageControl.SetDamage(damageData, _byAttack: true, base.ActionId, onDamageHit, _hasEffect: true, _skill, _energyAdd: true, base.OnDefeatEnemy, _noMotion: false, base.ActionExecTimeList[_num].Weight, base.ActionWeightSum, null, EnergyChargeMultiple, base.UsedChargeEnergyByReceiveDamage) != 0L)
 			{
 				base.HitOnceDic[_target] = true;
 			}

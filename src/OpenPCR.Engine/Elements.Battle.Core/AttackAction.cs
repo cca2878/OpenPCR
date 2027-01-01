@@ -20,6 +20,13 @@ namespace Elements.Battle.Core
 		{
 		}
 
+		[global::OpenPCR.Migration("63551e49-9e3f-434e-933b-68c9491f4507")]
+		public override void ReadyAction(UnitCtrl _source, UnitActionController _sourceActionController, Skill _skill)
+		{
+			base.ReadyAction(_source, _sourceActionController, _skill);
+			TotalDamageDictionaryForFollowUpDamage.Clear();
+		}
+
 		[global::OpenPCR.Migration("d1d79af5-1413-4962-b8a5-32f49ca13f51")]
 		public override void ExecAction(UnitCtrl _source, BasePartsData _target, int _num, UnitActionController _sourceActionController, Skill _skill, float _starttime, Dictionary<int, bool> _enabledChildAction, Dictionary<eValueNumber, double> _valueDictionary)
 		{
@@ -36,16 +43,15 @@ namespace Elements.Battle.Core
 					LimitDamageDictionaryAtk[_target] = BattleUtil.DoubleToLong(abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.DAMAGE_LIMIT_MGC));
 				if (abnormal.IsAbnormalState(eAbnormalState.DAMAGE_LIMIT_ALL))
 				{
-					double all = abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.DAMAGE_LIMIT_ALL);
 					if (LimitDamageDictionaryAtk.ContainsKey(_target))
-						LimitDamageDictionaryAtk[_target] = BattleUtil.DoubleToLong(Math.Min(all, (double)LimitDamageDictionaryAtk[_target]));
+						LimitDamageDictionaryAtk[_target] = BattleUtil.DoubleToLong(Math.Min(abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.DAMAGE_LIMIT_ALL), (double)LimitDamageDictionaryAtk[_target]));
 					else
-						LimitDamageDictionaryAtk.Add(_target, BattleUtil.DoubleToLong(all));
+						LimitDamageDictionaryAtk.Add(_target, BattleUtil.DoubleToLong(abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.DAMAGE_LIMIT_ALL)));
 					if (LimitDamageDictionaryMgc.ContainsKey(_target))
-						LimitDamageDictionaryMgc[_target] = BattleUtil.DoubleToLong(Math.Min(all, (double)LimitDamageDictionaryMgc[_target]));
+						LimitDamageDictionaryMgc[_target] = BattleUtil.DoubleToLong(Math.Min(abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.DAMAGE_LIMIT_ALL), (double)LimitDamageDictionaryMgc[_target]));
 					else
 						// Native also adds to ATK when MGC has no entry.
-						LimitDamageDictionaryAtk.Add(_target, BattleUtil.DoubleToLong(all));
+						LimitDamageDictionaryAtk.Add(_target, BattleUtil.DoubleToLong(abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.DAMAGE_LIMIT_ALL)));
 				}
 			}
 
@@ -155,6 +161,14 @@ namespace Elements.Battle.Core
 				}
 				else
 					_target.ShowHitEffect(_source.ComponentAbnormal.ToadDatas.Count > 0 ? (SystemIdDefine.eWeaponSeType)_skill.WeaponType : _source.WeaponSeType, _skill, _source.IsLeftDir);
+			}
+
+			if (_num == ExecTime.Length - 1)
+			{
+				var followUps = physical ? _source.ComponentAbnormal.PhysicalFollowUpDamageDataList : _source.ComponentAbnormal.MagicFollowUpDamageDataList;
+				TotalDamageDictionaryForFollowUpDamage.TryGetValue(_target, out long attackDamage);
+				if (attackDamage > 0 && followUps.Count != 0)
+					throw new global::OpenPCR.OutOfBoundaryException("Follow-up damage (action_type 134)");
 			}
 		}
 

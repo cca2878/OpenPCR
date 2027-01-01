@@ -63,8 +63,11 @@ namespace Elements.Battle.Core
 				if (owner.ComponentState.IsDead || (long)owner.ComponentParameter.Hp < 1 || consumed.Contains(owner))
 					continue;
 				double energy = Value;
-				if (owner.ComponentAbnormal.IsAbnormalState(eAbnormalState.ENERGY_DAMAGE_REDUCE) && energy < 0.0)
-					energy *= owner.ComponentAbnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.ENERGY_DAMAGE_REDUCE);
+				var abnormal = owner.ComponentAbnormal;
+				if (abnormal.IsAbnormalState(eAbnormalState.ENERGY_DAMAGE_REDUCE) && energy < 0.0)
+					energy *= abnormal.GetAbnormalStateMainValue(eAbnormalStateCategory.ENERGY_DAMAGE_REDUCE);
+				if (abnormal.IsAbnormalState(eAbnormalState.ENERGY_DAMAGE_REDUCE_LIMIT) && energy < 0.0)
+					throw new global::OpenPCR.OutOfBoundaryException("Unsupported ENERGY_DAMAGE_REDUCE_LIMIT");
 				owner.ComponentDamageControl.ChargeEnergy(eSetEnergyType.BY_CHANGE_ENERGY, energy, false, null, ChargeType == eChargeType.INCREASE, Source);
 				consumed.Add(owner);
 			}

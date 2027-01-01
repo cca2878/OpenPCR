@@ -14,6 +14,7 @@ namespace Elements.Battle.Core
 
 		public static readonly Dictionary<eSlipDamageType, eAbnormalState> abnormalStateDic;
 		public static readonly Dictionary<eAbnormalState, bool> abnormalStateDodgeByLevel;
+		[global::OpenPCR.Migration("4cd82a10-a18b-463d-9451-52d884675fe3")]
 		static DamageByBehaviourAction()
 		{
 			abnormalStateDic = new Dictionary<eSlipDamageType, eAbnormalState>

@@ -21,7 +21,9 @@ namespace Elements.Battle.Core
 
 		public class eSpyType_DictComparer : IEqualityComparer<eSpyType>
 		{
+			[global::OpenPCR.Migration("3cac75e8-b03a-46e0-99ac-6a9f1ef6c653")]
 			public bool Equals(eSpyType _x, eSpyType _y) => _x == _y;
+			[global::OpenPCR.Migration("180399c5-70cd-40eb-9aac-a54ca5654864")]
 			public int GetHashCode(eSpyType _obj) => (int)_obj;
 		}
 
@@ -82,14 +84,16 @@ namespace Elements.Battle.Core
 		private IEnumerator updateSpy(UnitCtrl _target, List<UnitCtrl> _targetList)
 		{
 			yield return null;
+			var abnormal = _target.ComponentAbnormal;
+			var state = _target.ComponentState;
 			while (true)
 			{
-				if (!_target.ComponentAbnormal.IsAbnormalState(eAbnormalState.SPY) || _target.ComponentState.IsDead)
+				if (!abnormal.IsAbnormalState(eAbnormalState.SPY) || state.IsDead)
 				{
 					yield break;
 				}
 
-				if (!_targetList.Exists((UnitCtrl e) => ((!e.ComponentState.IsDead && (long)e.ComponentParameter.Hp > 0) || e.ComponentState.HasUnDeadTime) && !e.ComponentAbnormal.IsStealth && !e.ComponentAbnormal.IsAbnormalState(eAbnormalState.SPY)))
+				if (!_targetList.Exists((UnitCtrl e) => ((!e.ComponentState.IsDead && (long)e.ComponentParameter.Hp > 0) || e.ComponentState.HasUnDeadTime) && !e.ComponentAbnormal.IsStealth && !e.ComponentAbnormal.IsAbnormalState(eAbnormalState.SPY) && !e.ComponentAbnormal.IsEtherealization()))
 				{
 					break;
 				}

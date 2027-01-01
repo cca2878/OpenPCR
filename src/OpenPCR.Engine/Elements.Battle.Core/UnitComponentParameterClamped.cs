@@ -70,10 +70,16 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.ImplicitMigration("ddf56254-b2af-44a0-ad42-e72ba89bbec7")] public global::System.Int64 ReceiveCriticalDamageRateOrMin => Math.Min(2000000000L, unchecked(Math.Max(50L, (long)componentParameter.ReceiveCriticalDamageRate) + componentAbnormal.GetAdditionalBuffDictionary(BuffParamKind.RECEIVE_CRITICAL_DAMAGE_RATE)));
 		[global::OpenPCR.ImplicitMigration("88932086-fb3c-4be8-9293-6d73a2a70af7")] public global::System.Double PhysicalCriticalDamageRateOrMin => Math.Min(2000000000d, Math.Max(50d, ((double)(long)componentParameter.PhysicalCriticalDamageRate * 100d + (double)(long)componentParameter.PhysicalCriticalDamagePermyriad) / 100d) + (double)componentAbnormal.GetAdditionalBuffDictionary(BuffParamKind.PHYSICAL_CRITICAL_DAMAGE_RATE));
 		[global::OpenPCR.ImplicitMigration("c60d7e4e-ed61-4e95-b4ca-b9f767d8e4ea")] public global::System.Double PhysicalReceiveDamagePercentOrMin => Math.Max(0d, (double)unchecked((long)componentParameter.AdditionalPhysicalReceiveDamagePercent + (long)componentParameter.AdditionalPhysicalAndMagicReceiveDamagePercent) + 100d);
-		[global::OpenPCR.ImplicitMigration("c48bed0f-77d1-4e04-bf5d-d10484f14c95")] public global::System.Double PhysicalDamageUpPercentOrMin => Math.Max(0d, (double)(long)componentParameter.AdditionalPhysicalDamageUpPercent * 100d + (double)(long)componentParameter.AdditionalPhysicalDamageUpPermyriad + 10000d) / 100d;
+		[global::OpenPCR.ImplicitMigration("c48bed0f-77d1-4e04-bf5d-d10484f14c95")]
+		public global::System.Double PhysicalDamageUpPercentOrMin =>
+			Math.Max(0d, (double)componentParameter.AdditionalPhysicalDamageUpPercent * 100d +
+				(double)componentParameter.AdditionalPhysicalDamageUpPermyriad + (double)componentParameter.AdditionalWholeDamageUpPermyriad + 10000d) / 100d;
 		[global::OpenPCR.ImplicitMigration("2c920c0d-38c4-4d2a-878b-9504947c3d62")] public global::System.Double MagicCriticalDamageRateOrMin => Math.Min(2000000000d, Math.Max(50d, ((double)(long)componentParameter.MagicCriticalDamageRate * 100d + (double)(long)componentParameter.MagicCriticalDamagePermyriad) / 100d) + (double)componentAbnormal.GetAdditionalBuffDictionary(BuffParamKind.MAGIC_CRITICAL_DAMAGE_RATE));
 		[global::OpenPCR.ImplicitMigration("0def287a-3240-482d-951a-2179b50ecddf")] public global::System.Double MagicReceiveDamagePercentOrMin => Math.Max(0d, (double)unchecked((long)componentParameter.AdditionalMagicReceiveDamagePercent + (long)componentParameter.AdditionalPhysicalAndMagicReceiveDamagePercent) + 100d);
-		[global::OpenPCR.ImplicitMigration("79e98c39-2389-481b-92c1-83ab6c83f22e")] public global::System.Double MagicDamageUpPercentOrMin => Math.Max(0d, (double)(long)componentParameter.AdditionalMagicDamageUpPercent * 100d + (double)(long)componentParameter.AdditionalMagicDamageUpPermyriad + 10000d) / 100d;
+		[global::OpenPCR.ImplicitMigration("79e98c39-2389-481b-92c1-83ab6c83f22e")]
+		public global::System.Double MagicDamageUpPercentOrMin =>
+			Math.Max(0d, (double)componentParameter.AdditionalMagicDamageUpPercent * 100d +
+				(double)componentParameter.AdditionalMagicDamageUpPermyriad + (double)componentParameter.AdditionalWholeDamageUpPermyriad + 10000d) / 100d;
 
 		private int energyRecoveryRateMax { get; set; }
 		private UnitComponentAbnormal componentAbnormal { get; set; }

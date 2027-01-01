@@ -18,8 +18,6 @@ namespace Elements
 	[Serializable]
 	public class BasePartsData
 	{
-		public List<long> UbFollowUpDamage { get; } = new List<long>();
-
 		[global::OpenPCR.Migration("2a72b16c-1441-40f9-b790-761f55e18b33")]
 		public virtual long GetDefZero()
 		{
@@ -28,6 +26,8 @@ namespace Elements
 		[global::OpenPCR.Migration("35b8561b-d20f-4954-a040-ef0e35299cee")]
 		public virtual void SetBuffDebuff(bool _enable, long _value, BuffParamKind _kind, UnitCtrl _source, IBattleLog _battleLog, bool _additional)
 		{
+			if (_kind == BuffParamKind.DEBUFF_ENHANCE)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported DEBUFF_ENHANCE buff (210)");
 			if (!_enable)
 				_value = unchecked(-_value);
 			_battleLog.AppendBattleLog(eBattleLogType.SET_BUFF_DEBUFF, (_enable ? 10 : 20) + (int)_kind, _value, 0L, 0, 0, 1, 1, _source, Owner);
@@ -150,7 +150,9 @@ namespace Elements
 		public bool PassiveUbIsMagic { get; set; }
 		public int AbnormalResistIdSetCount { get; private set; }
 		[global::OpenPCR.ImplicitMigration("dd7fcade-1fc5-4f97-a226-6c8568145d52")] private Dictionary<eActionType, Dictionary<int, int>> abnormalResistStatusDictionary => abnormalResistIdDictionary[currentAbnormalResistId];
-		[global::OpenPCR.ImplicitMigration("54a98fe8-4304-4265-b80a-fc7659083dff")] public List<int> TalentWeaknessIds => global::OpenPCR.Presentation.Noop<global::System.Collections.Generic.List<int>>();
+		[global::OpenPCR.ImplicitMigration("54a98fe8-4304-4265-b80a-fc7659083dff")]
+		public List<int> TalentWeaknessIds =>
+			talentWeaknessPercent == null ? new List<int>() : talentWeaknessPercent.Where(pair => pair.Value > 100).Select(pair => pair.Key).ToList();
 
 		private int currentDebuffResistId;
 		public float PositionX;
@@ -165,6 +167,7 @@ namespace Elements
 		public float BreakEffectTime;
 		public float BreakEffectOffsetY;
 		public float BreakEffectSize = 1f;
+		public List<long> UbFollowUpDamage { get; } = new List<long>();
 		private Dictionary<int, Dictionary<eActionType, Dictionary<int, int>>> abnormalResistIdDictionary = new Dictionary<int, Dictionary<eActionType, Dictionary<int, int>>>();
 		private Dictionary<int, Dictionary<BuffParamKind, int>> debuffResistIdDictionary = new Dictionary<int, Dictionary<global::Elements.Battle.Core.BuffParamKind, int>>();
 		public int StartDebuffResistId { get; private set; }
@@ -243,7 +246,7 @@ namespace Elements
 		[global::OpenPCR.Migration("42884810-d54d-48ff-9243-59ddaff201cb")]
 		public Vector3 GetBottomLossyScale()
 		{
-			return Owner.BottomTransform.lossyScale;
+			return Owner.GetCurrentSpineCtrl().transform.lossyScale;
 		}
 
 		[global::OpenPCR.Migration("fb2acc2e-3fda-4503-ac66-f26c22b58feb")]
@@ -425,20 +428,17 @@ namespace Elements
 				effect.SetSortOrder((int)Owner.RespawnPos + (Owner.ComponentSortOrder.IsFront ? 22750 : 11250));
 		}
 
+		[global::OpenPCR.Migration("618166a3-c978-4a0e-b8cc-ee0a1526be17")]
+		public void ShowFollowUpDamage(UnitCtrl _sourceUnit)
+		{
+			if (UbFollowUpDamage.Count > 0)
+				throw new global::OpenPCR.OutOfBoundaryException("UB follow-up damage (action_type 134)");
+		}
+
 		[global::OpenPCR.Migration("e92da986-8366-49c6-b0ee-5cc418821f13")]
 		public bool JudgeShowTotalDamage()
 		{
-			if (UbAttackHitCount < 2)
-			{
-				return false;
-			}
-
-			if (TotalDamage == 0L)
-			{
-				return false;
-			}
-
-			return true;
+			return (UbAttackHitCount > 1 || battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb) && TotalDamage != 0L;
 		}
 
 		[global::OpenPCR.Migration("21950e9e-8fbd-4e26-ae77-75ed323561c9")]
@@ -514,6 +514,7 @@ namespace Elements
 		{
 			TotalDamage = 0L;
 			UbAttackHitCount = 0;
+			UbFollowUpDamage.Clear();
 		}
 
 		[global::OpenPCR.Migration("aedb1b13-214f-45aa-862e-ce2e73735274")]
@@ -584,7 +585,7 @@ namespace Elements
 			effect.SetSortOrderBack();
 			effect.ExecAppendCoroutine(_source, false);
 			if (Owner.gameObject.activeSelf)
-				Owner.StartCoroutine(effect.TrackTarget(this, Vector3.zero, true, true, GetCenterBone(), false, SkillEffectCtrl.eToadTrackType.NONE));
+				Owner.StartCoroutine(effect.TrackTarget(this, Vector3.zero, true, true, GetCenterBone(), false, SkillEffectCtrl.eToadTrackType.CENTER));
 			effect.PlaySe(Owner.ComponentSound.SoundUnitId, Owner.IsLeftDir);
 			lastHealEffectTime = time;
 		}

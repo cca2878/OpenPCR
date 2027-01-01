@@ -77,7 +77,7 @@ public sealed partial class BattleSession
 /// <summary>Explicit static storage boundary. Closed singleton bases are included, not just open definitions.</summary>
 internal static class CheckpointStatics
 {
-	private const string ExpectedLayout = "FA760EF6734CB549DA99EF3C77D977E0BABF8743BB9A0F460DD481C9FFC46849";
+	private const string ExpectedLayout = "EBDAECC87783DBBFB9285D32CD1A57F750A7336667CBFBF46872FC491DCCE488";
 	internal static string LayoutFingerprint => Fingerprint(Candidates());
 
 	// FullName embeds assembly versions in constructed generic arguments, including singleton base types.

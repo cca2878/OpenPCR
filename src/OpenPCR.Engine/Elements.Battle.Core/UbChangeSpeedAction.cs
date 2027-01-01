@@ -23,11 +23,13 @@ namespace Elements.Battle.Core
 
 		private class eChangeSpeedType_DictComparer : IEqualityComparer<eChangeSpeedType>
 		{
+			[global::OpenPCR.Migration("63efe578-5a6e-42aa-a71c-e963964abe72")]
 			public bool Equals(eChangeSpeedType _x, eChangeSpeedType _y)
 			{
 				return _x == _y;
 			}
 
+			[global::OpenPCR.Migration("87a877cd-9e81-4ed9-8b8e-f30791fe3a31")]
 			public int GetHashCode(eChangeSpeedType _obj)
 			{
 				return (int)_obj;

@@ -1,5 +1,7 @@
 using global::Elements;
 using global::OpenPCR.Runtime.Api;
+using global::OpenPCR.Foundation;
+using System;
 using System.Collections.Generic;
 
 namespace Elements.Battle.Core
@@ -30,6 +32,28 @@ namespace Elements.Battle.Core
 				ctrl.InitializeSort();
 				ctrl.SetPossitionAppearanceType(effect, _target, _target.Owner, _skill, SkillEffectCtrl.eToadTrackType.NONE);
 				ctrl.ExecAppendCoroutine(null, false);
+				if (ActionDetail1 == 1 && !_target.Owner.IsDepthBack)
+				{
+					UnitCtrl sortTarget = _target.Owner;
+					SkillEffectCtrl trackedEffect = ctrl;
+					Action onTargetSortBack = null;
+					onTargetSortBack = () =>
+					{
+						if (trackedEffect != null)
+							trackedEffect.SetSortOrderBack();
+						if (sortTarget != null)
+							sortTarget.OnIsFrontFalse -= onTargetSortBack;
+					};
+					sortTarget.OnIsFrontFalse += onTargetSortBack;
+					trackedEffect.OnEffectEnd += _ =>
+					{
+						if (sortTarget != null)
+							sortTarget.OnIsFrontFalse -= onTargetSortBack;
+					};
+					ctrl.SetSortOrderFront();
+					if (sortTarget == null || !sortTarget.ComponentSortOrder.IsFront)
+						onTargetSortBack.Call();
+				}
 				ctrl.PlaySe(_source.ComponentSound.SoundUnitId, _source.IsLeftDir);
 			}
 		}

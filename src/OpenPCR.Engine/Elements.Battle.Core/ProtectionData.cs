@@ -79,6 +79,7 @@ namespace Elements.Battle.Core
 				effect.InitializeSort();
 				effect.PlaySe(Source.ComponentSound.SoundUnitId, _effectTarget.Owner.IsLeftDir);
 				global::OpenPCR.AnimKit.Bone bone = null;
+				var toadTrackType = SkillEffectCtrl.eToadTrackType.NONE;
 				switch (_targetBone)
 				{
 					case eTargetBone.BOTTOM:
@@ -86,10 +87,12 @@ namespace Elements.Battle.Core
 						break;
 					case eTargetBone.HEAD:
 						bone = _effectTarget.GetStateBone();
+						toadTrackType = SkillEffectCtrl.eToadTrackType.HEAD;
 						effect.transform.position = BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(_effectTarget.GetStateBone(), _effectTarget.Owner.RotateCenter, _effectTarget.GetBottomLossyScale(), false);
 						break;
 					case eTargetBone.CENTER:
 						bone = _effectTarget.GetCenterBone();
+						toadTrackType = SkillEffectCtrl.eToadTrackType.CENTER;
 						effect.transform.position = BattleUnitBaseAnimKitController.BoneWorldToGlobalPosConsiderRotate(_effectTarget.GetCenterBone(), _effectTarget.Owner.RotateCenter, _effectTarget.GetBottomLossyScale(), false);
 						break;
 					case eTargetBone.FIXED_CENETER:
@@ -100,7 +103,7 @@ namespace Elements.Battle.Core
 				Vector3 offset = effect.transform.position - _effectTarget.GetBottomTransformPosition();
 				if (_trackType == eTrackType.BONE)
 				{
-					_target.StartCoroutine(effect.TrackTarget(_effectTarget, offset, true, true, bone, false, SkillEffectCtrl.eToadTrackType.NONE));
+					_target.StartCoroutine(effect.TrackTarget(_effectTarget, offset, true, true, bone, false, toadTrackType));
 				}
 				else if (_trackType == eTrackType.BOTTOM)
 				{
@@ -112,7 +115,7 @@ namespace Elements.Battle.Core
 				effect.ExecAppendCoroutine(_effectTarget.Owner, true);
 				_battleManager.StartCoroutine(effect.TrackTargetSort(_effectTarget.Owner, true));
 			};
-			start(_target.IsLeftDir ? data.EffectPrefabLeft : data.EffectPrefab, _target.ComponentMultiPartsBoss.GetFirstParts(false, 0f), eTargetBone.BOTTOM, eTrackType.NONE);
+			start(_target.IsLeftDir ? data.EffectPrefab : data.EffectPrefabLeft, _target.ComponentMultiPartsBoss.GetFirstParts(false, 0f), eTargetBone.BOTTOM, eTrackType.NONE);
 			foreach (AbnormalStateEffectPrefabData prefab in data.EffectPrefabForProtectionPartsList)
 			{
 				start(data.ProtectionParts.Owner.IsLeftDir ? prefab.LeftEffectPrefab : prefab.RightEffectPrefab, data.ProtectionParts, prefab.TargetBone, prefab.TrackType);

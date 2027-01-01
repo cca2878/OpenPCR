@@ -37,13 +37,15 @@ namespace Elements.Battle.Core
 			{
 				if (value == -1.0)
 					return;
-				int key = double.IsNaN(value) ? 0 : value >= int.MaxValue ? int.MaxValue : value <= int.MinValue ? int.MinValue : (int)value;
+				int key = global::OpenPCR.NativeNumeric.ToInt32(value);
 				switch (ActionDetail1)
 				{
 					case 8:
 						result.Add(ChangeSpeedAction.AbnormalStateDic[(ChangeSpeedAction.eChangeSpeedType)key]);
 						break;
 					case 9:
+						if (key == (int)eSlipDamageType.STACKABLE_SLIP)
+							throw new global::OpenPCR.OutOfBoundaryException("Unsupported duration extension for STACKABLE_SLIP");
 						result.Add(SlipDamageAction.AbnormalStateDic[(eSlipDamageType)key]);
 						break;
 					case 11:
@@ -73,6 +75,8 @@ namespace Elements.Battle.Core
 							case 1:
 								result.Add(eAbnormalState.UB_SILENCE);
 								break;
+							case 2:
+								throw new global::OpenPCR.OutOfBoundaryException("Unsupported duration extension for BERSERK");
 						}
 
 						break;

@@ -47,6 +47,7 @@ namespace Elements.Battle.Core
 			{
 				case 2:
 					{
+						if (_skill.IsDefeatNumberCountSubscribed) break;
 						ActionParameter actionParameter = _skill.ActionParameters[0];
 						int num = 0;
 						for (int count = _skill.ActionParameters.Count; num < count; num++)
@@ -62,6 +63,7 @@ namespace Elements.Battle.Core
 							}
 						}
 
+						_skill.IsDefeatNumberCountSubscribed = true;
 						break;
 					}
 
@@ -199,6 +201,9 @@ namespace Elements.Battle.Core
 
 				case eAdditiveValueType.TP:
 					_addValue[_evalue] = _target.Owner.ComponentParameter.Energy * _valueDictionary[eValueNumber.VALUE_2];
+					return;
+				case eAdditiveValueType.NEGATIVE_EFFECT_COUNT:
+					_addValue[_evalue] = (double)_target.Owner.ComponentAbnormal.GetNegativeEffectCount() * _valueDictionary[eValueNumber.VALUE_2];
 					return;
 				case eAdditiveValueType.SEAL:
 					return;

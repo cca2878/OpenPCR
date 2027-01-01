@@ -14,6 +14,7 @@ namespace Elements.Battle.Core
 		public override void ExecActionOnStart(Skill _skill, UnitCtrl _source, UnitActionController _sourceActionController)
 		{
 			base.ExecActionOnStart(_skill, _source, _sourceActionController);
+			IgnoreProtect = IsIgnoreDebuffImmune();
 		}
 
 		[global::OpenPCR.Migration("2541f0ad-7d99-4e74-88c2-d230bf6f0099")]
@@ -23,12 +24,13 @@ namespace Elements.Battle.Core
 			if (_target.Owner.ComponentState.ModeChangeUnableStateBarrier || _target.Owner.ComponentState.TriggerStealthUnableStateBarrier)
 				return;
 			float random = Elements.Battle.BattleManager.Random(0f, 1f);
-			float dodge = BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, (float)_valueDictionary[eValueNumber.VALUE_3]);
 			bool forceHit = _target.Owner.ComponentAbnormal.TryUseForceHit(eActionType.CHARM, ActionDetail1);
-			if (random < dodge || forceHit)
+			forceHit |= BattleUtil.Approximately(_valueDictionary[eValueNumber.VALUE_5], 1.0);
+			float chance = BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, (float)_valueDictionary[eValueNumber.VALUE_3]);
+			if (forceHit || random < chance)
 			{
 				AppendIsAlreadyExeced(_target.Owner, _num);
-				eAbnormalState state = ActionDetail1 == 1 ? eAbnormalState.CONFUSION : ActionDetail1 == 2 ? eAbnormalState.CONFUSION2 : ActionDetail1 == 3 ? (eAbnormalState)78 : eAbnormalState.CONVERT;
+				eAbnormalState state = ActionDetail1 == 1 ? eAbnormalState.CONFUSION : ActionDetail1 == 2 ? eAbnormalState.CONFUSION2 : ActionDetail1 == 3 ? eAbnormalState.PUPPET : eAbnormalState.CONVERT;
 				_target.Owner.ComponentAbnormal.SetAbnormalState(_source, state, AbnormalStateFieldAction == null ? (float)_valueDictionary[eValueNumber.VALUE_1] : 90f, this, _skill, 0.0, 0.0, false, false, 1.0, _valueDictionary[eValueNumber.VALUE_5] == 0.0, false, IsIgnoreDebuffImmune());
 			}
 			else

@@ -182,6 +182,7 @@ namespace Elements.Battle.Core
 											_sourceActionController.StopSlowEffect();
 											base.battleManager.SetSkillEffectSortOrderBack();
 											base.battleManager.GamePause(pause: true, _isBlackoutEnd: false);
+											if (_source.IsOther || _source.IsGuest) base.battleManager.IsEnemyUbOrAwakePlaying = true;
 											base.battleManager.SetSkillExeScreen(_source, _skill.BlackOutTime, _skill.BlackoutColor, _skill.BlackoutEndWithMotion);
 											_source.ComponentSortOrder.SetSortOrderFront();
 										}
@@ -319,6 +320,7 @@ namespace Elements.Battle.Core
 										_sourceActionController.StopSlowEffect();
 										base.battleManager.SetSkillEffectSortOrderBack();
 										base.battleManager.GamePause(pause: true, _isBlackoutEnd: false);
+										if (_source.IsOther || _source.IsGuest) base.battleManager.IsEnemyUbOrAwakePlaying = true;
 										base.battleManager.SetSkillExeScreen(_source, _skill.BlackOutTime, _skill.BlackoutColor, _skill.BlackoutEndWithMotion);
 										_source.ComponentSortOrder.SetSortOrderFront();
 									}
@@ -358,7 +360,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl12 = _source;
 						unitCtrl12.ComponentState.OnUpdateWhenIdle = (Action<float>)Delegate.Combine(unitCtrl12.ComponentState.OnUpdateWhenIdle, (Action<float>)delegate
 						{
-							if ((int)parts.BreakPoint == 0 && !parts.IsBreak && !judgeSilenceOrBerserkOrToad(_source) && base.battleManager.ChargeSkillTurn == eChargeSkillTurn.NONE && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if (parts.BreakPoint == 0L && !parts.IsBreak && !judgeSilenceOrBerserkOrToad(_source) && base.battleManager.ChargeSkillTurn == eChargeSkillTurn.NONE && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								_source.AppendBreakLog(parts.BreakSource);
 								parts.IsBreak = true;
@@ -506,6 +508,7 @@ namespace Elements.Battle.Core
 														_sourceActionController.StopSlowEffect();
 														base.battleManager.SetSkillEffectSortOrderBack();
 														base.battleManager.GamePause(pause: true, _isBlackoutEnd: false);
+														if (_source.IsOther || _source.IsGuest) base.battleManager.IsEnemyUbOrAwakePlaying = true;
 														base.battleManager.SetSkillExeScreen(_source, skill.BlackOutTime, skill.BlackoutColor, skill.BlackoutEndWithMotion);
 														_source.ComponentSortOrder.SetSortOrderFront();
 													}

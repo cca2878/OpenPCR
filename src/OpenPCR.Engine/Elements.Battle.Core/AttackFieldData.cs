@@ -48,30 +48,30 @@ namespace Elements.Battle.Core
 				DamageData.eDamageType damageType = DamageType;
 				if (IsWeakTypeDamage)
 				{
-					long defense = TargetList[i].GetDefZero();
 					long magicDefense = TargetList[i].GetMagicDefZero();
+					long defense = TargetList[i].GetDefZero();
 					if (defense != magicDefense)
 						damageType = defense < magicDefense ? DamageData.eDamageType.ATK : DamageData.eDamageType.MGC;
 				}
 
 				double receive = 1.0;
-				double damageUp = 1.0;
+				double damageUpPercent = 1.0;
 				if (damageType == DamageData.eDamageType.ATK)
 				{
 					receive = (double)parameter.PhysicalReceiveDamagePercentOrMin / 100.0;
-					damageUp = (double)Source.ComponentParameterClamped.PhysicalDamageUpPercentOrMin / 100.0;
+					damageUpPercent = Source.ComponentParameterClamped.PhysicalDamageUpPercentOrMin;
 				}
 				else if (damageType == DamageData.eDamageType.MGC)
 				{
 					receive = (double)parameter.MagicReceiveDamagePercentOrMin / 100.0;
-					damageUp = (double)Source.ComponentParameterClamped.MagicDamageUpPercentOrMin / 100.0;
+					damageUpPercent = Source.ComponentParameterClamped.MagicDamageUpPercentOrMin;
 				}
 
 				BasePartsData target = TargetList[i];
 				DamageData data = new DamageData
 				{
 					Target = target,
-					Damage = BattleUtil.DoubleToLong(damageUp * (receive * Value)),
+					Damage = BattleUtil.DoubleToLong(damageUpPercent / 100.0 * (receive * Value)),
 					Source = Source,
 					DamageType = damageType,
 					ActionType = eActionType.ATTACK_FIELD,

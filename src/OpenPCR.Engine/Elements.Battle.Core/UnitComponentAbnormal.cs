@@ -15,8 +15,6 @@ namespace Elements.Battle.Core
 	public class UnitComponentAbnormal : UnitComponentBase, IUnitComponent
 	{
 		public bool IsAutoRevivalSkillExecuting { get; set; }
-		public List<FollowUpDamageData> PhysicalFollowUpDamageDataList { get; set; } = new List<FollowUpDamageData>();
-		public List<FollowUpDamageData> MagicFollowUpDamageDataList { get; set; } = new List<FollowUpDamageData>();
 		public Action<UnitCtrl, ActionParameter> OnSlipDamageForEnemy { get; set; }
 
 		private global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalState, bool> abnormalStateFlagDictionary { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalState, System.Boolean>(new eAbnormalState_DictComparer());
@@ -24,41 +22,41 @@ namespace Elements.Battle.Core
 		private global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalState, global::System.Collections.Generic.List<int>> overlapAbnormalStateIndexList { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalState, System.Collections.Generic.List<System.Int32>>
 		{
 			{
-				eAbnormalState.HASTE_OVERLAP,
-				new List<int>()
-			},
-			{
 				eAbnormalState.SLOW_OVERLAP,
 				new List<int>()
 			},
 			{
-				eAbnormalState.HASTE,
+				eAbnormalState.HASTE_OVERLAP,
 				new List<int>()
 			},
 			{
 				eAbnormalState.SLOW,
+				new List<int>()
+			},
+			{
+				eAbnormalState.HASTE,
 				new List<int>()
 			}
 		};
 		private global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalState, bool> overlapAbnormalStateIconDisplayFlag { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalState, System.Boolean>
 		{
 			{
-				eAbnormalState.HASTE,
+				eAbnormalState.SLOW,
 				false
 			},
 			{
-				eAbnormalState.SLOW,
+				eAbnormalState.HASTE,
 				false
 			}
 		};
 		private global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalState, int> overlapAbnormalStateShowIconCount { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalState, System.Int32>
 		{
 			{
-				eAbnormalState.HASTE,
+				eAbnormalState.SLOW,
 				0
 			},
 			{
-				eAbnormalState.SLOW,
+				eAbnormalState.HASTE,
 				0
 			}
 		};
@@ -162,6 +160,10 @@ namespace Elements.Battle.Core
 			{
 				BuffParamKind.BUFF_ENHANCE,
 				0
+			},
+			{
+				BuffParamKind.DEBUFF_ENHANCE,
+				0
 			}
 		};
 		private global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.BuffParamKind, int> buffCounterDictionary { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.BuffParamKind, System.Int32>
@@ -249,6 +251,10 @@ namespace Elements.Battle.Core
 			{
 				BuffParamKind.BUFF_ENHANCE,
 				0
+			},
+			{
+				BuffParamKind.DEBUFF_ENHANCE,
+				0
 			}
 		};
 		public global::System.Collections.Generic.List<(global::Elements.SkillEffectCtrl right, global::Elements.SkillEffectCtrl left)> CharaAuraEffectList { get; set; } = new System.Collections.Generic.List<System.ValueTuple<Elements.SkillEffectCtrl, Elements.SkillEffectCtrl>>();
@@ -297,6 +303,10 @@ namespace Elements.Battle.Core
 			{
 				eAbnormalStateCategory.RATIO_SLIP,
 				0
+			},
+			{
+				eAbnormalStateCategory.STACKABLE_SLIP,
+				0
 			}
 		};
 		public global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalState, global::System.Action<bool>> DamageByBehaviourDictionary { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalState, System.Action<System.Boolean>>();
@@ -311,6 +321,8 @@ namespace Elements.Battle.Core
 		public global::System.Collections.Generic.List<global::Elements.Battle.Core.ToadData> ToadDatas { get; set; } = new System.Collections.Generic.List<Elements.Battle.Core.ToadData>();
 		public global::System.Collections.Generic.List<global::System.Func<bool>> OnSetCrowndControlForLoopTriggerList { get; set; } = new System.Collections.Generic.List<System.Func<System.Boolean>>();
 		public global::System.Collections.Generic.List<global::Elements.Battle.Core.TranscendDamageDataForSkillAction> TranscendDamageListForSkillAction { get; set; } = new System.Collections.Generic.List<Elements.Battle.Core.TranscendDamageDataForSkillAction>();
+		public List<FollowUpDamageData> PhysicalFollowUpDamageDataList { get; set; } = new List<FollowUpDamageData>();
+		public List<FollowUpDamageData> MagicFollowUpDamageDataList { get; set; } = new List<FollowUpDamageData>();
 		private global::System.Collections.Generic.Dictionary<int, int> BuffDebuffTypeIndex { get; set; } = new System.Collections.Generic.Dictionary<System.Int32, System.Int32>();
 		public global::System.Collections.Generic.List<global::Elements.SkillEffectCtrl> BuffDebuffEffectList { get; set; } = new System.Collections.Generic.List<Elements.SkillEffectCtrl>();
 		public global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.BuffParamKind, long> AdditionalBuffDictionary { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.BuffParamKind, System.Int64>();
@@ -322,11 +334,13 @@ namespace Elements.Battle.Core
 		{
 
 
+			[global::OpenPCR.Migration("fe73d7ce-2a8f-486e-89f9-bf03b9fbb840")]
 			public bool Equals(BuffParamKind _x, BuffParamKind _y)
 			{
 				return _x == _y;
 			}
 
+			[global::OpenPCR.Migration("6337abd6-20e3-4925-90d8-0e589f1c747c")]
 			public int GetHashCode(BuffParamKind _obj)
 			{
 				return (int)_obj;
@@ -345,6 +359,7 @@ namespace Elements.Battle.Core
 			}
 		}
 
+		[global::OpenPCR.Migration("6a736a0f-0c5e-4898-8fb9-efcdda948a98")]
 		static UnitComponentAbnormal()
 		{
 			BUFF_DEBUFF_ICON_DIC = new Dictionary<BuffParamKind, BuffDebuffConstData>(new BuffParamKind_DictComparer())
@@ -522,6 +537,14 @@ namespace Elements.Battle.Core
 					new BuffDebuffConstData
 					{
 						BuffIcon = eStateIconType.BUFF_ENHANCE,
+						DebuffIcon = eStateIconType.NONE
+					}
+				},
+				{
+					BuffParamKind.DEBUFF_ENHANCE,
+					new BuffDebuffConstData
+					{
+						BuffIcon = eStateIconType.DEBUFF_ENHANCE,
 						DebuffIcon = eStateIconType.NONE
 					}
 				},
@@ -1195,7 +1218,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("4f7486fc-bf83-4101-977b-2d21eecaddd4")]
 		public void EnableAbnormalState(eAbnormalState _abnormalState, bool _enable, bool _reduceEnergy = false, bool _switch = false, bool _skipRestartField = false)
 		{
-			if (_enable && _abnormalState is (eAbnormalState.BERSERK or eAbnormalState.STACKABLE_SLIP or eAbnormalState.ENERGY_DAMAGE_REDUCE_LIMIT))
+			if (_abnormalState is eAbnormalState.BERSERK or eAbnormalState.STACKABLE_SLIP or eAbnormalState.ENERGY_DAMAGE_REDUCE_LIMIT)
 				throw new global::OpenPCR.OutOfBoundaryException("Unsupported abnormal state: " + _abnormalState);
 			eAbnormalStateCategory abnormalStateCategory = AbnormalStateUtility.GetAbnormalStateCategory(_abnormalState);
 			AbnormalStateCategoryData abnormalStateCategoryData = AbnormalStateCategoryDataDictionary[abnormalStateCategory];
@@ -1206,7 +1229,7 @@ namespace Elements.Battle.Core
 				abnormalStateCategoryData.Time = 0f;
 				abnormalStateCategoryData.Duration = 0f;
 				abnormalStateCategoryData.EnergyChargeMultiple = 1f;
-				if (abnormalStateCategoryData.Skill != null && abnormalStateCategoryData.Skill.BonusId != 0 && !_switch && !unitController.ComponentState.IsDead)
+				if (abnormalStateCategoryData.Skill != null && abnormalStateCategoryData.Skill.BonusId != 0 && !_switch && !componentState.IsDead)
 				{
 					battleManager.DeleteBonusIcon(abnormalStateCategoryData.Skill.BonusId);
 				}
@@ -1252,9 +1275,9 @@ namespace Elements.Battle.Core
 				case eAbnormalState.STUN2:
 					if (_enable)
 					{
-						if (unitController.ComponentState.CurrentState != ActionState.DAMAGE)
+						if (componentState.CurrentState != ActionState.DAMAGE)
 						{
-							unitController.ComponentState.SetState(ActionState.DAMAGE);
+							componentState.SetState(ActionState.DAMAGE);
 						}
 					}
 					else if (!IsUnableActionState() && !_switch)
@@ -1276,13 +1299,14 @@ namespace Elements.Battle.Core
 						BattleAnimKitController currentSpineCtrl3 = unitController.GetCurrentSpineCtrl();
 						if (_enable)
 						{
-							bool isDamageAnimBeforeSleep = currentSpineCtrl3.AnimationName == currentSpineCtrl3.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.DAMEGE, unitController.MotionPrefix) || currentSpineCtrl3.AnimationName == currentSpineCtrl3.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.DAMAGE_MULTI_TARGET, -1, unitController.PartsMotionPrefix);
-							if (unitController.ComponentState.CurrentState != ActionState.DAMAGE)
+							int motionPrefix = unitController.MotionPrefix;
+							bool isDamageAnimBeforeSleep = currentSpineCtrl3.AnimationName == currentSpineCtrl3.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.DAMEGE, motionPrefix) || currentSpineCtrl3.AnimationName == currentSpineCtrl3.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.DAMAGE_MULTI_TARGET, -1, unitController.PartsMotionPrefix);
+							if (componentState.CurrentState != ActionState.DAMAGE)
 							{
-								unitController.ComponentState.SetState(ActionState.DAMAGE, 0, 0, _quiet: true);
+								componentState.SetState(ActionState.DAMAGE, 0, 0, _quiet: true);
 							}
 
-							if (!isUnableActionState(eAbnormalState.SLEEP) && currentSpineCtrl3.HasSpecialSleepAnimatilon(unitController.MotionPrefix) && !currentSpineCtrl3.CheckPlaySpecialSleepAnimeExceptRelease(unitController.MotionPrefix))
+							if (!isUnableActionState(eAbnormalState.SLEEP) && currentSpineCtrl3.HasSpecialSleepAnimatilon(unitController.MotionPrefix) && !currentSpineCtrl3.CheckPlaySpecialSleepAnimeExceptRelease(motionPrefix))
 							{
 								SpecialSleepStatus = eSpecialSleepStatus.START;
 								battleManager.AppendCoroutine(playSleepAnime(isDamageAnimBeforeSleep, AbnormalStateCategoryDataDictionary[eAbnormalStateCategory.SLEEP].IsDamageRelease), ePauseType.IGNORE_BLACK_OUT);
@@ -1304,9 +1328,9 @@ namespace Elements.Battle.Core
 					unitController.GetCurrentSpineCtrl().IsColorStone = _enable;
 					if (_enable)
 					{
-						if (unitController.ComponentState.CurrentState != ActionState.DAMAGE)
+						if (componentState.CurrentState != ActionState.DAMAGE)
 						{
-							unitController.ComponentState.SetState(ActionState.DAMAGE);
+							componentState.SetState(ActionState.DAMAGE);
 						}
 
 						if (IsSpecialSleepStatus)
@@ -1372,12 +1396,6 @@ namespace Elements.Battle.Core
 					}
 
 					break;
-				case eAbnormalState.MIFUYU:
-					if (!_enable)
-					{
-					}
-
-					break;
 				case eAbnormalState.CONVERT:
 				case eAbnormalState.CONFUSION:
 				case eAbnormalState.CONFUSION2:
@@ -1388,16 +1406,16 @@ namespace Elements.Battle.Core
 							unitController.SetDirectionAuto();
 						}
 
-						ActionState currentState = unitController.ComponentState.CurrentState;
+						ActionState currentState = componentState.CurrentState;
 						if ((uint)(currentState - 1) <= 2u)
 						{
-							unitController.ComponentState.CancelByConvert = true;
-							unitController.ComponentState.IdleStartAfterWaitFrame = (float)unitController.CastTimer <= unitController.DeltaTimeForPause;
+							componentState.CancelByConvert = true;
+							componentState.IdleStartAfterWaitFrame = (float)unitController.CastTimer <= unitController.DeltaTimeForPause;
 						}
 
-						if ((long)unitController.ComponentParameter.Hp > 0 && !IsUnableActionState() && unitController.ComponentState.CurrentState != ActionState.DAMAGE)
+						if ((long)componentParameter.Hp > 0 && !IsUnableActionState() && componentState.CurrentState != ActionState.DAMAGE)
 						{
-							unitController.ComponentState.SetState(ActionState.IDLE);
+							componentState.SetState(ActionState.IDLE);
 						}
 
 						if (_abnormalState == eAbnormalState.PUPPET && _enable) battleManager.CheckAcnLosingBattleFinish();
@@ -1444,14 +1462,14 @@ namespace Elements.Battle.Core
 						currentSpineCtrl.IsColorPauseAction = _enable;
 						if (_enable)
 						{
-							if (unitController.ComponentState.CurrentState != ActionState.DAMAGE)
+							if (componentState.CurrentState != ActionState.DAMAGE)
 							{
-								unitController.ComponentState.SetState(ActionState.DAMAGE);
+								componentState.SetState(ActionState.DAMAGE);
 							}
 
 							currentSpineCtrl.IsStopState = true;
 							unitController.SetMotionResume();
-							unitController.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.IDLE, unitController.MotionPrefix);
+							componentAnimation.PlayAnime(eAnimKitCharacterAnimeId.IDLE, unitController.MotionPrefix);
 							unitController.SetMotionPause();
 							IsContinueIdleForPauseAction = true;
 							SpecialSleepStatus = eSpecialSleepStatus.INVALID;
@@ -1478,8 +1496,8 @@ namespace Elements.Battle.Core
 					}
 			}
 
-			eStateIconType jEOCPILJNAD = (abnormalStateCategoryData.ShowsIcon ? AbnormalStateDefine.ABNORMAL_CONST_DATA[_abnormalState].IconType : eStateIconType.NONE);
-			OnChangeState.Call(jEOCPILJNAD, _enable);
+			eStateIconType iconType = (abnormalStateCategoryData.ShowsIcon ? AbnormalStateDefine.ABNORMAL_CONST_DATA[_abnormalState].IconType : eStateIconType.NONE);
+			OnChangeState.Call(iconType, _enable);
 			if (!_enable && !_switch && !_skipRestartField)
 			{
 				battleManager.RestartAbnormalStateField(unitController, _abnormalState, false);
@@ -1758,6 +1776,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("f0ac702a-237d-4406-8499-5af50d1b18d8")]
 		private IEnumerator UpdateSlipDamage(eAbnormalState _abnormalState, int _slipDamageId)
 		{
+			if (_abnormalState == eAbnormalState.STACKABLE_SLIP)
+				throw new global::OpenPCR.OutOfBoundaryException("Stackable slip damage");
 			eAbnormalStateCategory category = AbnormalStateUtility.GetAbnormalStateCategory(_abnormalState);
 			AbnormalStateCategoryData categoryData = AbnormalStateCategoryDataDictionary[category];
 			float time = 0f;
@@ -1791,6 +1811,8 @@ namespace Elements.Battle.Core
 					continue;
 				}
 
+				BasePartsData target = componentMultiPartsBoss.GetFirstParts();
+				UnitCtrl source = categoryData.Source;
 				long maxLimit = -1L;
 				long boostedDamage = applySlipDamageUp(damage, _abnormalState, ref maxLimit);
 				if (_abnormalState == eAbnormalState.RATIO_SLIP)
@@ -1798,19 +1820,17 @@ namespace Elements.Battle.Core
 					long limit = BattleUtil.DoubleToLong(categoryData.SubValue);
 					maxLimit = maxLimit == -1L ? limit : Math.Min(maxLimit, limit);
 				}
-				BasePartsData target = componentMultiPartsBoss.GetFirstParts();
 				DamageData damageData = new DamageData
 				{
 					Target = target,
+					Source = source,
 					Damage = boostedDamage,
-					TargetIncludeMyTeam = target.Owner.IsOther == categoryData.Source.IsOther || categoryData.IsEnvironmentAbnormalState,
-					IgnoreTalentBonusForRatioSlip = _abnormalState == eAbnormalState.RATIO_SLIP,
-					OverrideDamageLimit = maxLimit,
 					DamageType = DamageData.eDamageType.NONE,
-					Source = categoryData.Source,
 					DamageSoundType = DamageData.eDamageSoundType.SLIP,
 					IsSlipDamage = true,
 					ActionType = eActionType.SLIP_DAMAGE,
+					TargetIncludeMyTeam = target.Owner.IsOther == source.IsOther || categoryData.IsEnvironmentAbnormalState,
+					IgnoreTalentBonusForRatioSlip = _abnormalState == eAbnormalState.RATIO_SLIP,
 					ExecAbsorber = delegate (long _damage)
 					{
 						if (_damage > categoryData.AbsorberValue)
@@ -1824,9 +1844,10 @@ namespace Elements.Battle.Core
 						categoryData.AbsorberValue -= _damage;
 						battleManager.SubstructEnemyPoint(_damage);
 						return 0;
-					}
+					},
+					OverrideDamageLimit = maxLimit
 				};
-				unitController.ComponentDamageControl.SetDamage(damageData, _skill: categoryData.Skill, _byAttack: false, _actionId: categoryData.ActionId, _onDamageHit: null, _hasEffect: true, _energyAdd: true, _onDefeat: null, _noMotion: false, _damageWeight: 1f, _damageWeightSum: 1f, _upperLimitFunc: null, _energyChargeMultiple: categoryData.EnergyChargeMultiple);
+				componentDamageControl.SetDamage(damageData, _skill: categoryData.Skill, _byAttack: false, _actionId: categoryData.ActionId, _onDamageHit: null, _hasEffect: true, _energyAdd: true, _onDefeat: null, _noMotion: false, _damageWeight: 1f, _damageWeightSum: 1f, _upperLimitFunc: null, _energyChargeMultiple: categoryData.EnergyChargeMultiple);
 				time = 0f;
 				damage += incrementDamage;
 			}
@@ -1909,6 +1930,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("edd9c40b-3b30-41d8-a656-ed9689a5abaa")]
 		private SkillEffectCtrl CreateAbnormalStateEffect(eAbnormalState _abnormalState, bool _isRight, AbnormalStateEffectPrefabData _specialEffectData)
 		{
+			if (_abnormalState is eAbnormalState.STACKABLE_SLIP or eAbnormalState.BERSERK)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported abnormal state: " + _abnormalState);
 			if (!battleManager.CanCreateBattleEffect())
 			{
 				return null;
@@ -1945,15 +1968,15 @@ namespace Elements.Battle.Core
 			gameObject2.transform.localScale = gameObject.transform.localScale;
 			gameObject2.transform.position = new Vector3(unitController.BottomTransform.transform.position.x, abnormalStateEffectPrefabData.IsHead ? unitController.LifeGauge.transform.position.y : unitController.BottomTransform.transform.position.y, 0f) + gameObject.transform.position;
 			gameObject2.transform.parent = ExceptUIRoot.Transform;
-			bool flag = _isRight != !unitController.IsLeftDir;
+			bool showEffect = _isRight != unitController.IsLeftDir;
 			SkillEffectCtrl component = gameObject2.GetComponent<SkillEffectCtrl>();
 			if (component != null)
 			{
 				component.ResetParameter(gameObject);
 				component.InitializeSort();
-				if (!flag)
+				if (showEffect)
 				{
-					component.PlaySe(unitController.ComponentSound.SoundUnitId, unitController.IsLeftDir);
+					component.PlaySe(componentSound.SoundUnitId, unitController.IsLeftDir);
 				}
 
 				int num = 0;
@@ -1999,24 +2022,24 @@ namespace Elements.Battle.Core
 					case eAbnormalState.CONFUSION2:
 					case eAbnormalState.PUPPET:
 					case eAbnormalState.BLACK_FRAME:
-						unitController.StartCoroutine(component.TrackTarget(unitController.ComponentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, unitController.StateBone, _trackRotation: false, SkillEffectCtrl.eToadTrackType.HEAD));
+						unitController.StartCoroutine(component.TrackTarget(componentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, unitController.StateBone, _trackRotation: false, SkillEffectCtrl.eToadTrackType.HEAD));
 						break;
 					case eAbnormalState.FREEZE:
 					case eAbnormalState.DETAIN:
-						unitController.StartCoroutine(component.TrackTarget(unitController.ComponentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero));
+						unitController.StartCoroutine(component.TrackTarget(componentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero));
 						break;
 					case eAbnormalState.RATIO_SLIP:
 					case eAbnormalState.CRYSTALIZE:
 					case eAbnormalState.SPY:
-						unitController.StartCoroutine(component.TrackTarget(unitController.ComponentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, unitController.CenterBone, _trackRotation: false, SkillEffectCtrl.eToadTrackType.CENTER));
+						unitController.StartCoroutine(component.TrackTarget(componentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, unitController.CenterBone, _trackRotation: false, SkillEffectCtrl.eToadTrackType.CENTER));
 						break;
 					default:
-						unitController.StartCoroutine(component.TrackTarget(unitController.ComponentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, abnormalStateEffectPrefabData.IsHead ? unitController.StateBone : unitController.CenterBone, _trackRotation: false, abnormalStateEffectPrefabData.IsHead ? SkillEffectCtrl.eToadTrackType.HEAD : SkillEffectCtrl.eToadTrackType.CENTER));
+						unitController.StartCoroutine(component.TrackTarget(componentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, abnormalStateEffectPrefabData.IsHead ? unitController.StateBone : unitController.CenterBone, _trackRotation: false, abnormalStateEffectPrefabData.IsHead ? SkillEffectCtrl.eToadTrackType.HEAD : SkillEffectCtrl.eToadTrackType.CENTER));
 						break;
 				}
 			}
 
-			if (flag)
+			if (!showEffect)
 			{
 				gameObject2.SetActive(value: false);
 			}
@@ -2057,7 +2080,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("5e5800a3-b0af-4526-b535-70c4e6d33980")]
 		public bool IsSlipDamageState()
 		{
-			return abnormalStateFlagDictionary[eAbnormalState.BURN] || abnormalStateFlagDictionary[eAbnormalState.POISON] || abnormalStateFlagDictionary[eAbnormalState.VENOM] || abnormalStateFlagDictionary[eAbnormalState.CURSE] || abnormalStateFlagDictionary[eAbnormalState.DETAIN] || abnormalStateFlagDictionary[eAbnormalState.HEX] || abnormalStateFlagDictionary[eAbnormalState.COMPENSATION] || abnormalStateFlagDictionary[eAbnormalState.POISON_BY_BEHAVIOUR] || abnormalStateFlagDictionary[eAbnormalState.POISON2] || abnormalStateFlagDictionary[eAbnormalState.CURSE2] || abnormalStateFlagDictionary[eAbnormalState.BLACK_FRAME] || abnormalStateFlagDictionary[eAbnormalState.RATIO_SLIP];
+			return abnormalStateFlagDictionary[eAbnormalState.BURN] || abnormalStateFlagDictionary[eAbnormalState.POISON] || abnormalStateFlagDictionary[eAbnormalState.VENOM] || abnormalStateFlagDictionary[eAbnormalState.CURSE] || abnormalStateFlagDictionary[eAbnormalState.DETAIN] || abnormalStateFlagDictionary[eAbnormalState.HEX] || abnormalStateFlagDictionary[eAbnormalState.COMPENSATION] || abnormalStateFlagDictionary[eAbnormalState.POISON_BY_BEHAVIOUR] || abnormalStateFlagDictionary[eAbnormalState.POISON2] || abnormalStateFlagDictionary[eAbnormalState.CURSE2] || abnormalStateFlagDictionary[eAbnormalState.BLACK_FRAME] || abnormalStateFlagDictionary[eAbnormalState.RATIO_SLIP] || abnormalStateFlagDictionary[eAbnormalState.STACKABLE_SLIP];
 		}
 
 		[global::OpenPCR.Migration("9bd155b6-fe5d-40f4-8c53-4dce23a1f2d6")]
@@ -2163,7 +2186,7 @@ namespace Elements.Battle.Core
 				item.Value.Timer = 0f;
 				OnChangeState.Call(item.Value.IconType, false);
 			}
-			foreach (KeyValuePair<eExSkillCondition, List<ExSkillData>> item2 in unitController.ComponentPassiveSkill.ConditionExSkillDictionary)
+			foreach (KeyValuePair<eExSkillCondition, List<ExSkillData>> item2 in componentPassiveSkill.ConditionExSkillDictionary)
 			{
 				foreach (ExSkillData item3 in item2.Value)
 				{
@@ -2503,329 +2526,7 @@ namespace Elements.Battle.Core
 				return 1.0;
 			}
 
-			int num = 0;
-			if (IsAbnormalState(eAbnormalState.SLOW))
-			{
-				num++;
-			}
-
-			if (overlapAbnormalStateIndexList[eAbnormalState.SLOW_OVERLAP].Count > 0)
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.PARALYSIS))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.FREEZE))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CHAINED))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CHAINED_ACN))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.SLEEP))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.STUN))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.STUN2))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.STONE))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.DETAIN))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.FAINT))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.PAUSE_ACTION))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.NPC_STUN))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.NO_EFFECT_SLIP_DAMAGE))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.POISON))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.POISON2))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.RATIO_SLIP))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.BURN))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.BLACK_FRAME))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CURSE))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CURSE2))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.VENOM))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.HEX))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.COMPENSATION))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CONVERT))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CONFUSION))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CONFUSION2))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.PUPPET))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.MAGIC_DARK))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.PHYSICS_DARK))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.SILENCE))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.UB_SILENCE))
-			{
-				num++;
-			}
-
-			if (UbAbnormalDataList.Count > 0)
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.COUNT_BLIND))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.INHIBIT_HEAL))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.DISABLE_HEAL))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.FEAR))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.DECREASE_HEAL))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.TAUNT))
-			{
-				num++;
-			}
-
-			if (aweDatas.Count > 0)
-			{
-				num++;
-			}
-
-			if (ToadDatas.Count > 0)
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.HEAL_DOWN))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.POISON_BY_BEHAVIOUR))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.CRYSTALIZE))
-			{
-				num++;
-			}
-
-			if (IsAbnormalState(eAbnormalState.ALL_FEAR))
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.ATK] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.DEF] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.MAGIC_STR] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.MAGIC_DEF] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.DODGE] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.PHYSICAL_CRITICAL] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.MAGIC_CRITICAL] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.ENERGY_RECOVER_RATE] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.LIFE_STEAL] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.MOVE_SPEED] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.PHYSICAL_CRITICAL_DAMAGE_RATE] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.MAGIC_CRITICAL_DAMAGE_RATE] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.ACCURACY] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.RECEIVE_CRITICAL_DAMAGE_RATE] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.RECEIVE_PHYSICAL_AND_MAGIC_DAMAGE_PERCENT] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.RECEIVE_PHYSICAL_DAMAGE_PERCENT] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.RECEIVE_MAGIC_DAMAGE_PERCENT] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.MAX_HP] > 0)
-			{
-				num++;
-			}
-
-			if (debuffCounterDictionary[BuffParamKind.BUFF_ENHANCE] > 0) num++;
-
+			int num = GetNegativeEffectCount();
 			double num2 = 1.0;
 			foreach (DebuffDamageUpData debuffDamageUpData in debuffDamageUpDataList)
 			{
@@ -2844,6 +2545,97 @@ namespace Elements.Battle.Core
 			}
 
 			return num2;
+		}
+
+		[global::OpenPCR.Migration("8167dfbd-b103-4582-8dff-8ec0d7d95976")]
+		public int GetNegativeEffectCount()
+		{
+			int count = 0;
+			if (IsAbnormalState(eAbnormalState.SLOW)) ++count;
+			if (overlapAbnormalStateIndexList[eAbnormalState.SLOW_OVERLAP].Count > 0) ++count;
+			if (IsAbnormalState(eAbnormalState.PARALYSIS)) ++count;
+			if (IsAbnormalState(eAbnormalState.FREEZE)) ++count;
+			if (IsAbnormalState(eAbnormalState.CHAINED)) ++count;
+			if (IsAbnormalState(eAbnormalState.CHAINED_ACN)) ++count;
+			if (IsAbnormalState(eAbnormalState.SLEEP)) ++count;
+			if (IsAbnormalState(eAbnormalState.STUN)) ++count;
+			if (IsAbnormalState(eAbnormalState.STUN2)) ++count;
+			if (IsAbnormalState(eAbnormalState.STONE)) ++count;
+			if (IsAbnormalState(eAbnormalState.DETAIN)) ++count;
+			if (IsAbnormalState(eAbnormalState.FAINT)) ++count;
+			if (IsAbnormalState(eAbnormalState.PAUSE_ACTION)) ++count;
+			if (IsAbnormalState(eAbnormalState.NPC_STUN)) ++count;
+			if (IsAbnormalState(eAbnormalState.NO_EFFECT_SLIP_DAMAGE)) ++count;
+			if (IsAbnormalState(eAbnormalState.POISON)) ++count;
+			if (IsAbnormalState(eAbnormalState.POISON2)) ++count;
+			if (IsAbnormalState(eAbnormalState.RATIO_SLIP)) ++count;
+			if (IsAbnormalState(eAbnormalState.BURN)) ++count;
+			if (IsAbnormalState(eAbnormalState.BLACK_FRAME)) ++count;
+			if (IsAbnormalState(eAbnormalState.CURSE)) ++count;
+			if (IsAbnormalState(eAbnormalState.CURSE2)) ++count;
+			if (IsAbnormalState(eAbnormalState.VENOM)) ++count;
+			if (IsAbnormalState(eAbnormalState.HEX)) ++count;
+			if (IsAbnormalState(eAbnormalState.COMPENSATION)) ++count;
+			if (IsAbnormalState(eAbnormalState.CONVERT)) ++count;
+			if (IsAbnormalState(eAbnormalState.CONFUSION)) ++count;
+			if (IsAbnormalState(eAbnormalState.CONFUSION2)) ++count;
+			if (IsAbnormalState(eAbnormalState.PUPPET)) ++count;
+			if (IsAbnormalState(eAbnormalState.MAGIC_DARK)) ++count;
+			if (IsAbnormalState(eAbnormalState.PHYSICS_DARK)) ++count;
+			if (IsAbnormalState(eAbnormalState.SILENCE)) ++count;
+			if (IsAbnormalState(eAbnormalState.BERSERK)) ++count;
+			if (IsAbnormalState(eAbnormalState.UB_SILENCE)) ++count;
+			if (UbAbnormalDataList.Count > 0) ++count;
+			if (IsAbnormalState(eAbnormalState.COUNT_BLIND)) ++count;
+			if (IsAbnormalState(eAbnormalState.INHIBIT_HEAL)) ++count;
+			if (IsAbnormalState(eAbnormalState.DISABLE_HEAL)) ++count;
+			if (IsAbnormalState(eAbnormalState.FEAR)) ++count;
+			if (IsAbnormalState(eAbnormalState.DECREASE_HEAL)) ++count;
+			if (IsAbnormalState(eAbnormalState.TAUNT)) ++count;
+			if (aweDatas.Count > 0) ++count;
+			if (ToadDatas.Count > 0) ++count;
+			if (IsAbnormalState(eAbnormalState.HEAL_DOWN)) ++count;
+			if (IsAbnormalState(eAbnormalState.POISON_BY_BEHAVIOUR)) ++count;
+			if (IsAbnormalState(eAbnormalState.CRYSTALIZE)) ++count;
+			if (IsAbnormalState(eAbnormalState.ALL_FEAR)) ++count;
+			if (IsAbnormalState(eAbnormalState.STACKABLE_SLIP)) ++count;
+			if (debuffCounterDictionary[BuffParamKind.ATK] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.DEF] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.MAGIC_STR] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.MAGIC_DEF] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.DODGE] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.PHYSICAL_CRITICAL] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.MAGIC_CRITICAL] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.ENERGY_RECOVER_RATE] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.LIFE_STEAL] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.MOVE_SPEED] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.PHYSICAL_CRITICAL_DAMAGE_RATE] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.MAGIC_CRITICAL_DAMAGE_RATE] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.ACCURACY] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.RECEIVE_CRITICAL_DAMAGE_RATE] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.RECEIVE_PHYSICAL_AND_MAGIC_DAMAGE_PERCENT] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.RECEIVE_PHYSICAL_DAMAGE_PERCENT] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.RECEIVE_MAGIC_DAMAGE_PERCENT] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.PHYSICAL_DAMAGE_UP_PERCENT] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.MAGIC_DAMAGE_UP_PERCENT] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.MAX_HP] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.BUFF_ENHANCE] > 0) ++count;
+			if (debuffCounterDictionary[BuffParamKind.DEBUFF_ENHANCE] > 0) ++count;
+
+			// Native also evaluates each active multiplier here, but returns the number of effects.
+			foreach (var data in debuffDamageUpDataList)
+			{
+				switch (data.EffectType)
+				{
+					case DebuffDamageUpData.eEffectType.ADD:
+						_ = Math.Min(1.0 + data.DebuffDamageUpValue * count, data.DebuffDamageUpLimitValue);
+						break;
+					case DebuffDamageUpData.eEffectType.SUBTRACT:
+						_ = Math.Max(1.0 - data.DebuffDamageUpValue * count, data.DebuffDamageUpLimitValue);
+						break;
+				}
+			}
+			return count;
 		}
 
 		[global::OpenPCR.Migration("798a14ff-c296-45d2-b354-0124d71fb951")]
@@ -2904,7 +2696,7 @@ namespace Elements.Battle.Core
 			if (_kind == BuffParamKind.DEBUFF_ENHANCE || _resistMissCheckParamKind == BuffParamKind.DEBUFF_ENHANCE)
 				throw new global::OpenPCR.OutOfBoundaryException("Unsupported DEBUFF_ENHANCE buff");
 			if (!_isBuff && (IsAbnormalState(eAbnormalState.NO_DEBUF) ||
-				_value.All(value => (float)value.Key.GetDebuffResistPercent(_resistMissCheckParamKind) == 100f)))
+				_value.All(value => value.Key.GetDebuffResistPercent(_resistMissCheckParamKind) == 100)))
 			{
 				componentDamageControl.SetMissAtk(_source, eMissLogType.DODGE_BY_NO_DAMAGE_MOTION);
 				return;
@@ -2963,7 +2755,7 @@ namespace Elements.Battle.Core
 				BuffDebuffTypeIndex.TryGetValue(getBuffDebuffParamValue(_kind, _isBuff, _additional), out var value);
 				bool flag2 = _buffDebuffId <= value;
 				flag3 = _despelable && (flag | flag2);
-				if ((time >= _maxTime || unitController.ComponentState.IdleOnly || (long)unitController.ComponentParameter.Hp <= 0) | flag3)
+				if ((time >= _maxTime || componentState.IdleOnly || (long)componentParameter.Hp <= 0) | flag3)
 				{
 					break;
 				}
@@ -2973,19 +2765,19 @@ namespace Elements.Battle.Core
 			}
 
 			buffDebuffSkilIds.Remove(_skillId);
-			if (_bonusId != 0 && (long)unitController.ComponentParameter.Hp > 0)
+			if (_bonusId != 0 && (long)componentParameter.Hp > 0)
 			{
 				battleManager.DeleteBonusIcon(_bonusId);
 			}
 
-			if (((time >= _maxTime) | flag3) || unitController.ComponentState.IdleOnly || _kind != BuffParamKind.MAX_HP)
+			if (((time >= _maxTime) | flag3) || componentState.IdleOnly || _kind != BuffParamKind.MAX_HP)
 			{
 				EnableBuffParam(_kind, _value, false, _source, _isBuff, _additional, _isShowIcon, true);
 			}
 			else
 			{
 				OnChangeState.Call(eStateIconType.DEBUFF_MAX_HP, arg2: false);
-				unitController.ComponentParameter.MaxHp = unitController.ComponentParameter.MaxHpAfterPassive;
+				componentParameter.MaxHp = componentParameter.MaxHpAfterPassive;
 			}
 
 			if (_kind == BuffParamKind.MAX_HP)
@@ -3553,7 +3345,7 @@ namespace Elements.Battle.Core
 			gameObject.transform.localScale = new Vector3((float)((double)scale.x * rate), (float)((double)scale.y * rate), (float)((double)scale.z * rate));
 			gameObject.transform.parent = ExceptUIRoot.Transform;
 			var effect = gameObject.GetComponent<SkillEffectCtrl>();
-			battleManager.StartCoroutine(effect.TrackTarget(componentMultiPartsBoss.GetFirstParts(true), Vector3.zero, true, true, unitController.CenterBone));
+			battleManager.StartCoroutine(effect.TrackTarget(componentMultiPartsBoss.GetFirstParts(true), Vector3.zero, true, true, unitController.CenterBone, false, SkillEffectCtrl.eToadTrackType.CENTER));
 			effect.InitializeSort();
 			effect.SortTarget = unitController;
 			if (battleManager.IsFinishStartFadeIn()) effect.PlaySe(componentSound.SoundUnitId, unitController.IsLeftDir);
