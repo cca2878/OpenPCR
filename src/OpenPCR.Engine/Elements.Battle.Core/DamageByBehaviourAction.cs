@@ -52,7 +52,7 @@ namespace Elements.Battle.Core
 				EnergyChargeMultiple = (double)ActionDetail3 / -100.0 + 1.0;
 			float roll = Elements.Battle.BattleManager.Random(0f, 1f);
 			eAbnormalState state = abnormalStateDic[(eSlipDamageType)ActionDetail1];
-			if (roll < BattleUtil.CalcDodgeByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f) || !abnormalStateDodgeByLevel[state])
+			if (roll < BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f) || !abnormalStateDodgeByLevel[state])
 			{
 				AppendIsAlreadyExeced(_target.Owner, _num);
 				_target.Owner.ComponentAbnormal.SetAbnormalState(_source, state, AbnormalStateFieldAction != null ? 90f : (float)_valueDictionary[eValueNumber.VALUE_3], this, _skill, BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_1]), _valueDictionary[eValueNumber.VALUE_5], false, false, 0.0, true, IsEnvironmentAbnormalState, false);

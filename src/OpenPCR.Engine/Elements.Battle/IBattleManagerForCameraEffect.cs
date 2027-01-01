@@ -6,6 +6,8 @@ namespace Elements.Battle
 {
 	public interface IBattleManagerForCameraEffect
 	{
+		bool IsUbSkipModeTrueAndIsNotPlayingEnemyUb { get; }
+
 		float DeltaTime { get; }
 
 		Vector3 PlayCameraPos0 { get; }

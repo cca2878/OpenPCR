@@ -6,6 +6,8 @@ namespace Elements.Battle
 {
 	public interface IBattleManagerForDialogHatsuneBossResult
 	{
+		bool IsSubStoryRaidExtraPhase { get; }
+
 		eBattleCategory BattleCategory { get; }
 
 		eBattleResult BattleResult { get; }

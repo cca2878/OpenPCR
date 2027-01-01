@@ -9,6 +9,8 @@ namespace Elements.Battle.Core
 {
 	public class UnitComponentChangeScale : UnitComponentBase, IUnitComponent
 	{
+		public bool IsUnitCtrlDestroyed;
+
 		private int changeScaleId;
 		[global::OpenPCR.Migration("88480713-a3ac-4902-b52f-5a668ad9c6dd")]
 		public UnitComponentChangeScale(UnitCtrl _unitController) : base(_unitController)

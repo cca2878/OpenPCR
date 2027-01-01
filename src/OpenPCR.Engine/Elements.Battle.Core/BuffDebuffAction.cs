@@ -281,6 +281,8 @@ namespace Elements.Battle.Core
 				return BuffParamKind.MAX_HP;
 			if (value == 200)
 				return BuffParamKind.BUFF_ENHANCE;
+			if (value == (int)BuffParamKind.DEBUFF_ENHANCE)
+				throw new global::OpenPCR.OutOfBoundaryException("BuffDebuffAction.GetChangeParamKind: DEBUFF_ENHANCE");
 			return (BuffParamKind)(value % 1000 / 10);
 		}
 

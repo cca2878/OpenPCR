@@ -7,7 +7,7 @@ using Elements.Data;
 
 namespace Elements
 {
-	public class UnitData
+	public class UnitData : ISingletonField
 	{
 
 		public long TotalHp
@@ -179,6 +179,8 @@ namespace Elements
 		public global::System.Int32 UnitLevel { get; private set; }
 		public global::System.Int32 UnitExp { get; private set; }
 		public ePromotionLevel PromotionLevel { get; private set; }
+		public int ConnectRank { get; private set; }
+		public int ConnectRankLimit { get; private set; }
 		public List<SkillLevelInfo> UnionBurst { get; private set; }
 		public List<SkillLevelInfo> MainSkill { get; private set; }
 		public List<SkillLevelInfo> ExSkill { get; private set; }
@@ -198,10 +200,21 @@ namespace Elements
 		public List<ExtraEquipSlot> ExEquipSlot { get; private set; }
 		public List<ExtraEquipSlot> CbExEquipSlot { get; private set; }
 
-		private UserData userData
+		private MasterDataManager masterDataMgrInternal;
+		private UserData userDataInternal;
+		private ConnectRankTempData connectRankTempDataInternal;
+		private MasterDataManager masterDataMgr
 		{
-			get { return Singleton<UserData>.Instance; }
+			[global::OpenPCR.Migration("487e3773-7d07-4be9-9c36-fbf880a717bb")]
+			get
+			{
+				if (masterDataMgrInternal == null) masterDataMgrInternal = ManagerSingleton<MasterDataManager>.Instance;
+				return masterDataMgrInternal;
+			}
 		}
+		private UserData userData => userDataInternal ??= Singleton<UserData>.Instance;
+		[global::OpenPCR.ImplicitMigration("f8f675d0-a078-4fbe-aa1e-d3c96f292344")]
+		private ConnectRankTempData connectRankTempData => connectRankTempDataInternal ??= this.CreateSingletonTree().Get<ConnectRankTempData>();
 
 		[global::OpenPCR.Migration("595d51fb-dbd7-4b4d-b767-bf92003a5a0c")]
 		public UnitData()

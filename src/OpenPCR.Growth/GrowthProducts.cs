@@ -75,7 +75,9 @@ public sealed partial class GrowthCalculator
 					}
 					curves.Add((rarity, rank), statCurves);
 				}
-			var main = Enumerable.Range(1, 10).Select(index => new SummonSkillSpec(skills.Int("main_skill_" + index), master.Find("unlock_skill_data", "unlock_skill", 200 + index)?.Int("promotion_level"))).ToArray();
+			var main = Enumerable.Range(1, 10).Select(index => new SummonSkillSpec(skills.Int("main_skill_" + index),
+				master.Find("unlock_skill_data", "unlock_skill", 200 + index)?.Int("promotion_level"),
+				index <= 2 ? skills.Int("main_skill_evolution_" + index) : 0)).ToArray();
 			var conversion = master.Find("unit_conversion", "original_unit_id", id);
 			SummonConversion? converted = null;
 			if (conversion is not null)
@@ -84,7 +86,7 @@ public sealed partial class GrowthCalculator
 				converted = new(convertedSkills.Int("union_burst_evolution"), convertedSkills.Int("main_skill_evolution_1"), convertedSkills.Int("main_skill_2"), convertedSkills.Int("ex_skill_evolution_1"));
 			}
 			definitions.Add(id, new(master.Require("unit_data", "unit_id", id).Int("prefab_id"), skills.Int("union_burst"), main,
-				skills.Int("main_skill_1"), skills.Int("main_skill_evolution_1"), Enumerable.Range(1, 5).Select(index => skills.Int("ex_skill_" + index)).ToArray(), skills.Int("ex_skill_evolution_1"),
+				Enumerable.Range(1, 5).Select(index => skills.Int("ex_skill_" + index)).ToArray(), skills.Int("ex_skill_evolution_1"),
 				master.Find("unlock_skill_data", "unlock_skill", 301)?.Int("promotion_level"), converted, curves));
 		}
 		return new(relations, definitions, summonEnemies.ToArray());

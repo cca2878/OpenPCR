@@ -162,8 +162,8 @@ namespace Elements.Battle.Core
 					guard.RemoveSeal(1, true);
 			}
 
-			bool hit = roll < BattleUtil.CalcDodgeByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f) || TargetAssignment == eTargetAssignment.OWNER_SITE;
-			bool force = abnormal.IsForceHit(eActionType.CHANGE_SPEED, ActionDetail1);
+			bool hit = roll < BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f) || TargetAssignment == eTargetAssignment.OWNER_SITE;
+			bool force = abnormal.TryUseForceHit(eActionType.CHANGE_SPEED, ActionDetail1);
 			if (!blocked && (hit || force))
 			{
 				AppendIsAlreadyExeced(owner, _num);

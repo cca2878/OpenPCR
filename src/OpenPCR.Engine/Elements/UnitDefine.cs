@@ -17,10 +17,13 @@ namespace Elements
 		public static readonly int MAX_ENERGY = 1000;
 		public enum eParameterEnhanceType
 		{
-			KNIGHT_ENHANCE = 0,
-			ROLE = 1,
-			LABYRINTH = 2,
-			RELIC = 3
+			INVALID_VALUE = 0,
+			KNIGHT_ENHANCE = 1,
+			ROLE = 2,
+			LABYRINTH = 3,
+			RELIC = 4,
+			CONNECT_LEVEL = 5,
+			PARTY = 6
 		}
 
 

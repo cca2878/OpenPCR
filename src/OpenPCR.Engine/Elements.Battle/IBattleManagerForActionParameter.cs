@@ -7,6 +7,8 @@ namespace Elements.Battle
 {
 	public interface IBattleManagerForActionParameter
 	{
+		bool IsEnemyUbOrAwakePlaying { get; set; }
+
 		float TimeLimit { get; }
 
 		int ChangeSpeedOverwriteFieldCounter { get; }

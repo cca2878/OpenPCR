@@ -2,12 +2,12 @@ using System.Collections.Generic;
 
 namespace Elements.Data
 {
-	public class MasterLabyrinthRelicEffect : AbstractMasterData
+	public class MasterLabyrinthRelicEffect : AbstractMasterData, IMasterRelicEffect
 	{
 		private MasterLabyrinthDatabase _db;
 		private Dictionary<int, LabyrinthRelicEffect> _lazyPrimaryKeyDictionary;
 
-		public class LabyrinthRelicEffect
+		public class LabyrinthRelicEffect : IRelicEffect
 		{
 			protected int _effect_id;
 			protected int _effect_type;
@@ -16,11 +16,17 @@ namespace Elements.Data
 			protected int _effect_value_3;
 			protected int _effect_value_4;
 
+			[global::OpenPCR.ImplicitMigration("00d2d8e7-ddd4-425e-851b-34ee4857837a")]
 			public int effect_id => _effect_id;
+			[global::OpenPCR.ImplicitMigration("0c518b57-ed14-4547-9adf-fa9042ddc302")]
 			public int effect_type => _effect_type;
+			[global::OpenPCR.ImplicitMigration("bbd63a05-8f17-4c68-949c-94d7702b8af8")]
 			public int effect_value_1 => _effect_value_1;
+			[global::OpenPCR.ImplicitMigration("8a6e3f6d-73cc-40e2-8bc4-6ddc289652b1")]
 			public int effect_value_2 => _effect_value_2;
+			[global::OpenPCR.ImplicitMigration("90fc0f1d-3d5c-4c24-b4e6-af1c4642301c")]
 			public int effect_value_3 => _effect_value_3;
+			[global::OpenPCR.ImplicitMigration("1767c0dd-1050-4449-8b77-50d8c674f72b")]
 			public int effect_value_4 => _effect_value_4;
 
 			[global::OpenPCR.Migration("f686830f-c3c6-4073-b215-acd6fcf5b31b")]
@@ -52,6 +58,9 @@ namespace Elements.Data
 			}
 			return value;
 		}
+
+		[global::OpenPCR.Migration("fbbab6da-8f9a-4f5e-962e-484a10bc994b")]
+		public IRelicEffect GetCommon(int _id) => Get(_id);
 
 		[global::OpenPCR.Migration("2be4401b-9b83-4a6e-9f0c-13d6f043372e")]
 		private LabyrinthRelicEffect _SelectOne(int effect_id)

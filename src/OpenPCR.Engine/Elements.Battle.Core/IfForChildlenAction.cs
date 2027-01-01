@@ -31,6 +31,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("d157bfe0-5124-42e2-907b-94c7ae9cf37e")]
 		public override void ExecAction(UnitCtrl _source, BasePartsData _target, int _num, UnitActionController _sourceActionController, Skill _skill, float _starttime, Dictionary<int, bool> _enabledChildAction, Dictionary<eValueNumber, double> _valueDictinary)
 		{
+			if (ActionDetail1 is >= (int)eIfType.BARRIER_COUNT and <= (int)eIfType.BARRIER_BOTH_DRAIN)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported barrier IfType");
 			base.ExecAction(_source, _target, _num, _sourceActionController, _skill, _starttime, _enabledChildAction, _valueDictinary);
 			if (!_enabledChildAction.ContainsKey(base.ActionDetail2))
 			{

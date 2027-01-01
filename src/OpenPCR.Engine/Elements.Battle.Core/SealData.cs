@@ -11,6 +11,8 @@ namespace Elements.Battle.Core
 {
 	public class SealData
 	{
+		public bool NotifyStateIcon { get; set; } = true;
+
 		public global::System.Collections.Generic.Dictionary<System.Int32, Elements.Battle.Core.SealBuffDebuffData> SealBuffDebuffDataDictionary { get; set; }
 		public bool IsEtherealization { get; set; }
 		public global::Elements.SkillEffectCtrl Effect { get; set; }

@@ -8,6 +8,8 @@ namespace Elements.Battle.Core
 {
 	public class AttackAction : AttackActionBase
 	{
+		public Dictionary<BasePartsData, long> TotalDamageDictionaryForFollowUpDamage { get; private set; } = new Dictionary<BasePartsData, long>();
+
 		private enum eDecideTargetAtkType
 		{
 			SELECT_ATTACK_TYPE,

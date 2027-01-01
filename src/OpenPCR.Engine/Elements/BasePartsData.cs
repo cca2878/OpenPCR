@@ -18,6 +18,8 @@ namespace Elements
 	[Serializable]
 	public class BasePartsData
 	{
+		public List<long> UbFollowUpDamage { get; } = new List<long>();
+
 		[global::OpenPCR.Migration("2a72b16c-1441-40f9-b790-761f55e18b33")]
 		public virtual long GetDefZero()
 		{
@@ -257,9 +259,9 @@ namespace Elements
 		}
 
 		[global::OpenPCR.Migration("1f1bc112-c510-460d-9e2f-2d8d32ddf94c")]
-		public virtual Vector3 GetFixedCenterPos()
+		public virtual Vector3 GetFixedCenterPos(bool _isDamageNum = false)
 		{
-			return Owner.FixedCenterPos;
+			return _isDamageNum ? Owner.FixedCenterForDamageNumPos : Owner.FixedCenterPos;
 		}
 
 		[global::OpenPCR.Migration("6cf8c468-7047-4588-9e60-79040c6774c6")]

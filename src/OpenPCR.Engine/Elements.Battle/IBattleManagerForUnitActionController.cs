@@ -6,6 +6,9 @@ namespace Elements.Battle
 {
 	public interface IBattleManagerForUnitActionController
 	{
+		bool IsUbSkippingDuringBlackout { get; }
+		bool IsUbSkipModeTrueAndIsNotPlayingEnemyUb { get; }
+
 		UnitCtrl DecoyUnit { get; }
 
 		UnitCtrl DecoyOther { get; }
@@ -38,7 +41,7 @@ namespace Elements.Battle
 
 		void SetSkillExeScreen(UnitCtrl _cc, float _exeTime, Color _color, bool _endWithMotion);
 
-		void StartBackgroundSpineAnimation(int _skillId, float _skipTime);
+		void StartBackgroundSpineAnimation(int _skillId, bool _isUb, float _skipTime, Core.UnitComponentState _componentState);
 
 		void AddBlackOutTarget(UnitCtrl _source, UnitCtrl _target, BasePartsData _parts);
 

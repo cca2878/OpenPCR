@@ -10,6 +10,8 @@ namespace Elements
 		public global::System.Int32 UnitRarity { get; private set; }
 		public global::System.Int32 BattleRarity { get; private set; }
 		public ePromotionLevel PromotionLevel { get; private set; }
+		public int ConnectRank { get; private set; }
+		public int ConnectRankLimit { get; private set; }
 		public global::System.Int32 Power { get; private set; }
 		public SkinData SkinData { get; private set; }
 		public List<EquipSlot> UniqueEquipSlot { get; private set; }

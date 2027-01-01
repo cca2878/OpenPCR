@@ -9,6 +9,9 @@ namespace Elements.Battle.Core
 {
 	public class ActionParameter : ISingletonField
 	{
+		public Dictionary<TriggerAction, HashSet<UnitCtrl>> AlreadyTriggeredTargetDictionary { get; set; } = new Dictionary<TriggerAction, HashSet<UnitCtrl>>();
+		public bool IgnoreProtect { get; set; }
+
 		public delegate void OnDamageHitDelegate(long damage);
 		public delegate void OnActionEndDelegate();
 		private static Yggdrasil<ActionParameter> staticSingletonTree;

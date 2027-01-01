@@ -46,9 +46,11 @@ namespace Elements.Utility
 			}
 			return result;
 		}
-		public static Dictionary<eParamType, int> CalcLabyrinthEnhancedBuffParam(List<int> _enhancedNodeIds)
+		[global::OpenPCR.Migration("130f1a8f-cc55-466c-a2e2-b185617ba851")]
+		public static Dictionary<eParamType, long> CalcLabyrinthEnhancedBuffParam(List<int> _enhancedNodeIds)
 		{ throw new OpenPCR.OutOfBoundaryException("LabyrinthUtility.CalcLabyrinthEnhancedBuffParam Master reinforced node growth production"); }
-		public static Dictionary<eParamType, int> CalcLabyrinthRelicPassiveParam(LabyrinthTempData _labyrinthTempData)
+		[global::OpenPCR.Migration("ac9cef8b-a9fc-4ae3-b6a4-bd07e26c1133")]
+		public static Dictionary<eParamType, long> CalcLabyrinthRelicPassiveParam(LabyrinthTempData _labyrinthTempData)
 		{ throw new OpenPCR.OutOfBoundaryException("LabyrinthUtility.CalcLabyrinthRelicPassiveParam Master relic growth production"); }
 	}
 }

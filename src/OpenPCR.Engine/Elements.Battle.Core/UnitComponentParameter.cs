@@ -90,6 +90,9 @@ namespace Elements.Battle.Core
 		public global::System.Int64 HealEnhance { get; set; } = 0L;
 		public global::System.Double EnergyCharge { get; set; } = 0d;
 		public global::System.Single MoveSpeed { get; set; } = 0f;
+		public Elements.Data.TranscendDamageParameterContainer TranscendDamageParameterContainer { get; set; } = new Elements.Data.TranscendDamageParameterContainer();
+		public long AdditionalWholeDamageUpPermyriad { get; set; }
+		public long AdditionalWholeDamageCutPermyriad { get; set; }
 		public global::System.Int64 MaxHpAfterPassive { get; set; } = 0L;
 		public double Energy { [global::OpenPCR.Migration("328a34b7-97d6-412c-9fee-1ecd03e98154")] get; [global::OpenPCR.Migration("c7aa8c18-72d4-4183-a600-71872b59b89e")] private set; }
 		public Action<float> OnEnergyChange { get; set; }
@@ -195,6 +198,9 @@ namespace Elements.Battle.Core
 			StartHealEnhance = _healEnhance;
 			EnergyCharge = _energyCharge;
 			StartEnergyCharge = _energyCharge;
+			TranscendDamageParameterContainer.Reset();
+			AdditionalWholeDamageCutPermyriad = 0;
+			AdditionalWholeDamageUpPermyriad = 0;
 			MoveSpeed = _moveSpeed;
 			StartMoveSpeed = _moveSpeed;
 		}
@@ -237,6 +243,9 @@ namespace Elements.Battle.Core
 			DebuffEnhance = StartDebuffEnhance;
 			HealEnhance = StartHealEnhance;
 			EnergyCharge = StartEnergyCharge;
+			TranscendDamageParameterContainer.Reset();
+			AdditionalWholeDamageCutPermyriad = 0;
+			AdditionalWholeDamageUpPermyriad = 0;
 		}
 
 		[global::OpenPCR.Migration("33c1cae7-2de1-476d-bc93-c3f9b89c1231")]
@@ -247,8 +256,10 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("7d01be1d-15a2-4cd6-805d-6707cf7e0b85")]
-		public void ApplyEnhanceValue(eParamType _buffType, long _value, bool _first, bool _isImmutableMaxHp, UnitDefine.eParameterEnhanceType _ehanceType)
+		public void ApplyEnhanceValue(eParamType _buffType, long _value, bool _first, bool _isImmutableMaxHp, UnitDefine.eParameterEnhanceType _enhanceType)
 		{
+			if (_enhanceType is UnitDefine.eParameterEnhanceType.CONNECT_LEVEL or UnitDefine.eParameterEnhanceType.PARTY)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported enhancement source: " + _enhanceType);
 			switch (_buffType)
 			{
 				case eParamType.HP:
@@ -322,22 +333,28 @@ namespace Elements.Battle.Core
 					HealEnhance = unchecked((long)HealEnhance + _value);
 					break;
 				case eParamType.PHYSICAL_PENETRATE:
-					applyEnhancePhysicalPenetrate(_ehanceType, _value);
+					applyEnhancePhysicalPenetrate(_enhanceType, _value);
 					break;
 				case eParamType.MAGIC_PENETRATE:
-					applyEnhanceMagicPenetrate(_ehanceType, _value);
+					applyEnhanceMagicPenetrate(_enhanceType, _value);
 					break;
 				case eParamType.PHYSICAL_CRITICAL_DAMAGE_RATE:
-					applyEnhancePhysicalCriticalDamageRate(_ehanceType, _value);
+					applyEnhancePhysicalCriticalDamageRate(_enhanceType, _value);
 					break;
 				case eParamType.MAGIC_CRITICAL_DAMAGE_RATE:
-					applyEnhanceMagicCriticalDamageRate(_ehanceType, _value);
+					applyEnhanceMagicCriticalDamageRate(_enhanceType, _value);
 					break;
 				case eParamType.PHYSICAL_DAMAGE_UP_PERCENT:
-					applyEnhancePhysicalDamageUpPercent(_ehanceType, _value);
+					applyEnhancePhysicalDamageUpPercent(_enhanceType, _value);
 					break;
 				case eParamType.MAGIC_DAMAGE_UP_PERCENT:
-					applyEnhanceMagicDamageUpPercent(_ehanceType, _value);
+					applyEnhanceMagicDamageUpPercent(_enhanceType, _value);
+					break;
+				case eParamType.WHOLE_DAMAGE_UP:
+					AdditionalWholeDamageUpPermyriad = unchecked(AdditionalWholeDamageUpPermyriad + _value);
+					break;
+				case eParamType.WHOLE_DAMAGE_CUT:
+					AdditionalWholeDamageCutPermyriad = unchecked(AdditionalWholeDamageCutPermyriad + _value);
 					break;
 				case eParamType.ENERGY_CHARGE:
 					EnergyCharge = (double)_value / 10d + (double)EnergyCharge;
@@ -346,9 +363,9 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("1542cc3d-f53b-428a-93b3-c402f574640c")]
-		private void applyEnhancePhysicalPenetrate(UnitDefine.eParameterEnhanceType _ehanceType, long _value)
+		private void applyEnhancePhysicalPenetrate(UnitDefine.eParameterEnhanceType _enhanceType, long _value)
 		{
-			if (((int)_ehanceType & ~1) == 2)
+			if (_enhanceType is UnitDefine.eParameterEnhanceType.LABYRINTH or UnitDefine.eParameterEnhanceType.RELIC)
 				PhysicalPenetrate = unchecked((long)PhysicalPenetrate + _value);
 			else
 				PhysicalPenetrate = unchecked((long)PhysicalPenetrate + BattleUtil.DoubleToLong(Math.Ceiling((double)unchecked((long)StartPhysicalPenetrate * _value) / 10000d)));
@@ -357,7 +374,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("d16087f5-ddc4-4f77-8a62-03265f0b7c38")]
 		private void applyEnhanceMagicPenetrate(UnitDefine.eParameterEnhanceType _ehanceType, long _value)
 		{
-			if (((int)_ehanceType & ~1) == 2)
+			if (_ehanceType is UnitDefine.eParameterEnhanceType.LABYRINTH or UnitDefine.eParameterEnhanceType.RELIC)
 				MagicPenetrate = unchecked((long)MagicPenetrate + _value);
 			else
 				MagicPenetrate = unchecked((long)MagicPenetrate + BattleUtil.DoubleToLong(Math.Ceiling((double)unchecked((long)StartMagicPenetrate * _value) / 10000d)));
@@ -366,7 +383,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("df12b47c-7b31-433a-b4e7-b186c745e2c6")]
 		private void applyEnhancePhysicalCriticalDamageRate(UnitDefine.eParameterEnhanceType _ehanceType, long _value)
 		{
-			if (((int)_ehanceType | 2) == 3)
+			if (_ehanceType is UnitDefine.eParameterEnhanceType.ROLE or UnitDefine.eParameterEnhanceType.RELIC)
 				PhysicalCriticalDamagePermyriad = unchecked((long)PhysicalCriticalDamagePermyriad + _value);
 			else
 				PhysicalCriticalDamageRate = unchecked((long)PhysicalCriticalDamageRate + _value);
@@ -375,7 +392,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("879e2790-4404-4dd2-8da3-e942e95cb3a1")]
 		private void applyEnhanceMagicCriticalDamageRate(UnitDefine.eParameterEnhanceType _ehanceType, long _value)
 		{
-			if (((int)_ehanceType | 2) == 3)
+			if (_ehanceType is UnitDefine.eParameterEnhanceType.ROLE or UnitDefine.eParameterEnhanceType.RELIC)
 				MagicCriticalDamagePermyriad = unchecked((long)MagicCriticalDamagePermyriad + _value);
 			else
 				MagicCriticalDamageRate = unchecked((long)MagicCriticalDamageRate + _value);
@@ -384,7 +401,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("963ec384-4dda-4d1f-9c90-69846632484a")]
 		private void applyEnhancePhysicalDamageUpPercent(UnitDefine.eParameterEnhanceType _ehanceType, long _value)
 		{
-			if (((int)_ehanceType | 2) == 3)
+			if (_ehanceType is UnitDefine.eParameterEnhanceType.ROLE or UnitDefine.eParameterEnhanceType.RELIC)
 				AdditionalPhysicalDamageUpPermyriad = unchecked((long)AdditionalPhysicalDamageUpPermyriad + _value);
 			else
 				AdditionalPhysicalDamageUpPercent = unchecked((long)AdditionalPhysicalDamageUpPercent + _value);
@@ -393,10 +410,16 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("74f1296d-336b-4a84-9e16-efcf09bc62e7")]
 		private void applyEnhanceMagicDamageUpPercent(UnitDefine.eParameterEnhanceType _ehanceType, long _value)
 		{
-			if (((int)_ehanceType | 2) == 3)
+			if (_ehanceType is UnitDefine.eParameterEnhanceType.ROLE or UnitDefine.eParameterEnhanceType.RELIC)
 				AdditionalMagicDamageUpPermyriad = unchecked((long)AdditionalMagicDamageUpPermyriad + _value);
 			else
 				AdditionalMagicDamageUpPercent = unchecked((long)AdditionalMagicDamageUpPercent + _value);
+		}
+
+		[global::OpenPCR.Migration("d79f4ac5-c665-4977-9c46-4dc2dff28451")]
+		public void ApplyTranscendDamageParameter(Elements.Data.TranscendDamageParameter _parameter)
+		{
+			TranscendDamageParameterContainer.AddParameter(_parameter);
 		}
 
 		[global::OpenPCR.Migration("e51c9c2c-d8d7-4828-8e8e-64e633a4b221")]

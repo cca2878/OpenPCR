@@ -32,6 +32,8 @@ namespace Elements
 		public List<Skill> SpecialSkillEvolutionList;
 		public List<Skill> UnionBurstEvolutionList;
 		public List<Skill> MainSkillEvolutionList;
+		public List<Skill> MainSkillRevolutionList;
+		public List<Skill> SpecialSkillRevolutionList;
 		public List<Skill> SubUnionBurstList;
 		public Skill Annihilation;
 		private static Yggdrasil<UnitActionController> staticSingletonTree;
@@ -319,6 +321,7 @@ namespace Elements
 		[global::OpenPCR.Migration("11762c44-f8cb-452c-9f3a-e244649160f4")]
 		private void setSkillParameter(SkillBase _skillBase, MasterSkillData.SkillData _skillParameter, int _parentSkillId = -1)
 		{
+			global::OpenPCR.SkillInputValidation.RequireSlots(_skillParameter.SkillId, _skillParameter.ActionIds, _skillParameter.DependedIds);
 			MasterDataManager masterDataManager = ManagerSingleton<MasterDataManager>.Instance;
 			Dictionary<eActionType, int> actionCounter = new Dictionary<eActionType, int>(new eActionType_DictComparer());
 			_skillBase.ActionParameters = new List<ActionParameter>();
@@ -532,6 +535,7 @@ namespace Elements
 		[global::OpenPCR.Migration("7b571649-4d24-412c-abfa-f0e80929d284")]
 		private void createActionValue(MasterSkillData.SkillData skillParameter, MasterSkillAction.SkillAction actionParam, eActionType _baseActionType, SkillBase _skillBase, Dictionary<eActionType, int> actionCounter)
 		{
+			global::OpenPCR.SkillInputValidation.RequireAction(actionParam.action_id, actionParam.action_type, actionParam.action_detail_1, actionParam.action_value_3);
 			ActionParameter actionParameter = Activator.CreateInstance(SkillDefine.SkillActionTypeDictionary[(eActionType)(ushort)actionParam.action_type]) as ActionParameter;
 			actionParameter.TargetSort = (PriorityPattern)(int)actionParam.target_type;
 			actionParameter.TargetNth = actionParam.target_number;
@@ -662,7 +666,8 @@ namespace Elements
 						}
 
 						battleManager.AddBlackOutTarget(Owner, owner, actionParameter.TargetList[j]);
-						if (Owner != owner && skill.DisableOtherCharaOnStart)
+						if (Owner != owner && skill.DisableOtherCharaOnStart &&
+							(Owner.UnionBurstSkillId != _skillId || !battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb))
 						{
 							owner.GetCurrentSpineCtrl().CurColor = new Color(1f, 1f, 1f, 0f);
 						}
@@ -675,7 +680,7 @@ namespace Elements
 			if (_skillId == Owner.UnionBurstSkillId)
 			{
 				battleManager.SetSkillExeScreen(Owner, skill.BlackOutTime, skill.BlackoutColor, skill.BlackoutEndWithMotion || skill.IsPrincessForm);
-				battleManager.StartBackgroundSpineAnimation(skill.SkillId, skill.CutInSkipTime);
+				battleManager.StartBackgroundSpineAnimation(skill.SkillId, true, skill.CutInSkipTime, Owner.ComponentState);
 				battleTimeScale.StopSlowEffect();
 				if (skill.SlowEffect.Enable)
 				{
@@ -687,6 +692,9 @@ namespace Elements
 					flag = true;
 				}
 			}
+
+			if (Owner.IsBoss && Owner.UnionBurstSkillId != _skillId)
+				battleManager.StartBackgroundSpineAnimation(skill.SkillId, false, 0f, Owner.ComponentState);
 
 			bool flag2 = flag || Owner.IsBoss;
 			if (flag2)
@@ -701,7 +709,7 @@ namespace Elements
 			}
 
 			UnitComponentAbnormal componentAbnormal = Owner.ComponentAbnormal;
-			if (_hasNoTarget || (componentAbnormal.IsAbnormalState(eAbnormalState.SILENCE) && !componentAbnormal.AttackWhenSilence))
+			if (_hasNoTarget || (componentAbnormal.IsSilenceOrBerserk() && !componentAbnormal.AttackWhenSilence))
 			{
 				if (Owner.IsBoss && !componentAbnormal.IsConfusionOrConvert() && !skill.IsPrincessForm && currentSpineCtrl.IsAnimation(skill.AnimId, skill.SkillNum, -1, Owner.MotionPrefix))
 				{
@@ -767,7 +775,7 @@ namespace Elements
 		}
 
 		[global::OpenPCR.Migration("71f82589-646c-492a-9f06-b353788fa51e")]
-		private void actionStartFirstProcess(Skill _skill, out bool _hasNoTarget, bool _resetActionTriggerOnly)
+		private void actionStartFirstProcess(Skill _skill, out bool _hasNoTarget, bool _resetActionTriggerOnly, bool _resetCancel = true)
 		{
 			if (_skill.UnionBurstCoolDownTime > 0f)
 			{
@@ -780,13 +788,14 @@ namespace Elements
 			_skill.AlreadyAddAttackSelfSeal = false;
 			_skill.AlreadyExexActionByHit = false;
 			_skill.AlreadyAddAttackSealForAllEnemy = false;
-			_skill.Cancel = false;
+			if (_resetCancel) _skill.Cancel = false;
 			_skill.EffectBranchId = 0;
 			_skill.LoopEffectAlreadyDone = false;
 			ContinuousActionEndDone = false;
 			_skill.OwnerReturnPosition = transform.localPosition;
 			_skill.CountBlind = false;
 			_skill.AbsorberValue = battleManager.AbsorberValue;
+			if (ReferenceEquals(Owner, null)) throw new NullReferenceException();
 			if (_skill.HasAttack && _skill.IsLifeStealEnabled)
 			{
 				Owner.ComponentAbnormal.ApplyLifeSteal(_skill);
@@ -996,7 +1005,14 @@ namespace Elements
 				yield break;
 			}
 
-			battleManager.StartBackgroundSpineAnimation(_skillId, 0f);
+			if (battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb)
+			{
+				yield return null;
+				_callback.Call();
+				yield break;
+			}
+
+			battleManager.StartBackgroundSpineAnimation(_skillId, true, 0f, Owner.ComponentState);
 			battleTimeScale.StopSlowEffect();
 			Skill skill = skillDictionary[_skillId];
 			BattleAnimKitController unitSpineController = Owner.GetCurrentSpineCtrl();
@@ -3031,6 +3047,7 @@ namespace Elements
 			skill.ActionParameters = new List<ActionParameter>();
 			MasterDataManager masterDataManager = ManagerSingleton<MasterDataManager>.Instance;
 			MasterSkillData.SkillData skillData = masterDataManager.masterSkillData[_id];
+			global::OpenPCR.SkillInputValidation.RequireSlots(skillData.SkillId, skillData.ActionIds, skillData.DependedIds);
 			MasterLabyrinthSkillActionReplace labyrinthSkillActionReplace = masterDataManager.masterLabyrinthSkillActionReplace;
 			for (int i = 0; i < skillData.ActionDataList.Count; i++)
 			{
@@ -3151,7 +3168,7 @@ namespace Elements
 		[global::OpenPCR.Migration("dd22a99e-9004-46d1-83a3-871cf0a8210d")]
 		public void ExecSkillWithTargetId(Skill _skill, int _actionId)
 		{
-			actionStartFirstProcess(_skill, out bool hasNoTarget, true);
+			actionStartFirstProcess(_skill, out bool hasNoTarget, true, _resetCancel: false);
 			_skill.ReadySkill();
 			_skill.AweValue = Owner.ComponentAbnormal.CalcAweValue(false, false);
 			for (int i = 0; i < _skill.ActionParameters.Count; i++)
@@ -3163,11 +3180,20 @@ namespace Elements
 					continue;
 				}
 
-				foreach (BasePartsData target in actionParameter.TargetList)
-				{
-					actionParameter.AppendTargetNum(target.Owner, 0);
-					ExecAction(actionParameter, _skill, target, 0, 0f, true, null, false);
-				}
+				execActionConsiderTargetNum(_skill, actionParameter);
+			}
+		}
+
+		[global::OpenPCR.Migration("78d8702e-99bb-466d-9394-6d47ab0c3797")]
+		private void execActionConsiderTargetNum(Skill _skill, ActionParameter _action)
+		{
+			for (int index = 0; index < _action.TargetList.Count; index++)
+			{
+				int count = _action.TargetNum;
+				if (index >= (count == 0 ? 1 : count)) break;
+				var target = _action.TargetList[index];
+				_action.AppendTargetNum(target.Owner, 0);
+				ExecAction(_action, _skill, target, 0, 0f, true, null, false);
 			}
 		}
 
@@ -3269,6 +3295,7 @@ namespace Elements
 		[global::OpenPCR.Migration("f86ed58d-6139-4438-836d-b8e3c4c5c389")]
 		private ActionParameter createExEquipActionParameter(MasterSkillAction.SkillAction _action, ExSkillScriptable _exSkillScriptable, ExSkillData _exSkillData)
 		{
+			global::OpenPCR.SkillInputValidation.RequireAction(_action.action_id, _action.action_type, _action.action_detail_1, _action.action_value_3);
 			ActionParameter actionParameter = Activator.CreateInstance(SkillDefine.SkillActionTypeDictionary[(eActionType)(ushort)_action.action_type]) as ActionParameter;
 			actionParameter.IsExEquipSkillAction = true;
 			actionParameter.TargetSort = (PriorityPattern)(int)_action.target_type;

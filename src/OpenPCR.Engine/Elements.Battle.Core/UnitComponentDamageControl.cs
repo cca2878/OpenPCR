@@ -278,7 +278,7 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("c236cf20-b07e-4e2b-8677-b39e1325cf10")]
-		private bool isDamageIgnore(bool _energyAdd)
+		private bool isDamageIgnore()
 		{
 			global::Elements.Battle.BattleManager nativeValue1 = (this).battleManager;
 			if (global::System.Object.ReferenceEquals(nativeValue1, null))
@@ -882,6 +882,7 @@ namespace Elements.Battle.Core
 					UnitCtrl source = _damageData.Source == null ? _damageData.StrikeBackSource : _damageData.Source;
 					double additional = 0d;
 					foreach (var data in source.ComponentAbnormal.TranscendDamageListForSkillAction) additional += data.CalcTranscendDamage(damage, total);
+					additional += source.ComponentParameter.TranscendDamageParameterContainer.CalcTranscendDamage(damage, total);
 					damage += additional; energyDamage += additional;
 				}
 			}
@@ -931,7 +932,7 @@ namespace Elements.Battle.Core
 			long initialHpForVoice = componentParameter.Hp;
 			long initialMaxHp = componentParameter.MaxHp;
 			long initialHp = componentParameter.Hp;
-			if (!isDamageIgnore(_energyAdd)) componentParameter.Hp = unchecked((long)componentParameter.Hp - result + Math.Max(0L, overRecovery));
+			if (!isDamageIgnore()) componentParameter.Hp = unchecked((long)componentParameter.Hp - result + Math.Max(0L, overRecovery));
 			if (_onDamageHit != null && initialHpForHit > 0L) _onDamageHit(result);
 			if ((long)componentParameter.Hp < 0L) componentParameter.Hp = 0L;
 			if (componentAbnormal.IsAbnormalState(eAbnormalState.HP_LOWER_LIMIT))

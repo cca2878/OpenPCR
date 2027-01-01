@@ -15,7 +15,8 @@ namespace Elements.Battle.Core
 		CURSE2,
 		BLACK_FRAME,
 		WORLD_LIGHTNING,
-		RATIO
+		RATIO,
+		STACKABLE_SLIP
 	}
 
 }

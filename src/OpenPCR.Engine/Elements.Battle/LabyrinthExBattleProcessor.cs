@@ -52,7 +52,7 @@ namespace Elements.Battle
 			tempData.UnitDamageHistoryList.Add(new List<UnitDamageInfo>(tempData.UnitDamageInfoList));
 			tempData.EnemyDamageHistoryList.Add(new List<UnitDamageInfo>(tempData.EnemyDamageInfoList));
 			tempData.EnemyColorHistoryList.Add(new List<int>(tempData.EnemyColorIdList));
-			labyrinthTempData.ExWaveResultInfoList.Add(TowerUtility.CreateWaveResultInfo(labyrinthTempData.CurrentExPartyIndex, battleManager.UnitList, tempData.UnitDamageInfoList, battleManager.GetMiliLimitTime()));
+			labyrinthTempData.ExWaveResultInfoList.Add(TripleBattleUtility.CreateWaveResultInfo(labyrinthTempData.CurrentExPartyIndex, battleManager.UnitList, tempData.UnitDamageInfoList, battleManager.GetMiliLimitTime()));
 			labyrinthTempData.ExWaveClearTypeList.Add(battleManager.GetAutoClearType());
 			bool final = isFinalWave();
 			if (final)
@@ -62,11 +62,11 @@ namespace Elements.Battle
 				int autoClear = (int)TowerUtility.SearchExtraClearType(labyrinthTempData.ExWaveClearTypeList);
 				ManagerSingleton<ApiManager>.Instance.AddLabyrinthBossBattleFinishPostParam(labyrinthTempData.EnterId, labyrinthTempData.BlockId,
 					tempData.SelectedQuestId, labyrinthTempData.ExWaveResultInfoList, enemies, autoClear, null);
-				battleManager.ResultApiSendExec(battleManager.RevivalAtFinishBattle, null);
+				battleManager.ResultApiSendExec(battleManager.CallbackRequestFinishBattle, null);
 			}
 			else
 			{
-				battleManager.ResultApiSendExec(battleManager.RevivalAtFinishBattle, null);
+				battleManager.ResultApiSendExec(battleManager.CallbackRequestFinishBattle, null);
 				LabyrinthUtility.UpdateExEnemy(battleManager.EnemyList, labyrinthTempData.ExEnemyUnitList);
 				registerAlreadyDeadEnemy();
 				tempData.BattleStageData.CurrentContinuousUnit = new List<List<ContinuousUnit>> { UnitUtility.ConvertTowerUnitListToContinuous(labyrinthTempData.ExEnemyUnitList) };
@@ -151,7 +151,7 @@ namespace Elements.Battle
 		public override List<UnitParameter> GetGenerateExtraEffectEnemy(int _waveIndex)
 		{
 			var effect = ManagerSingleton<MasterDataManager>.Instance.masterExtraEffectData.SearchExtraEffectList(eBattleCategory.LABYRINTH_EX, tempData.SelectedQuestId, 0);
-			var result = CreateExtraEffectEnemy(effect);
+			var result = createExtraEffectEnemy(effect);
 			result.AddRange(LabyrinthUtility.CreateDifficultyEnemeyParameter(labyrinthTempData.Difficulty));
 			return result;
 		}
@@ -159,7 +159,7 @@ namespace Elements.Battle
 		public override List<BattleManager.BonusEnemyData> GetExtraEffectEnemyData(BattleDefine.eExtraEffectExecTiming _timing)
 		{
 			var effect = ManagerSingleton<MasterDataManager>.Instance.masterExtraEffectData.SearchExtraEffectList(eBattleCategory.LABYRINTH_EX, tempData.SelectedQuestId, 0);
-			var result = CreateBonusEnemyDatas(effect, _timing);
+			var result = createBonusEnemyDatas(effect, _timing);
 			result.AddRange(LabyrinthUtility.CreateDifficultyBonusEnemyData(labyrinthTempData.Difficulty, _timing, battleManager.EnemyList));
 			return result;
 		}

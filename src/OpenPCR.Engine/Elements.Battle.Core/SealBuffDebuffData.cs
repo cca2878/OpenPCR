@@ -10,7 +10,7 @@ namespace Elements.Battle.Core
 	{
 		public global::Elements.UnitCtrl Source { get; set; }
 		public global::Elements.Battle.Core.SealData ParentSealData { get; set; }
-		public global::Elements.Battle.Core.BuffParamKind TargetParameter { get; set; } = (BuffParamKind)201;
+		public global::Elements.Battle.Core.BuffParamKind TargetParameter { get; set; } = BuffParamKind.NONE;
 		public global::System.Collections.Generic.Dictionary<Elements.BasePartsData, System.Int64> ValuePerSealDictionary { get; set; } = new Dictionary<BasePartsData, long>();
 
 		private bool isEnable = true;

@@ -5,6 +5,9 @@ namespace Elements.Battle.Core
 {
 	public class UnitComponentParameterClamped
 	{
+		[global::OpenPCR.ImplicitMigration("b2f9f249-7a02-4e3d-881b-e0f61f6e8226")]
+		public double WholeDamageCutPercentOrMin => Math.Max(0.0, (double)componentParameter.AdditionalWholeDamageCutPermyriad / 100.0);
+
 		[global::OpenPCR.ImplicitMigration("f05b73c4-c66d-475d-ac6b-8d34e25855de")] public global::System.Int64 AtkZero => Math.Min(2000000000L, unchecked(Math.Max(0L, (long)componentParameter.Atk) + componentAbnormal.GetAdditionalBuffDictionary(BuffParamKind.ATK)));
 		[global::OpenPCR.ImplicitMigration("5026fa7d-f176-4453-a938-4ffac293cbe8")] public global::System.Int64 MagicStrZero => Math.Min(2000000000L, unchecked(Math.Max(0L, (long)componentParameter.MagicStr) + componentAbnormal.GetAdditionalBuffDictionary(BuffParamKind.MAGIC_STR)));
 		[global::OpenPCR.ImplicitMigration("c7fa741b-901a-4b13-99ea-62b2fa95d0b3")] public global::System.Int64 DefZero => Math.Min(2000000000L, unchecked(Math.Max(0L, (long)componentParameter.Def) + componentAbnormal.GetAdditionalBuffDictionary(BuffParamKind.DEF)));

@@ -6,19 +6,27 @@ namespace Elements.Battle.Core
 {
 	public class UnitComponentPassiveSkill : UnitComponentBase
 	{
+		public Dictionary<eParamType, PassiveActionValue> OwnerPassiveAction { get; private set; }
+		private long talentFormationBonusPermyriad;
+		[global::OpenPCR.ImplicitMigration("f203365a-257e-4682-8984-9e6941430c90")] public long TalentFormationBonusPermyriad => talentFormationBonusPermyriad;
 		public List<ExSkillData> StartExSkillList { get; private set; } = new List<ExSkillData>();
 		public Dictionary<eExSkillCondition, List<ExSkillData>> ConditionExSkillDictionary { get; private set; } = new Dictionary<eExSkillCondition, List<ExSkillData>>();
-
-		private UnitComponentParameter componentParameter;
+		private long additiveAtkForTalentLevel;
 		private Dictionary<eParamType, long> knightEnhanceBuffParameter = new Dictionary<eParamType, long>();
 		private Dictionary<eParamType, long> roleBuffParameter = new Dictionary<eParamType, long>();
-		private Dictionary<eParamType, long> labyrinthBuffParameter = new Dictionary<eParamType, long>();
-		public Dictionary<eParamType, PassiveActionValue> OwnerPassiveAction { get; private set; }
+		private Dictionary<eParamType, long> contentBuffParameter = new Dictionary<eParamType, long>();
+		private UnitDefine.eParameterEnhanceType contentBuffParameterEnhanceType { get; set; }
+		private IReadOnlyDictionary<eParamType, long> connectRankBuffParameter { get; set; }
+		private Dictionary<eParamType, long> partyBuffParameter { get; set; } = new Dictionary<eParamType, long>();
+		private List<TranscendDamageParameter> partyTranscendDamageParameters { get; set; } = new List<TranscendDamageParameter>();
+		private UnitComponentParameter componentParameter;
+		private ConnectRankTempData connectRankTempData { get; }
 
 		[global::OpenPCR.Migration("64d7ac78-1b93-404a-8603-df9799826874")]
-		public UnitComponentPassiveSkill(UnitCtrl _unitController) : base(_unitController)
+		public UnitComponentPassiveSkill(UnitCtrl _unitController, ConnectRankTempData _connectRankTempData) : base(_unitController)
 		{
 			OwnerPassiveAction = new Dictionary<eParamType, PassiveActionValue>(new eParamType_DictComparer());
+			connectRankTempData = _connectRankTempData;
 		}
 
 		[global::OpenPCR.Migration("3ae5ad6a-f8d8-4fae-b6f8-4845ece64bc7")]
@@ -50,7 +58,9 @@ namespace Elements.Battle.Core
 			applyTalentLevel();
 			applyKnightEnhance(_isFirst);
 			applyRoleEnhance(_isFirst);
-			applyLabyrinthEnchnce(_isFirst);
+			applyContentEnhance(_isFirst);
+			applyConnectRankEnhance(_isFirst);
+			applyPartyEnhance(_isFirst);
 			unitController.ComponentRelicPassiveSkill.ApplyRelicPassiveSkill(_isFirst, _considerEquipmentAndBonus);
 			componentParameter.MaxHpAfterPassive = componentParameter.MaxHp;
 			unitController.UnitActionController.SetAttackValue(unitController.ComponentParameterClamped.AdditionalAttackEnhanceZero);
@@ -62,7 +72,6 @@ namespace Elements.Battle.Core
 		{
 			componentParameter = _container.ComponentParameter;
 		}
-		private long additiveAtkForTalentLevel;
 
 		[global::OpenPCR.Migration("e853f036-6210-4c8a-bcb7-2f9c8642b07b")]
 		private void applyPassiveSkillValue(bool _first)
@@ -122,15 +131,26 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("b6588bc9-8962-4f08-9fb8-bcd2840aecea")]
-		private void applyLabyrinthEnchnce(bool _first)
+		private void applyContentEnhance(bool _first)
 		{
 			bool immutableMaxHp = unitController.IsClanBattleOrSekaiEnemy;
-			foreach (var item in labyrinthBuffParameter)
-				componentParameter.ApplyEnhanceValue(item.Key, item.Value, _first, immutableMaxHp, UnitDefine.eParameterEnhanceType.LABYRINTH);
+			foreach (var item in contentBuffParameter)
+				componentParameter.ApplyEnhanceValue(item.Key, item.Value, _first, immutableMaxHp, contentBuffParameterEnhanceType);
 		}
 
-		private long talentFormationBonusPermyriad;
-		[global::OpenPCR.ImplicitMigration("f203365a-257e-4682-8984-9e6941430c90")] public long TalentFormationBonusPermyriad => talentFormationBonusPermyriad;
+		[global::OpenPCR.Migration("c3f04721-dda4-4a2c-9134-e3d62263ac85")]
+		private void applyConnectRankEnhance(bool _isFirst)
+		{
+			if (connectRankBuffParameter != null)
+				throw new global::OpenPCR.OutOfBoundaryException("Connect Rank enhancements are unsupported.");
+		}
+
+		[global::OpenPCR.Migration("d1870ae0-4fb7-432e-845d-6a2c0b9d0fe2")]
+		private void applyPartyEnhance(bool _isFirst)
+		{
+			if (partyBuffParameter.Count != 0 || partyTranscendDamageParameters.Count != 0)
+				throw new global::OpenPCR.OutOfBoundaryException("Connect Rank party enhancements are unsupported.");
+		}
 
 		[global::OpenPCR.Migration("8fe001a7-26b2-4193-be3e-79ec16b815a3")]
 		public void SetTalentFormationBonus(Dictionary<int, long> _talentFormationBonusDictionary)
@@ -170,9 +190,9 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("324cdd9e-f241-44f2-81e5-2fa3045bc2b9")]
-		public void SetContentsEnhanceData(LabyrinthEnhanceParameter _enhanceParameter)
+		public void SetContentsEnhanceData(ContentEnhanceParameter _enhanceParameter)
 		{
-			setLabyrinthEnhance(_enhanceParameter);
+			setContentEnhance(_enhanceParameter);
 		}
 
 		[global::OpenPCR.Migration("2c7fa943-5c5d-4667-a0a9-427d364b2d5a")]
@@ -204,12 +224,30 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("bd57530e-72b1-46b9-908f-436883ca98a9")]
-		private void setLabyrinthEnhance(LabyrinthEnhanceParameter _enhanceParameter)
+		private void setContentEnhance(ContentEnhanceParameter _enhanceParameter)
 		{
 			if (_enhanceParameter == null) return;
-			foreach (var item in _enhanceParameter.LabyrinthBuffParameterDictionary)
-			{ labyrinthBuffParameter.TryGetValue(item.Key, out long prior); labyrinthBuffParameter[item.Key] = unchecked(prior + (long)item.Value); }
+			contentBuffParameterEnhanceType = _enhanceParameter.BuffParameterEnhanceType;
+			if (_enhanceParameter.BuffParameterDictionary == null) return;
+			foreach (var item in _enhanceParameter.BuffParameterDictionary)
+			{
+				contentBuffParameter.TryGetValue(item.Key, out long prior);
+				contentBuffParameter[item.Key] = unchecked(prior + item.Value);
+			}
 		}
 
+		[global::OpenPCR.Migration("b8d426b5-8a7d-45c4-b035-c230825f25a5")]
+		public void SetConnectRankStatus(UnitParameter _unitParameter, int _systemId, System.Func<int, bool> _funcEnhanceTargetUnitCheck = null)
+		{
+			if (_unitParameter.UniqueData != null && _unitParameter.UniqueData.ConnectRank > 0)
+				throw new global::OpenPCR.OutOfBoundaryException("Connect Rank status is unsupported.");
+		}
+
+		[global::OpenPCR.Migration("76f276bd-c820-447c-91fb-bd490c2e03cb")]
+		public void SetPartyEnhance(PartyEnhanceParameter _enhanceParameter)
+		{
+			if (_enhanceParameter != null)
+				throw new global::OpenPCR.OutOfBoundaryException("Connect Rank party enhancements are unsupported.");
+		}
 	}
 }

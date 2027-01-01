@@ -17,8 +17,26 @@ using Elements.Uek;
 
 namespace Elements.Battle
 {
-	public class BattleManager : MonoBehaviour, ISingletonField, IBattleManagerForBattleUnionBurstController, IBattleManagerForDungeonBattleProcessor, IBattleManagerForBaseBattleProcessor, IBattleManagerForTimeUpDeadEffect, IBattleManagerForDungeonSpecialBattleProcessor, IBattleManagerForArenaBattleProcessor, IBattleManagerForArenaReplayBattleProcessor, IBattleManagerForGrandArenaBattleProcessor, IBattleManagerForGrandArenaReplayBattleProcessor, IBattleManagerForQuestBattleProcessor, IBattleManagerForOnlyBaseBattleProcessor, IBattleManagerForTrainingBattleProcessor, IBattleManagerForQuestReplayBattleProcessor, IBattleManagerForStoryBattleProcessor, IBattleManagerForHatsuneBattleProcessor, IBattleManagerForHatsuneBossBattleProcessor, IBattleManagerForClanBattleProcessor, IBattleManagerForTutorialBattleProcessor, IBattleManagerForTowerBattleProcessor, IBattleManagerForTowerExBattleProcessor, IBattleManagerForBattleLog, IBattleManagerForCameraEffect, IBattleManagerForBattleTimeScale, IBattleManagerForDamageEffectCtrlBase, IBattleManagerForSkillEffectCtrl, IBattleManagerForBattleVoiceUtility, IBattleManagerForAbromalStateIconController, IBattleManagerForBattleHeaderController, IBattleManagerForPartsBossGauge, IBattleManagerForUnitUiCtrl, IBattleManagerForLifeGaugeController, IBattleManagerForActionParameter, IBattleManagerForFieldDataBase, IBattleManagerForUbAbnormalData, IBattleManagerForUnitActionController, IBattleManagerForSocketIOManager, IBattleManagerForViewManager, IBattleManagerForHatsuneTask, IBattleManagerForBattleAnimKitController, IBattleManagerForDialogBossResult, IBattleManagerForDialogHatsuneBossResult, IBattleManagerForDialogQuestFailed, IBattleManagerForDialogNormalArenaResult, IBattleManagerForDialogGrandArenaResult, IBattleManagerForDialogQuestResultWin, IBattleManagerForDialogTowerExResult, IBattleManagerForPartsQuestResultLater, IBattleManagerForPartsQuestResultFormer, IBattleManagerForDialogManager, IBattleManagerForTowerReplayBattleProcessor, IBattleManagerForGeneralReplayBattleProcessor, IBattleManagerForTowerReplayExBattleProcessor, IBattleManagerForTowerReplayExSingleBattleProcessor, IBattleManagerForHighRarityQuestBattleProcessor, IBattleManagerForTrainingQuestFinishSequence, IBattleManagerForKaiserSubBattleProcessor, IBattleManagerForUekBattleProcessor, IBattleManagerForSpaceBattleProcessor, IBattleManagerForReplayClanBattleProcessor, IBattleManagerForAutoLogic, IBattleManagerForTrialBattleProcessor, IBattleManagerForDialogTrialBattleResult, IBattleManagerForBaseDimensionFaultBattleProcessor, IBattleManagerForDimensionFaultBattleProcessor, IBattleManagerForDimensionFaultRehearsalBattleProcessor, IBattleManagerForDimensionFaultTreasureBattleProcessor, IBattleManagerForBywayQuestBattleProcessor, IBattleManagerForBywayQuestReplayBattleProcessor, IBattleManagerForColosseumBattleProcessor, IBattleManagerForTalentQuestBattleProcessor, IBattleManagerForAbyssBattleProcessor, IBattleManagerForAbyssBossBattleProcessor, IBattleManagerForDomeBattleProcessor, IBattleManagerForAcnEndlessBattleProcessor, IBattleManagerForAcnBossBattleProcessor, IBattleManagerForAcnSpecialBattleProcessor, IBattleManagerForAcnUnknownBattleProcesssor, IBattleManagerForMirageBattleProcessor, IBattleManagerForSevenQuestBattleProcessor, IBattleManagerForSevenScenarioBossBattleProcessor, IBattleManagerForLabyrinthBattleProcessor, IBattleManagerForLabyrinthExBattleProcessor, IBattleManagerForDialogLabyrinthExResult, IBattleManagerForMreBattleProcessor
+	public class BattleManager : MonoBehaviour, ISingletonField, IBattleManagerForBattleUnionBurstController, IBattleManagerForDungeonBattleProcessor, IBattleManagerForBaseBattleProcessor, IBattleManagerForTimeUpDeadEffect, IBattleManagerForDungeonSpecialBattleProcessor, IBattleManagerForArenaBattleProcessor, IBattleManagerForArenaReplayBattleProcessor, IBattleManagerForGrandArenaBattleProcessor, IBattleManagerForGrandArenaReplayBattleProcessor, IBattleManagerForQuestBattleProcessor, IBattleManagerForOnlyBaseBattleProcessor, IBattleManagerForTrainingBattleProcessor, IBattleManagerForQuestReplayBattleProcessor, IBattleManagerForStoryBattleProcessor, IBattleManagerForHatsuneBattleProcessor, IBattleManagerForHatsuneBossBattleProcessor, IBattleManagerForClanBattleProcessor, IBattleManagerForTutorialBattleProcessor, IBattleManagerForTowerBattleProcessor, IBattleManagerForTowerExBattleProcessor, IBattleManagerForBattleLog, IBattleManagerForCameraEffect, IBattleManagerForBattleTimeScale, IBattleManagerForDamageEffectCtrlBase, IBattleManagerForSkillEffectCtrl, IBattleManagerForBattleVoiceUtility, IBattleManagerForAbromalStateIconController, IBattleManagerForBattleHeaderController, IBattleManagerForPartsBossGauge, IBattleManagerForUnitUiCtrl, IBattleManagerForLifeGaugeController, IBattleManagerForActionParameter, IBattleManagerForFieldDataBase, IBattleManagerForUbAbnormalData, IBattleManagerForUnitActionController, IBattleManagerForSocketIOManager, IBattleManagerForViewManager, IBattleManagerForHatsuneTask, IBattleManagerForBattleAnimKitController, IBattleManagerForDialogBossResult, IBattleManagerForDialogHatsuneBossResult, IBattleManagerForDialogQuestFailed, IBattleManagerForDialogNormalArenaResult, IBattleManagerForDialogGrandArenaResult, IBattleManagerForDialogQuestResultWin, IBattleManagerForDialogTowerExResult, IBattleManagerForPartsQuestResultLater, IBattleManagerForPartsQuestResultFormer, IBattleManagerForDialogManager, IBattleManagerForTowerReplayBattleProcessor, IBattleManagerForGeneralReplayBattleProcessor, IBattleManagerForTowerReplayExBattleProcessor, IBattleManagerForTowerReplayExSingleBattleProcessor, IBattleManagerForHighRarityQuestBattleProcessor, IBattleManagerForTrainingQuestFinishSequence, IBattleManagerForKaiserSubBattleProcessor, IBattleManagerForUekBattleProcessor, IBattleManagerForSpaceBattleProcessor, IBattleManagerForReplayClanBattleProcessor, IBattleManagerForAutoLogic, IBattleManagerForTrialBattleProcessor, IBattleManagerForDialogTrialBattleResult, IBattleManagerForBaseDimensionFaultBattleProcessor, IBattleManagerForDimensionFaultBattleProcessor, IBattleManagerForDimensionFaultRehearsalBattleProcessor, IBattleManagerForDimensionFaultTreasureBattleProcessor, IBattleManagerForBywayQuestBattleProcessor, IBattleManagerForBywayQuestReplayBattleProcessor, IBattleManagerForColosseumBattleProcessor, IBattleManagerForTalentQuestBattleProcessor, IBattleManagerForAbyssBattleProcessor, IBattleManagerForAbyssBossBattleProcessor, IBattleManagerForDomeBattleProcessor, IBattleManagerForAcnEndlessBattleProcessor, IBattleManagerForAcnBossBattleProcessor, IBattleManagerForAcnSpecialBattleProcessor, IBattleManagerForAcnUnknownBattleProcesssor, IBattleManagerForMirageBattleProcessor, IBattleManagerForSevenQuestBattleProcessor, IBattleManagerForSevenScenarioBossBattleProcessor, IBattleManagerForLabyrinthBattleProcessor, IBattleManagerForLabyrinthExBattleProcessor, IBattleManagerForDialogLabyrinthExResult, IBattleManagerForMreBattleProcessor, IBattleManagerForInvasionBattleProcessor, IBattleManagerForHuntBattleProcessor, IBattleManagerForEmpressBossBattleProcessor
 	{
+		public bool IsSubStoryRaidExtraPhase { get; private set; }
+		[global::OpenPCR.ImplicitMigration("9039e035-9f7f-4e97-8665-353cf8d53a06")]
+		public bool IsEmpressBossBattle => BattleCategory is eBattleCategory.EMPRESS_LOSING_BATTLE or eBattleCategory.EMPRESS_BOSS_BATTLE;
+		public bool IsEnemyUbOrAwakePlaying { get; set; }
+		public bool IsUbSkipMode { get; set; }
+		[global::OpenPCR.ImplicitMigration("b911dd79-27c1-492e-8096-0d212821b4b2")]
+		public bool IsUbSkipModeTrueAndIsNotPlayingEnemyUb => !IsEnemyUbOrAwakePlaying && IsUbSkipMode;
+		[global::OpenPCR.ImplicitMigration("3d650c58-911f-4b69-8db0-8012134c3b58")]
+		public bool IsUbSkippingDuringBlackout => BlackOutUnitList.Count > 0 && IsUbSkipModeTrueAndIsNotPlayingEnemyUb;
+
+		[global::OpenPCR.Migration("9c2363c6-d592-4495-9b8c-99b7716aea88")]
+		public void CallTriggerSlipDamageForEnemy(UnitCtrl _target, ActionParameter _action)
+		{
+			if (_action == null) return;
+			foreach (var unit in _target.IsOther ? UnitList : EnemyList)
+				if (!unit.ComponentState.IdleOnly && !unit.ComponentState.IsDead)
+					unit.ComponentAbnormal.OnSlipDamageForEnemy.Call(_target, _action);
+		}
 
 		[global::OpenPCR.Migration("739d364f-2719-4062-97f0-38e3e2ca60f7")]
 		private void execBattleBonus(List<BonusEnemyData> _bonusEnemyDatas)
@@ -183,10 +201,10 @@ namespace Elements.Battle
 			if (data.Count == 0) return;
 			if (_timing == BattleDefine.eExtraEffectExecTiming.EX_SKILL)
 			{
-				startBonusEffectImpl(data);
+				startBonusEffectImpl(data, _timing);
 				return;
 			}
-			IEnumerator routine = IsMultiTargetAppearPlaying ? waitMultiTargetAppearEnd(data) : waitPlayFirstWaveStartStoryEnd(data);
+			IEnumerator routine = IsMultiTargetAppearPlaying ? waitMultiTargetAppearEnd(data, _timing) : waitPlayFirstWaveStartStoryEnd(data, _timing);
 			AppendCoroutine(routine, ePauseType.SYSTEM, null);
 		}
 
@@ -780,6 +798,9 @@ namespace Elements.Battle
 		public bool BattleReady { get; private set; }
 		[global::OpenPCR.ImplicitMigration("53f8c0af-3e19-4949-894d-db1695d053bd")] public bool IsValid => isValid;
 		public BattleAnimKitController MiddleGroundSpine { get; set; }
+		public BattleAnimKitController MiddleGround2Spine { get; set; }
+		public bool IsExistsMiddleGround2 { get; set; }
+		private bool isForegroundSort11050;
 		public BattleAnimKitController ForeGroundSpine { get; set; }
 		public int EnergyRecoveryRateMax { [global::OpenPCR.Migration("2b682287-7fa7-4409-87fb-9a4fb4a5d826")] get; [global::OpenPCR.Migration("4dc65cc9-3495-4df1-84aa-e68b6ae2e3de")] set; }
 
@@ -1072,10 +1093,10 @@ namespace Elements.Battle
 					break;
 				}
 
-				updateFrame();
-				deltaTimeAccumulated -= DeltaTime;
+				deltaTimeAccumulated -= IsUbSkippingDuringBlackout ? 0f : DeltaTime;
+				updateFrame(deltaTimeAccumulated >= DeltaTime);
 			}
-			while (!IsPrincessSkillMovieRunning && deltaTimeAccumulated >= DeltaTime);
+			while (!IsPrincessSkillMovieRunning && (deltaTimeAccumulated >= DeltaTime || IsUbSkippingDuringBlackout));
 			while (FrameCount < ServerDeadFrame && !IsPauseFrameCount)
 			{
 				updateFrame();
@@ -1108,7 +1129,7 @@ namespace Elements.Battle
 		}
 
 		[global::OpenPCR.Migration("a39192c2-34b6-4e42-8155-bd69a3a501c1")]
-		private void updateFrame()
+		private void updateFrame(bool _useLightUpdate = false)
 		{
 			bool flag = !isPauseTimeLimit && BlackOutUnitList.Count == 0;
 			BattleHeaderController instance = SingletonMonoBehaviour<BattleHeaderController>.Instance;
@@ -1209,7 +1230,7 @@ namespace Elements.Battle
 				if (BattleResult != eBattleResult.WIN)
 					return;
 			}
-			else if (BattleResult == eBattleResult.LOSE && (int)BattleCategory == 49)
+			else if (BattleResult == eBattleResult.LOSE && BattleCategory == eBattleCategory.ACN_ENDLESS)
 				return;
 			UnitUiCtrl._Update(flag);
 			eBattleGameState gameState = GameState;
@@ -1239,16 +1260,16 @@ namespace Elements.Battle
 				}
 			}
 
-			if (FrameCount != 0 && UnitUiCtrl.UnitCtrls != null && EnemyList != null && !IsPausingEffectSkippedInThisFrame && !callStartCutIn())
+			if (FrameCount != 0 && UnitUiCtrl.UnitCtrls != null && EnemyList != null && !IsPausingEffectSkippedInThisFrame && !IsMultiTargetAppearPlaying && !callStartCutIn())
 			{
 				CoroutineManager._Update();
 			}
 
 			unitSpineControllerList.ForEach(delegate (BattleAnimKitController ACFHIKDFIOJ)
 			{
-				ACFHIKDFIOJ.RealUpdate();
+				ACFHIKDFIOJ.RealUpdate(_useLightUpdate);
 			});
-			if (!IsSkipping())
+			if (!IsSkipping() && !_useLightUpdate)
 			{
 				unitSpineControllerList.ForEach(delegate (BattleAnimKitController ACFHIKDFIOJ)
 				{
@@ -2122,6 +2143,9 @@ namespace Elements.Battle
 			return battleProcessor.GetSystemId();
 		}
 
+		[global::OpenPCR.Migration("2b40acb9-6afd-4e77-ac6e-cd567225741c")]
+		public bool IsEnhanceTargetUnit(int _unitId) => battleProcessor.IsEnhanceTargetUnit(_unitId);
+
 		[global::OpenPCR.Migration("2a287d5e-4751-4df3-b327-57a3520dde0f")]
 		public bool GetEnableShadowEffect()
 		{
@@ -2428,7 +2452,11 @@ namespace Elements.Battle
 			action(BlackoutUnitTargetList);
 			onEndFadeOut += () => battleEffectManager.SetSortOrderBack();
 			BlackOutUnitList.Clear();
+			IsEnemyUbOrAwakePlaying = false;
 			BlackoutUnitTargetList.Clear();
+			if (ForeGroundSpine != null && ForeGroundSpine.IsPlayingForegroundSkillAnimation) ForeGroundSpine.SetTimeScale(1f);
+			if (MiddleGroundSpine != null && MiddleGroundSpine.IsPlayingForegroundSkillAnimation) MiddleGroundSpine.SetTimeScale(1f);
+			if (MiddleGround2Spine != null && MiddleGround2Spine.IsPlayingForegroundSkillAnimation) MiddleGround2Spine.SetTimeScale(1f);
 			GamePause(false, true);
 			AppendCoroutine(updateBlackOutFadeOut(_unit, _isForce), ePauseType.IGNORE_BLACK_OUT, null);
 		}
@@ -2453,6 +2481,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("3da0f5b6-b577-4ef6-ad02-b05c68ba4ae7")]
 		public void SetSkillExeScreen(UnitCtrl _cc, float _exeTime, Color _color, bool _endWithMotion)
 		{
+			if (IsUbSkipModeTrueAndIsNotPlayingEnemyUb) _color = BattleDefine.UB_SKIP_BLACK_OUT_COLOR;
 			bool isOther = _cc.IsOther;
 			skillExeUnitForBlackoutFadeout = _cc;
 			ChargeSkillTurn = isOther ? eChargeSkillTurn.ENEMY : eChargeSkillTurn.PLAYER;
@@ -2460,6 +2489,9 @@ namespace Elements.Battle
 			ubUsedCount = _cc.ComponentUnionBurst.UsedCount;
 			startalpha = _color.a;
 			if (!BlackOutUnitList.Contains(_cc)) BlackOutUnitList.Add(_cc);
+			if (ForeGroundSpine != null && ForeGroundSpine.IsPlayingForegroundSkillAnimation) ForeGroundSpine.SetTimeScale(0f);
+			if (MiddleGroundSpine != null && MiddleGroundSpine.IsPlayingForegroundSkillAnimation) MiddleGroundSpine.SetTimeScale(0f);
+			if (MiddleGround2Spine != null && MiddleGround2Spine.IsPlayingForegroundSkillAnimation) MiddleGround2Spine.SetTimeScale(0f);
 			if (blackoutTime - blackoutTimeCounter < _exeTime)
 			{
 				blackoutTimeCounter = 0f;
@@ -2475,33 +2507,60 @@ namespace Elements.Battle
 			GamePause(false, false);
 		}
 
-		[global::OpenPCR.Migration("9b512530-9a88-450d-96be-b466673d75b8")]
-		public void StartBackgroundSpineAnimation(int _skillId, float _skipTime)
+		[global::OpenPCR.Migration("16c123b7-d56c-4b1d-bfc4-23a3b716bab0")]
+		public void StartBattleStartBackgroundSpineAnimation()
 		{
-			if (ForeGroundSpine != null)
+			if (ForeGroundSpine != null && ForeGroundSpine.IsAnimation("battle_foreground_gamestart"))
 			{
-				string text = "battle_foreground_ub_" + _skillId;
-				if (ForeGroundSpine.IsAnimation(text))
-				{
-					ForeGroundSpine.Depth = 22400;
-					ForeGroundSpine.PlayAnime(text, _playLoop: false, 0f, _ignoreBlackout: true);
-					TrackEntry current = ForeGroundSpine.state.GetCurrent(0);
-					current.lastTime = _skipTime;
-					current.time = _skipTime;
-				}
+				ForeGroundSpine.PlayAnime("battle_foreground_gamestart", false, 0f, true);
+				ForeGroundSpine.state.Complete += delegate { ForeGroundSpine.PlayAnime("battle_foreground_loop"); };
 			}
-
-			if (MiddleGroundSpine != null)
+			if (MiddleGroundSpine != null && MiddleGroundSpine.IsAnimation("battle_middleground_gamestart"))
 			{
-				string text2 = "battle_middleground_ub_" + _skillId;
-				if (MiddleGroundSpine.IsAnimation(text2))
+				MiddleGroundSpine.PlayAnime("battle_middleground_gamestart", false, 0f, true);
+				MiddleGroundSpine.state.Complete += delegate { MiddleGroundSpine.PlayAnime("battle_middleground_loop"); };
+			}
+			if (MiddleGround2Spine != null && MiddleGround2Spine.IsAnimation("battle_middleground2_gamestart"))
+			{
+				MiddleGround2Spine.PlayAnime("battle_middleground2_gamestart", false, 0f, true);
+				MiddleGround2Spine.state.Complete += delegate { MiddleGround2Spine.PlayAnime("battle_middleground2_loop"); };
+			}
+		}
+
+		[global::OpenPCR.Migration("9b512530-9a88-450d-96be-b466673d75b8")]
+		public void StartBackgroundSpineAnimation(int _skillId, bool _isUb, float _skipTime, UnitComponentState _unitComponentState)
+		{
+			Play(() => ForeGroundSpine, "battle_foreground_", 22400);
+			Play(() => MiddleGroundSpine, "battle_middleground_", 12180);
+			Play(() => MiddleGround2Spine, "battle_middleground2_", 12160);
+
+			void Play(Func<BattleAnimKitController> layer, string prefix, int depth)
+			{
+				var controller = layer();
+				if (controller == null) return;
+				string name = prefix + (_isUb ? "ub_" : "skill_") + _skillId;
+				if (!controller.IsAnimation(name)) return;
+				controller.PlayAnime(name, _playLoop: false, 0f, _ignoreBlackout: true);
+				controller = layer();
+				var track = controller.state.GetCurrent(0);
+				track.lastTime = _skipTime;
+				track.time = _skipTime;
+				if (_isUb)
 				{
-					MiddleGroundSpine.Depth = 12180;
-					MiddleGroundSpine.PlayAnime(text2, _playLoop: false, 0f, _ignoreBlackout: true);
-					TrackEntry current2 = MiddleGroundSpine.state.GetCurrent(0);
-					current2.lastTime = _skipTime;
-					current2.time = _skipTime;
+					controller.Depth = depth;
+					return;
 				}
+
+				var foreground = _unitComponentState.ForegroundSpineList;
+				if (!foreground.Contains(controller)) foreground.Add(controller);
+				controller.IsPlayingForegroundSkillAnimation = true;
+				controller.state.Complete += delegate
+				{
+					var current = layer();
+					current.IsPlayingForegroundSkillAnimation = false;
+					_unitComponentState.ForegroundSpineList.Remove(current);
+					layer().PlayAnime(prefix + "loop");
+				};
 			}
 		}
 
@@ -2610,7 +2669,7 @@ namespace Elements.Battle
 			{
 				if (ForeGroundSpine != null && ForeGroundSpine.Depth >= 11500)
 				{
-					ForeGroundSpine.Depth = 10900;
+					ForeGroundSpine.Depth = isForegroundSort11050 ? 11050 : 10900;
 					ForeGroundSpine.PlayAnime("battle_foreground_loop");
 				}
 
@@ -2618,6 +2677,12 @@ namespace Elements.Battle
 				{
 					MiddleGroundSpine.Depth = 680;
 					MiddleGroundSpine.PlayAnime("battle_middleground_loop");
+				}
+
+				if (MiddleGround2Spine != null && MiddleGround2Spine.Depth >= 11500)
+				{
+					MiddleGround2Spine.Depth = 660;
+					MiddleGround2Spine.PlayAnime("battle_middleground2_loop");
 				}
 			}
 		}
@@ -2699,25 +2764,25 @@ namespace Elements.Battle
 		}
 
 		[global::OpenPCR.Migration("005c33ff-e47d-4a94-bc33-0c5f8ac26597")]
-		private IEnumerator waitMultiTargetAppearEnd(List<BonusEnemyData> _bonusEnemyDatas)
+		private IEnumerator waitMultiTargetAppearEnd(List<BonusEnemyData> _bonusEnemyDatas, BattleDefine.eExtraEffectExecTiming _timing)
 		{
 			while (IsMultiTargetAppearPlaying) yield return null;
-			AppendCoroutine(waitPlayFirstWaveStartStoryEnd(_bonusEnemyDatas), ePauseType.SYSTEM, null);
+			AppendCoroutine(waitPlayFirstWaveStartStoryEnd(_bonusEnemyDatas, _timing), ePauseType.SYSTEM, null);
 		}
 
 		[global::OpenPCR.Migration("becd1a03-9c56-4aab-96ab-2a041d9e3272")]
-		private IEnumerator waitPlayFirstWaveStartStoryEnd(List<BonusEnemyData> _bonusEnemyDatas)
+		private IEnumerator waitPlayFirstWaveStartStoryEnd(List<BonusEnemyData> _bonusEnemyDatas, BattleDefine.eExtraEffectExecTiming _timing)
 		{
 			bool needWait = battleProcessor.HasWaveStartStory();
 			while (needWait && !GetAdvPlayed())
 				yield return null;
-			startBonusEffectImpl(_bonusEnemyDatas);
+			startBonusEffectImpl(_bonusEnemyDatas, _timing);
 		}
 
 		[global::OpenPCR.Migration("9ed5a277-b104-4f8a-a880-75ab2f92d8fb")]
-		private void startBonusEffectImpl(List<BonusEnemyData> _bonusEnemyDatas)
+		private void startBonusEffectImpl(List<BonusEnemyData> _bonusEnemyDatas, BattleDefine.eExtraEffectExecTiming _timing)
 		{
-			bonusDictionary = battleProcessor.GetExtraEffectDirectionDictionary();
+			bonusDictionary = battleProcessor.GetExtraEffectDirectionDictionary(_timing);
 			if (bonusDictionary == null || !ManagerSingleton<SaveDataManager>.Instance.AdvantageAndBreakdownBonusShows)
 			{
 				if (bonusDictionary != null) displayBonusIcon();
@@ -2934,135 +2999,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("9099d88b-5164-4e39-a820-93a7a256e25b")]
 		public IEnumerator InitializeAndUpdateWalkPlayer(Action _onWalkEnd, bool _isOutOfSystemUpdate = false)
 		{
-			yield return StartCoroutine(battleProcessor.LoadWinTextResource());
-			if (MiddleGroundSpine != null)
-			{
-				string animeName = "battle_middleground_result";
-				if (MiddleGroundSpine.IsAnimation(animeName))
-				{
-					MiddleGroundSpine.PlayAnime(animeName, _playLoop: false);
-					MiddleGroundSpine.state.Complete += delegate
-					{
-						MiddleGroundSpine.PlayAnime(animeName + "_loop");
-					};
-				}
-			}
-			if (ForeGroundSpine != null)
-			{
-				string animeName2 = "battle_foreground_result";
-				if (ForeGroundSpine.IsAnimation(animeName2))
-				{
-					ForeGroundSpine.PlayAnime(animeName2, _playLoop: false);
-					ForeGroundSpine.state.Complete += delegate
-					{
-						ForeGroundSpine.PlayAnime(animeName2 + "_loop");
-					};
-				}
-			}
-			float[][] speedRandArray = new float[3][];
-			float guestSpeed = Random(0.8f, 1.2f);
-			speedRandArray[0] = new float[UnitUiCtrl.UnitCtrls.Length];
-			float num = ((BattleCategory == eBattleCategory.GRAND_ARENA || BattleCategory == eBattleCategory.GRAND_ARENA_REPLAY) ? 302f : 280f);
-			int num2 = 0;
-			for (int num3 = UnitUiCtrl.UnitCtrls.Length; num2 < num3; num2++)
-			{
-				UnitCtrl unitCtrl = UnitUiCtrl.UnitCtrls[num2];
-				questWinPositionList.Add(new Vector2(0f, -100f));
-				if (unitCtrl == null || unitCtrl.ComponentState.IsDead)
-				{
-					if (num2 != 0)
-					{
-						questWinPositionList[num2] = questWinPositionList[num2 - 1];
-					}
-					else
-					{
-						questWinPositionList[0] = new Vector2(num / 2f, 0f);
-					}
-					continue;
-				}
-				for (int num4 = 0; num4 < questWinPositionList.Count - 1; num4++)
-				{
-					Vector2 value = questWinPositionList[num4];
-					value.x += num / 2f;
-					questWinPositionList[num4] = value;
-				}
-				if (num2 != 0)
-				{
-					Vector2 value2 = questWinPositionList[questWinPositionList.Count - 1];
-					value2.x += questWinPositionList[questWinPositionList.Count - 2].x - num;
-					questWinPositionList[questWinPositionList.Count - 1] = value2;
-				}
-			}
-			if (UnitUiCtrl.GuestUnit != null && !UnitUiCtrl.GuestUnit.ComponentState.IsDead)
-			{
-				questWinPositionList.Add(new Vector2(0f, -100f));
-				for (int num5 = 0; num5 < questWinPositionList.Count - 1; num5++)
-				{
-					Vector2 value3 = questWinPositionList[num5];
-					value3.x += num / 2f;
-					questWinPositionList[num5] = value3;
-				}
-				Vector2 value4 = questWinPositionList[questWinPositionList.Count - 1];
-				value4.x += questWinPositionList[questWinPositionList.Count - 2].x - num;
-				questWinPositionList[questWinPositionList.Count - 1] = value4;
-				UnitCtrl guestUnit = UnitUiCtrl.GuestUnit;
-				float x = questWinPositionList[questWinPositionList.Count - 1].x;
-				bool leftDirection = guestUnit.transform.localPosition.x > x;
-				guestUnit.SetLeftDirection(leftDirection);
-				guestUnit.GetCurrentSpineCtrl().CurColor = Color.white;
-				guestUnit.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.RUN, guestUnit.MotionPrefix);
-			}
-			int num6 = 0;
-			for (int num7 = UnitUiCtrl.UnitCtrls.Length; num6 < num7; num6++)
-			{
-				UnitCtrl unitCtrl2 = UnitUiCtrl.UnitCtrls[num6];
-				if (unitCtrl2 != null)
-				{
-					speedRandArray[0][num6] = Random(0.8f, 1.2f);
-					float x2 = questWinPositionList[num6].x;
-					bool leftDirection2 = unitCtrl2.transform.localPosition.x > x2;
-					unitCtrl2.SetLeftDirection(leftDirection2);
-					unitCtrl2.GetCurrentSpineCtrl().SetTimeScale(1f);
-					unitCtrl2.GetCurrentSpineCtrl().CurColor = Color.white;
-					unitCtrl2.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.RUN, unitCtrl2.MotionPrefix);
-				}
-			}
-			float deltaTimeAccumulated = 0f;
-			while (true)
-			{
-				bool bHAOIOGGDDC = false;
-				if (_isOutOfSystemUpdate)
-				{
-					deltaTimeAccumulated += Time.deltaTime - DeltaTime;
-					while (deltaTimeAccumulated >= DeltaTime)
-					{
-						bool more = unitCtrlsWalk(UnitUiCtrl.UnitCtrls, speedRandArray, bHAOIOGGDDC, 0, UnitUiCtrl.GuestUnit, ref guestSpeed);
-						bHAOIOGGDDC = true;
-						deltaTimeAccumulated -= DeltaTime;
-						if (!more)
-						{
-							bHAOIOGGDDC = false;
-							break;
-						}
-					}
-				}
-				if (!unitCtrlsWalk(UnitUiCtrl.UnitCtrls, speedRandArray, bHAOIOGGDDC, 0, UnitUiCtrl.GuestUnit, ref guestSpeed))
-				{
-					break;
-				}
-				yield return null;
-			}
-			float time = 0f;
-			while (true)
-			{
-				time += DeltaTime;
-				if (time > 0.6f)
-				{
-					break;
-				}
-				yield return null;
-			}
-			_onWalkEnd.Call();
+			throw new global::OpenPCR.OutOfBoundaryException("BattleManager.InitializeAndUpdateWalkPlayer: movement between waves");
 		}
 
 		[global::OpenPCR.Migration("d1db9350-899c-4d7a-937e-2004b5e9a583")]
@@ -3806,9 +3743,18 @@ namespace Elements.Battle
 			isValid = false;
 		}
 
-		[global::OpenPCR.Migration("40747b1c-2cb5-4263-8736-77feb66ce6e7")]
-		public void Init(ViewBattle _viewBattle)
+		private System.Threading.CancellationToken viewBattleDestroyCancellationToken { get; set; }
+
+		[global::OpenPCR.Migration("d1374f53-66d8-4f0a-904d-b452c42b4385")]
+		public void OpenInvasionResultDialog()
 		{
+			throw new global::OpenPCR.OutOfBoundaryException("Invasion result dialog");
+		}
+
+		[global::OpenPCR.Migration("40747b1c-2cb5-4263-8736-77feb66ce6e7")]
+		public void Init(ViewBattle _viewBattle, System.Threading.CancellationToken _cancellationToken)
+		{
+			viewBattleDestroyCancellationToken = _cancellationToken;
 			StartCoroutine(coroutineStartProcess(_viewBattle));
 		}
 
@@ -4021,12 +3967,15 @@ namespace Elements.Battle
 			}
 		}
 
+		[global::OpenPCR.Migration("2bb3ed40-ccb2-411c-9b99-b5a2127beea2")]
+		private bool isRelicContent() => BattleDefine.ConvertBattleCategoryToRelicContentType(BattleCategory) != eRelicContentType.INVALID_VALUE;
+
 		[global::OpenPCR.Migration("706dc31e-48aa-4f11-9c83-dabe50a1f314")]
 		private void initializeTeamEnhanceInfo()
 		{
 			TempData.BattleStage stage = tempData.BattleStageData;
-			LabyrinthEnhanceParameter labyrinth = IsLabyrinth ? stage.LabyrinthEnhanceParameter : null;
-			UnitExtraEnhanceInfo = new ExtraEnhanceParameterContainer(stage.UnitTeamEnhanceInfo, labyrinth);
+			ContentEnhanceParameter content = isRelicContent() ? stage.ContentEnhanceParameter : null;
+			UnitExtraEnhanceInfo = new ExtraEnhanceParameterContainer(stage.UnitTeamEnhanceInfo, content);
 			EnemyExtraEnhanceInfo = new ExtraEnhanceParameterContainer(stage.EnemyTeamEnhanceInfo, null);
 		}
 
@@ -4248,6 +4197,8 @@ namespace Elements.Battle
 						JPBMABCKONG.LoadAnimationIDImmediately(eAnimKitBinaryAnimationId.BATTLE);
 						unit.CenterBone = JPBMABCKONG.skeleton.FindBone("Center");
 						unit.StateBone = JPBMABCKONG.skeleton.FindBone("State");
+						unit.CenterForDamageNumBone = JPBMABCKONG.skeleton.FindBone("CenterForDamageNum");
+						unit.HasCenterForDamageNumBone = unit.CenterForDamageNumBone != null;
 						JPBMABCKONG.SetAnimeEventDelegateForBattle(delegate
 						{
 							JPBMABCKONG.IsStopState = true;
@@ -4264,7 +4215,7 @@ namespace Elements.Battle
 						{
 							unit.BonusEnemyType = UnitCtrl.eBonusEnemyType.RELIC;
 							unit.ComponentAbnormal.IsStealth = true;
-							unit.ComponentRelicSkill.Initialize();
+							unit.ComponentRelicSkill.Initialize(BattleCategory);
 						}
 						if (unit.IsBoss)
 						{
@@ -4669,7 +4620,7 @@ namespace Elements.Battle
 					JPBMABCKONG.IsStopState = true;
 				}, -1);
 				UnitParameter unitParameter = null;
-				unitParameter = ((!UnitUtility.IsQuestMonsterUnit(_summonData.SummonId)) ? UnitUtility.CreateSummonUnitParameter(_summonData.Owner.UnitParameter, _summonData.SummonId, _summonData.Skill.Level, _summonData.ConsiderEquipmentAndBonus, _summonData.Owner.MainSkill1Evolved) : UnitUtility.CreateUnitParameterFromEnemyParameter(_summonData.SummonId));
+				unitParameter = ((!UnitUtility.IsQuestMonsterUnit(_summonData.SummonId)) ? UnitUtility.CreateSummonUnitParameter(_summonData.Owner.UnitParameter, _summonData.SummonId, _summonData.Skill.Level, _summonData.ConsiderEquipmentAndBonus, _summonData.Owner.MainSkill1EvolutionType, _summonData.Owner.MainSkill2EvolutionType) : UnitUtility.CreateUnitParameterFromEnemyParameter(_summonData.SummonId));
 				bool flag2 = ((_summonData.SummonSide == SummonAction.eSummonSide.OURS) ? _summonData.Owner.IsOther : (!_summonData.Owner.IsOther));
 				unitCtrl.CenterBone = JPBMABCKONG.skeleton.FindBone("Center");
 				unitCtrl.StateBone = JPBMABCKONG.skeleton.FindBone("State");

@@ -154,9 +154,9 @@ namespace Elements.Battle.Core
 										else if (num14 != 0 && skillLevelDictionary[num14] != 0)
 										{
 											if (num12 == 0)
-											{
-												unitController.MainSkill1Evolved = true;
-											}
+												unitController.MainSkill1EvolutionType = SkillDefine.eSkillEvolutionType.EVOLUTION;
+											else if (num12 == 1)
+												unitController.MainSkill2EvolutionType = SkillDefine.eSkillEvolutionType.EVOLUTION;
 
 											list2.Add(num14);
 										}

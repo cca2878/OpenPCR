@@ -23,7 +23,8 @@ namespace Elements.Battle.Core
 		MAGIC_DAMAGE_UP_PERCENT = 19,
 		MAX_HP = 100,
 		BUFF_ENHANCE = 200,
-		NUM = 201,
+		DEBUFF_ENHANCE = 210,
+		NUM = 211,
 		NONE = NUM
 	}
 }

@@ -67,9 +67,9 @@ public sealed partial class GrowthCalculator
 				int effectId = groupRow.Int(LabyrinthEffectIdColumns[i]);
 				if (effectId == 0) continue;
 				var effect = master.Require("labyrinth_relic_effect", "effect_id", effectId);
-				int effectType = effect.Int("effect_type");
-				if (effectType == 1) hasActive = true;
-				else if (effectType == 14) passiveRows.Add(effect);
+				var effectType = (LabyrinthDefine.eRelicEffectType)effect.Int("effect_type");
+				if (effectType == LabyrinthDefine.eRelicEffectType.BATTLE_SKILL) hasActive = true;
+				else if (effectType == LabyrinthDefine.eRelicEffectType.BATTLE_PASSIVE_PARAM) passiveRows.Add(effect);
 			}
 			if (owned.Enable != 0 && hasActive) active.Add(group);
 		}
@@ -85,24 +85,26 @@ public sealed partial class GrowthCalculator
 		foreach (int mark in catalog.RequiredMarkIds) targetValues[unchecked(100 + mark)] = marks.GetValueOrDefault(mark);
 		// Resource actions can explicitly request a mark not present on any owned relic.
 		foreach (int type in catalog.Action127TargetTypes) targetValues[type] = marks.GetValueOrDefault(unchecked(type - 100));
-		var passive = new Dictionary<eParamType, int>();
+		var passive = new Dictionary<eParamType, long>();
 		foreach (var row in passiveRows)
 		{
 			var type = (eParamType)row.Int("effect_value_1"); int value = row.Int("effect_value_2"); int countType = row.Int("effect_value_3");
 			if (countType != 0)
 			{
 				int count = countType >= 100 ? marks.GetValueOrDefault(unchecked(countType - 100)) : targetValues[countType];
+				// Native multiplies two Int32 values and sign-extends the product for the Int64 accumulator.
 				value = unchecked(value * Math.Min(count, row.Int("effect_value_4")));
 			}
 			passive[type] = unchecked(passive.GetValueOrDefault(type) + value);
 		}
-		var reinforcement = new Dictionary<eParamType, int>();
+		var reinforcement = new Dictionary<eParamType, long>();
 		foreach (int id in context.ReinforcementNodes)
 		{
 			int effect = master.Require("labyrinth_enhance_node", "node_id", id).Int("effect_id");
 			var row = master.Require("labyrinth_enhance_data", "effect_id", effect);
-			if (row.Int("effect_type") == 1) Add((eParamType)row.Int("effect_value_1"), row.Int("effect_value_2"));
-			else if (row.Int("effect_type") == 2) Add((eParamType)104, row.Int("effect_value_1"));
+			var effectType = (LabyrinthDefine.eReinforcementType)row.Int("effect_type");
+			if (effectType == LabyrinthDefine.eReinforcementType.STATUS_UP) Add((eParamType)row.Int("effect_value_1"), row.Int("effect_value_2"));
+			else if (effectType == LabyrinthDefine.eReinforcementType.ATTRIBUTE_BONUS) Add(eParamType.TALENT_BONUS, row.Int("effect_value_1"));
 		}
 		void Add(eParamType type, int value) => reinforcement[type] = unchecked(reinforcement.GetValueOrDefault(type) + value);
 		return new(new PreparedLabyrinthInputs(context.Difficulty, difficultyIds, timings, active, markGroups, targetValues), reinforcement, passive);

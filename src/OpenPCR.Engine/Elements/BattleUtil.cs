@@ -27,14 +27,14 @@ namespace Elements
 		}
 
 		[global::OpenPCR.Migration("17a4b9f8-b0bf-4b31-bc4d-3157278e3a15")]
-		public static float CalcDodgeByLevelDiffUseParam(int _level, UnitCtrl _source, BasePartsData _target, bool _isExEquipSkillAction, float _coefficient = 1f)
+		public static float CalcHitRateByLevelDiffUseParam(int _level, UnitCtrl _source, BasePartsData _target, bool _isExEquipSkillAction, float _coefficient = 1f)
 		{
 			var owner = _target.Owner;
 			float rate = 1f;
 			if (!owner.IsBoss)
 			{
 				float value = (1f - Mathf.Max(unchecked(_target.GetLevel() - _level), 0f) / 100f) * _coefficient;
-				rate = value > 1f ? 1f : value;
+				rate = value <= 1f ? value : 1f;
 				long resist = owner.ComponentParameterClamped.AbnormalStateDodgeResistZero;
 				long hit = _source.ComponentParameterClamped.AbnormalStateDodgeHitZero;
 				if (!_source.IsBonusEnemy && !_source.IsBoss && !_isExEquipSkillAction)

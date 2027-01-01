@@ -491,15 +491,15 @@ namespace Elements
 		}
 
 		[global::OpenPCR.Migration("d0a0fdfc-8bf7-4e29-a524-31d69ae789a0")]
-		public static UnitParameter CreateSummonUnitParameter(UnitParameter _owner, int _id, int _level, bool _considerEquipment, bool _mainSkill1Evolved)
+		public static UnitParameter CreateSummonUnitParameter(UnitParameter _owner, int _id, int _level, bool _considerEquipment, SkillDefine.eSkillEvolutionType _mainSkill1EvolutionType, SkillDefine.eSkillEvolutionType _mainSkill2EvolutionType)
 		{
-			return (UnitParameter)global::OpenPCR.PreparedParameters.Summon(ManagerSingleton<MasterDataManager>.Instance, _owner, _id, _level, _considerEquipment, _mainSkill1Evolved);
+			return (UnitParameter)global::OpenPCR.PreparedParameters.Summon(ManagerSingleton<MasterDataManager>.Instance, _owner, _id, _level, _considerEquipment, (int)_mainSkill1EvolutionType, (int)_mainSkill2EvolutionType);
 		}
 
 		[global::OpenPCR.Migration("722ca6a4-b4dc-4dc9-bb7c-227eea2cede2")]
-		public static void calcurateSkillLevelInfo(UnitParameter _target, int _promotionLevel, int _level, bool _considerExSkill, bool _mainSkill1Evolved, bool _exSkillEvolved)
+		public static void calcurateSkillLevelInfo(UnitParameter _target, int _promotionLevel, int _level, bool _considerExSkill, SkillDefine.eSkillEvolutionType _mainSkill1EvolutionType, SkillDefine.eSkillEvolutionType _mainSkill2EvolutionType, bool _exSkillEvolved)
 		{
-			List<SkillLevelInfo> mainSkill = createSkillLevel(_target.SkillData.MainSkillIds, _promotionLevel, _level, _isMainSkill: true, _mainSkill1Evolved, _target.SkillData.MainSkillEvolutionIds);
+			List<SkillLevelInfo> mainSkill = createSkillLevel(_target.SkillData.MainSkillIds, _promotionLevel, _level, _isMainSkill: true, _mainSkill1EvolutionType, _mainSkill2EvolutionType, _target.SkillData.MainSkillEvolutionIds, _target.SkillData.MainSkillRevolutionIds);
 			_target.UniqueData.SetMainSkill(mainSkill);
 			List<SkillLevelInfo> unionBurst = createSkillLevel(_target.SkillData.UnionBurstIds, _promotionLevel, _level);
 			_target.UniqueData.SetUnionBurst(unionBurst);
@@ -516,16 +516,20 @@ namespace Elements
 		}
 
 		[global::OpenPCR.Migration("3ed1c442-6591-4b5b-a702-bbe09d33fd84")]
-		private static List<SkillLevelInfo> createSkillLevel(List<int> _mainSkills, int _promotionLevel, int _level, bool _isMainSkill = false, bool _mainSkill1Evolved = false, List<int> _mainSkillEvolvedIds = null)
+		private static List<SkillLevelInfo> createSkillLevel(List<int> _mainSkills, int _promotionLevel, int _level, bool _isMainSkill = false, SkillDefine.eSkillEvolutionType _mainSkill1EvolutionType = SkillDefine.eSkillEvolutionType.NORMAL, SkillDefine.eSkillEvolutionType _mainSkill2EvolutionType = SkillDefine.eSkillEvolutionType.NORMAL, List<int> _mainSkillEvolvedIds = null, List<int> _mainSkillRevolvedIds = null)
 		{
 			List<SkillLevelInfo> list = new List<SkillLevelInfo>();
 			int i = 0;
 			for (int count = _mainSkills.Count; i < count; i++)
 			{
 				int num = _mainSkills[i];
-				if ((_isMainSkill & _mainSkill1Evolved) && i == 0)
+				if (_isMainSkill && i < 2)
 				{
-					num = ((_mainSkillEvolvedIds[i] == 0) ? num : _mainSkillEvolvedIds[0]);
+					var evolution = i == 0 ? _mainSkill1EvolutionType : _mainSkill2EvolutionType;
+					if (evolution == SkillDefine.eSkillEvolutionType.REVOLUTION)
+						throw new global::OpenPCR.OutOfBoundaryException("Summon skill revolution");
+					if (evolution == SkillDefine.eSkillEvolutionType.EVOLUTION && _mainSkillEvolvedIds[i] != 0)
+						num = _mainSkillEvolvedIds[i];
 				}
 
 				if (num == 0)

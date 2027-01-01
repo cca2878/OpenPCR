@@ -55,7 +55,7 @@ namespace Elements.Battle.Core
 			Action cached = null;
 			Action callback = () =>
 			{
-				if (judgeSilenceOrToad(_source))
+				if (judgeSilenceOrBerserkOrToad(_source))
 					return;
 				if (limit != 0 && counter == limit)
 					return;
@@ -129,10 +129,10 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("665edc51-f920-4712-a4cf-3faccc525818")]
-		private bool judgeSilenceOrToad(UnitCtrl _unitCtrl)
+		private bool judgeSilenceOrBerserkOrToad(UnitCtrl _unitCtrl)
 		{
 			var abnormal = _unitCtrl.ComponentAbnormal;
-			return abnormal.IsAbnormalState(eAbnormalState.SILENCE) || abnormal.ToadDatas.Count > 0;
+			return abnormal.IsSilenceOrBerserk() || abnormal.ToadDatas.Count > 0;
 		}
 	}
 }

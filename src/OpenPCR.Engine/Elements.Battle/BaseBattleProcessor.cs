@@ -279,7 +279,7 @@ namespace Elements.Battle
 
 		public abstract List<UnitParameter> GetGenerateExtraEffectEnemy(int _waveIndex);
 		[global::OpenPCR.Migration("66178f00-6cfd-4eae-a61a-3729593ce048")]
-		protected List<UnitParameter> CreateExtraEffectEnemy(MasterExtraEffectData.ExtraEffectData _extraEffect)
+		protected List<UnitParameter> createExtraEffectEnemy(MasterExtraEffectData.ExtraEffectData _extraEffect)
 		{
 			var result = new List<UnitParameter>();
 			if (_extraEffect != null)
@@ -411,6 +411,10 @@ namespace Elements.Battle
 		}
 
 		public abstract int GetSystemId();
+
+		[global::OpenPCR.Migration("7f862c57-c3fc-4680-bcd8-9f49de04158f")]
+		public virtual bool IsEnhanceTargetUnit(int _unitId) => true;
+
 		[global::OpenPCR.Migration("c6973788-9ebd-49b8-8965-5fe0ca2ecc6e")]
 		public virtual void PlayTimeup(Action _callback)
 		{
@@ -652,7 +656,7 @@ namespace Elements.Battle
 		}
 
 		[global::OpenPCR.Migration("602ce7a8-1ec9-47bb-91a9-7a3278a0bb51")]
-		protected List<BattleManager.BonusEnemyData> CreateBonusEnemyDatas(MasterExtraEffectData.ExtraEffectData _extraEffect, BattleDefine.eExtraEffectExecTiming _timing)
+		protected List<BattleManager.BonusEnemyData> createBonusEnemyDatas(MasterExtraEffectData.ExtraEffectData _extraEffect, BattleDefine.eExtraEffectExecTiming _timing)
 		{
 			var result = new List<BattleManager.BonusEnemyData>();
 			if (_extraEffect != null)
@@ -703,7 +707,8 @@ namespace Elements.Battle
 			return battleManager.IsActiveUnitTalentFormationBonus && battleManager.CurrentWave < 1;
 		}
 
-		public abstract bool IsShowEffectiveIcon(int _unitId);
+		[global::OpenPCR.Migration("96be838c-a9e0-474f-a365-9e9b2b36a227")]
+		public virtual bool IsShowEffectiveIcon(int _unitId) => false;
 		[global::OpenPCR.Migration("e2e6819b-a5ee-46e6-ab41-b49c1de3a5c7")]
 		public virtual IEnumerator LoadWinTextResource()
 		{
@@ -741,7 +746,11 @@ namespace Elements.Battle
 		}
 
 		[global::OpenPCR.Migration("f7c50ece-f696-43cf-9c9a-4d4ece0209c7")]
-		public virtual Dictionary<BattleManager.eBonusType, List<BattleManager.BonusData>> GetExtraEffectDirectionDictionary()
+		public virtual Dictionary<BattleManager.eBonusType, List<BattleManager.BonusData>> GetExtraEffectDirectionDictionary(BattleDefine.eExtraEffectExecTiming _timing)
+			=> getExtraEffectDirectionDictionary();
+
+		[global::OpenPCR.Migration("51c1e7e7-7e01-4bb2-bcb8-1aa4c4523114")]
+		protected virtual Dictionary<BattleManager.eBonusType, List<BattleManager.BonusData>> getExtraEffectDirectionDictionary()
 		{
 			return null;
 		}

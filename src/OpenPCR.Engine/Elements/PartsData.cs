@@ -143,7 +143,7 @@ namespace Elements
 		}
 
 		[global::OpenPCR.Migration("c29db51c-0b81-4ec5-8b1a-1fb3936c945e")]
-		public override Vector3 GetFixedCenterPos()
+		public override Vector3 GetFixedCenterPos(bool _isDamageNum = false)
 		{
 			bool flag = base.Owner.IsLeftDir || base.Owner.IsForceLeftDirOrPartsBoss;
 			float num = base.InitialPositionX / 540f;

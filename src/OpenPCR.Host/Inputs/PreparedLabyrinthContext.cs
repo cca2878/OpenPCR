@@ -17,12 +17,12 @@ public sealed class PreparedLabyrinthContext
 	public int BlockId { get; }
 	public PreparedLabyrinthInputs Mode { get; }
 	public IReadOnlyList<PreparedUnit> Units { get; }
-	public IReadOnlyDictionary<eParamType, int> Reinforcement { get; }
-	public IReadOnlyDictionary<eParamType, int> RelicPassive { get; }
+	public IReadOnlyDictionary<eParamType, long> Reinforcement { get; }
+	public IReadOnlyDictionary<eParamType, long> RelicPassive { get; }
 	public PreparedLabyrinthExContext? Ex { get; }
 	public IReadOnlyList<PreparedUnit>? AccountUnits { get; }
 	public PreparedLabyrinthContext(int questId, int enterId, int blockId, PreparedLabyrinthInputs mode, IEnumerable<PreparedUnit> units,
-		IReadOnlyDictionary<eParamType, int> reinforcement, IReadOnlyDictionary<eParamType, int> relicPassive, PreparedLabyrinthExContext? ex = null,
+		IReadOnlyDictionary<eParamType, long> reinforcement, IReadOnlyDictionary<eParamType, long> relicPassive, PreparedLabyrinthExContext? ex = null,
 		IEnumerable<PreparedUnit>? accountUnits = null)
 	{
 		ArgumentNullException.ThrowIfNull(mode); ArgumentNullException.ThrowIfNull(units);
@@ -36,8 +36,8 @@ public sealed class PreparedLabyrinthContext
 			throw new InvalidDataException("Explicit Labyrinth account units must have unique identities.");
 		if (Units.Count == 0 || Units.Any(value => value is null) || Units.Select(value => (int)value.Unique.Id).Distinct().Count() != Units.Count)
 			throw new InvalidDataException("The Labyrinth unit context must be explicit and unique.");
-		Reinforcement = new ReadOnlyDictionary<eParamType, int>(new Dictionary<eParamType, int>(reinforcement));
-		RelicPassive = new ReadOnlyDictionary<eParamType, int>(new Dictionary<eParamType, int>(relicPassive));
+		Reinforcement = new ReadOnlyDictionary<eParamType, long>(new Dictionary<eParamType, long>(reinforcement));
+		RelicPassive = new ReadOnlyDictionary<eParamType, long>(new Dictionary<eParamType, long>(relicPassive));
 	}
 	internal LabyrinthTempData Bind(RuntimeMasterData master, TempData temp)
 	{
@@ -52,10 +52,11 @@ public sealed class PreparedLabyrinthContext
 				? accountParameters![(int)value.Unique.Id] : value.CreateParameter(master));
 		PreparedLabyrinthInputs.Bind(data, Mode); PreparedLabyrinthInputs.Bind(master.Manager, Mode);
 		temp.SelectedQuestId = QuestId;
-		var enhance = (LabyrinthEnhanceParameter)RuntimeHelpers.GetUninitializedObject(typeof(LabyrinthEnhanceParameter));
-		RuntimeBinding.Set(enhance, "labyrinthBuffParameterDictionary", new Dictionary<eParamType, int>(Reinforcement));
-		RuntimeBinding.Set(enhance, "labyrinthRelicPassiveParameter", new Dictionary<eParamType, int>(RelicPassive));
-		temp.BattleStageData.LabyrinthEnhanceParameter = enhance;
+		var enhance = (ContentEnhanceParameter)RuntimeHelpers.GetUninitializedObject(typeof(ContentEnhanceParameter));
+		RuntimeBinding.Set(enhance, "BuffParameterEnhanceType", UnitDefine.eParameterEnhanceType.LABYRINTH);
+		RuntimeBinding.Set(enhance, "buffParameterDictionary", new Dictionary<eParamType, long>(Reinforcement));
+		RuntimeBinding.Set(enhance, "relicPassiveParameter", new Dictionary<eParamType, long>(RelicPassive));
+		temp.BattleStageData.ContentEnhanceParameter = enhance;
 		Ex?.Bind(data, temp, account);
 		return data;
 	}

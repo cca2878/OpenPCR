@@ -25,7 +25,8 @@ namespace Elements.Battle.Core
 			ALL_BREAK,
 			DAMAGED_2,
 			DAMAGED_HP,
-			DAMAGED_FOR_EXEC_TO_SOURCE
+			DAMAGED_FOR_EXEC_TO_SOURCE,
+			SLIP_DAMAGE_FOR_ENEMY
 		}
 		private int actionCountWaveReset;
 		[global::OpenPCR.Migration("af964339-e1dc-4f93-a1f2-56e532380cd3")]
@@ -47,6 +48,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("d5638a21-7982-49ed-a3d2-6afb0bb19516")]
 		public override void ExecActionOnStart(Skill _skill, UnitCtrl _source, UnitActionController _sourceActionController)
 		{
+			if ((eTriggerType)ActionDetail1 == eTriggerType.SLIP_DAMAGE_FOR_ENEMY)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported SLIP_DAMAGE_FOR_ENEMY trigger");
 			var sourceParts = _source.ComponentMultiPartsBoss;
 			PartsData parts = sourceParts.BossPartsListForBattle.Find((PartsData e) => e.Index == _skill.ParameterTarget);
 			if (sourceParts.MultiBossPartsData != null)
@@ -76,7 +79,7 @@ namespace Elements.Battle.Core
 						unitCtrl6.ComponentDamageControl.OnDodge = (Action)Delegate.Combine(unitCtrl6.ComponentDamageControl.OnDodge, (Action)delegate
 						{
 							float num2 = BattleManager.Random(0f, 1f);
-							if (_source.ComponentSearchArea.TargetEnemyList.Count != 0 && !judgeSilenceOrToad(_source) && (_source.ComponentState.CurrentState != ActionState.SKILL || _source.CurrentSkillId != _skill.SkillId) && num2 <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if (_source.ComponentSearchArea.TargetEnemyList.Count != 0 && !judgeSilenceOrBerserkOrToad(_source) && (_source.ComponentState.CurrentState != ActionState.SKILL || _source.CurrentSkillId != _skill.SkillId) && num2 <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								if (_source.GetCurrentSpineCtrl().IsAnimation(_skill.AnimId, _skill.SkillNum))
 								{
@@ -99,7 +102,7 @@ namespace Elements.Battle.Core
 							if (byAtack)
 							{
 								float num2 = BattleManager.Random(0f, 1f);
-								if (_source.ComponentSearchArea.TargetEnemyList.Count != 0 && !judgeSilenceOrToad(_source) && (_source.ComponentState.CurrentState != ActionState.SKILL || _source.CurrentSkillId != _skill.SkillId) && num2 <= base.Value[eValueNumber.VALUE_1] / 100.0)
+								if (_source.ComponentSearchArea.TargetEnemyList.Count != 0 && !judgeSilenceOrBerserkOrToad(_source) && (_source.ComponentState.CurrentState != ActionState.SKILL || _source.CurrentSkillId != _skill.SkillId) && num2 <= base.Value[eValueNumber.VALUE_1] / 100.0)
 								{
 									if (_source.GetCurrentSpineCtrl().IsAnimation(_skill.AnimId, _skill.SkillNum))
 									{
@@ -149,7 +152,7 @@ namespace Elements.Battle.Core
 								}
 							}
 
-							if (!judgeSilenceOrToad(_source) && !_source.ComponentAbnormal.IsUnableActionState() && !_source.ComponentState.IsDead && num2 <= base.Value[eValueNumber.VALUE_1] / 100.0 && !actionDone)
+							if (!judgeSilenceOrBerserkOrToad(_source) && !_source.ComponentAbnormal.IsUnableActionState() && !_source.ComponentState.IsDead && num2 <= base.Value[eValueNumber.VALUE_1] / 100.0 && !actionDone)
 							{
 								var hpParameter = _source.ComponentParameter;
 								long hp = hpParameter.Hp;
@@ -160,7 +163,7 @@ namespace Elements.Battle.Core
 								actionDone = true;
 								hpAction ??= delegate (bool _waitUbTurn)
 								{
-									if (judgeSilenceOrToad(_source) || _source.ComponentAbnormal.IsUnableActionState())
+									if (judgeSilenceOrBerserkOrToad(_source) || _source.ComponentAbnormal.IsUnableActionState())
 									{
 										actionDone = false;
 									}
@@ -214,7 +217,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl4 = target;
 						unitCtrl4.ComponentState.OnDeadForRevival = (UnitComponentState.OnDeadDelegate)Delegate.Combine(unitCtrl4.ComponentState.OnDeadForRevival, (UnitComponentState.OnDeadDelegate)delegate (UnitCtrl owner)
 						{
-							if ((target.ComponentState.EnemyPoint == 0 || base.battleManager.CurrentEnemyPoint < base.battleManager.GetSpecialBattleData().PurposeCount) && !judgeSilenceOrToad(_source))
+							if ((target.ComponentState.EnemyPoint == 0 || base.battleManager.CurrentEnemyPoint < base.battleManager.GetSpecialBattleData().PurposeCount) && !judgeSilenceOrBerserkOrToad(_source))
 							{
 								_source.SkillUseCount[_skill.SkillId]++;
 								if (BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
@@ -256,7 +259,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl7 = target;
 						unitCtrl7.ComponentDamageControl.OnDamage = (UnitComponentDamageControl.OnDamageDelegate)Delegate.Combine(unitCtrl7.ComponentDamageControl.OnDamage, (UnitComponentDamageControl.OnDamageDelegate)delegate (bool byAtack, long damage, bool critical)
 						{
-							if (!_source.ComponentState.IsDead && !_source.ComponentState.IdleOnly && !judgeSilenceOrToad(_source) && critical && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if (!_source.ComponentState.IsDead && !_source.ComponentState.IdleOnly && !judgeSilenceOrBerserkOrToad(_source) && critical && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								if (base.Value[eValueNumber.VALUE_4] != 1f)
 								{
@@ -287,7 +290,7 @@ namespace Elements.Battle.Core
 								}
 							}
 
-							if (flag && !_source.ComponentState.IsDead && !_source.ComponentState.IdleOnly && !judgeSilenceOrToad(_source) && critical && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if (flag && !_source.ComponentState.IsDead && !_source.ComponentState.IdleOnly && !judgeSilenceOrBerserkOrToad(_source) && critical && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								_source.ComponentState.CancelByAwake = true;
 								_source.ComponentState.CurrentTriggerSkillId = _skill.SkillId;
@@ -303,7 +306,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl3 = target;
 						unitCtrl3.ComponentState.OnUpdateWhenIdle = (Action<float>)Delegate.Combine(unitCtrl3.ComponentState.OnUpdateWhenIdle, (Action<float>)delegate (float _limitTime)
 						{
-							if (!judgeSilenceOrToad(_source) && !used2 && _limitTime <= base.Value[eValueNumber.VALUE_3])
+							if (!judgeSilenceOrBerserkOrToad(_source) && !used2 && _limitTime <= base.Value[eValueNumber.VALUE_3])
 							{
 								used2 = true;
 								if (BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
@@ -334,7 +337,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl = _source;
 						unitCtrl.ComponentState.OnUpdateWhenIdle = (Action<float>)Delegate.Combine(unitCtrl.ComponentState.OnUpdateWhenIdle, (Action<float>)delegate
 						{
-							if (!judgeSilenceOrToad(_source) && !used && _source.ComponentAbnormal.IsStealth && _source.ActionsTargetOnMe.Count == 0)
+							if (!judgeSilenceOrBerserkOrToad(_source) && !used && _source.ComponentAbnormal.IsStealth && _source.ActionsTargetOnMe.Count == 0)
 							{
 								used = true;
 								if (BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
@@ -355,7 +358,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl12 = _source;
 						unitCtrl12.ComponentState.OnUpdateWhenIdle = (Action<float>)Delegate.Combine(unitCtrl12.ComponentState.OnUpdateWhenIdle, (Action<float>)delegate
 						{
-							if ((int)parts.BreakPoint == 0 && !parts.IsBreak && !judgeSilenceOrToad(_source) && base.battleManager.ChargeSkillTurn == eChargeSkillTurn.NONE && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if ((int)parts.BreakPoint == 0 && !parts.IsBreak && !judgeSilenceOrBerserkOrToad(_source) && base.battleManager.ChargeSkillTurn == eChargeSkillTurn.NONE && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								_source.AppendBreakLog(parts.BreakSource);
 								parts.IsBreak = true;
@@ -372,7 +375,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl11 = target;
 						unitCtrl11.ComponentAbnormal.OnSlipDamage = (Action)Delegate.Combine(unitCtrl11.ComponentAbnormal.OnSlipDamage, (Action)delegate
 						{
-							if (_source.ComponentSearchArea.TargetEnemyList.Count != 0 && !judgeSilenceOrToad(_source) && (_source.ComponentState.CurrentState != ActionState.SKILL || _source.CurrentSkillId != _skill.SkillId) && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if (_source.ComponentSearchArea.TargetEnemyList.Count != 0 && !judgeSilenceOrBerserkOrToad(_source) && (_source.ComponentState.CurrentState != ActionState.SKILL || _source.CurrentSkillId != _skill.SkillId) && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								if (base.Value[eValueNumber.VALUE_4] != 1f && _source.GetCurrentSpineCtrl().IsAnimation(_skill.AnimId, _skill.SkillNum))
 								{
@@ -392,7 +395,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl10 = target;
 						unitCtrl10.ComponentState.OnBreakAll = (Action)Delegate.Combine(unitCtrl10.ComponentState.OnBreakAll, (Action)delegate
 						{
-							if (!judgeSilenceOrToad(_source) && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if (!judgeSilenceOrBerserkOrToad(_source) && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								if (base.Value[eValueNumber.VALUE_4] != 1f && _source.GetCurrentSpineCtrl().IsAnimation(_skill.AnimId, _skill.SkillNum))
 								{
@@ -412,7 +415,7 @@ namespace Elements.Battle.Core
 						UnitCtrl unitCtrl9 = target;
 						unitCtrl9.ComponentDamageControl.OnDamage = (UnitComponentDamageControl.OnDamageDelegate)Delegate.Combine(unitCtrl9.ComponentDamageControl.OnDamage, (UnitComponentDamageControl.OnDamageDelegate)delegate
 						{
-							if (!_source.ComponentState.IsDead && !_source.ComponentState.IdleOnly && !judgeSilenceOrToad(_source) && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
+							if (!_source.ComponentState.IsDead && !_source.ComponentState.IdleOnly && !judgeSilenceOrBerserkOrToad(_source) && BattleManager.Random(0f, 1f) <= base.Value[eValueNumber.VALUE_1] / 100.0)
 							{
 								if (base.Value[eValueNumber.VALUE_4] != 1f)
 								{
@@ -468,7 +471,7 @@ namespace Elements.Battle.Core
 						target.ComponentDamageControl.OnHpChangeForDamagedHP = delegate
 						{
 							float num2 = BattleManager.Random(0f, 1f);
-							if (!judgeSilenceOrToad(_source) && !_source.ComponentAbnormal.IsUnableActionState() && !_source.ComponentState.IsDead && !(num2 > base.Value[eValueNumber.VALUE_1] / 100.0))
+							if (!judgeSilenceOrBerserkOrToad(_source) && !_source.ComponentAbnormal.IsUnableActionState() && !_source.ComponentState.IsDead && !(num2 > base.Value[eValueNumber.VALUE_1] / 100.0))
 							{
 								for (int i = 0; i < sourceDamage.DamagedTriggerHpAndActionDoneList.Count; i++)
 								{
@@ -483,7 +486,7 @@ namespace Elements.Battle.Core
 											Action<bool> action = delegate (bool _waitUbTurn)
 											{
 												actionDoing = false;
-												if (judgeSilenceOrToad(_source) || _source.ComponentAbnormal.IsUnableActionState())
+												if (judgeSilenceOrBerserkOrToad(_source) || _source.ComponentAbnormal.IsUnableActionState())
 												{
 													sourceDamage.DamagedTriggerHpAndActionDoneList[iForAction] = (triggerHp, false, actionId, skill);
 												}
@@ -567,10 +570,10 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("c101d807-d3d5-47bb-bebd-f8bd2e4b9ef8")]
-		private bool judgeSilenceOrToad(UnitCtrl _unitCtrl)
+		private bool judgeSilenceOrBerserkOrToad(UnitCtrl _unitCtrl)
 		{
 			var abnormal = _unitCtrl.ComponentAbnormal;
-			return abnormal.IsAbnormalState(eAbnormalState.SILENCE) || abnormal.ToadDatas.Count > 0;
+			return abnormal.IsSilenceOrBerserk() || abnormal.ToadDatas.Count > 0;
 		}
 
 		[global::OpenPCR.Migration("bd4e042f-860d-47df-8def-efd5aaafd6bb")]

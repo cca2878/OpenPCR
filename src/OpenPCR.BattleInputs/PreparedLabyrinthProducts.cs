@@ -9,13 +9,13 @@ namespace OpenPCR.BattleInputs;
 public sealed class PreparedLabyrinthProducts
 {
 	public PreparedLabyrinthInputs Runtime { get; }
-	public IReadOnlyDictionary<eParamType, int> Reinforcement { get; }
-	public IReadOnlyDictionary<eParamType, int> RelicPassive { get; }
-	public PreparedLabyrinthProducts(PreparedLabyrinthInputs runtime, IReadOnlyDictionary<eParamType, int> reinforcement, IReadOnlyDictionary<eParamType, int> relicPassive)
+	public IReadOnlyDictionary<eParamType, long> Reinforcement { get; }
+	public IReadOnlyDictionary<eParamType, long> RelicPassive { get; }
+	public PreparedLabyrinthProducts(PreparedLabyrinthInputs runtime, IReadOnlyDictionary<eParamType, long> reinforcement, IReadOnlyDictionary<eParamType, long> relicPassive)
 	{
 		ArgumentNullException.ThrowIfNull(runtime); ArgumentNullException.ThrowIfNull(reinforcement); ArgumentNullException.ThrowIfNull(relicPassive);
 		Runtime = runtime;
-		Reinforcement = new ReadOnlyDictionary<eParamType, int>(new Dictionary<eParamType, int>(reinforcement));
-		RelicPassive = new ReadOnlyDictionary<eParamType, int>(new Dictionary<eParamType, int>(relicPassive));
+		Reinforcement = new ReadOnlyDictionary<eParamType, long>(new Dictionary<eParamType, long>(reinforcement));
+		RelicPassive = new ReadOnlyDictionary<eParamType, long>(new Dictionary<eParamType, long>(relicPassive));
 	}
 }

@@ -6,7 +6,7 @@ namespace Elements.Battle.Core
 {
 	public class GiveValueAdditiveForLabyrinthAction : GiveValueAction, ISingletonField
 	{
-		private LabyrinthTempData labyrinthTempData;
+		private IRelicTempData tempDataForRelic;
 		[global::OpenPCR.Migration("ed8051d2-3e3e-42fe-9e5c-c83400102fcf")]
 		public GiveValueAdditiveForLabyrinthAction() : base()
 		{
@@ -16,7 +16,18 @@ namespace Elements.Battle.Core
 		public override void Initialize()
 		{
 			base.Initialize();
-			labyrinthTempData = this.CreateSingletonTree().Get<LabyrinthTempData>();
+			switch (battleManager.BattleCategory)
+			{
+				case eBattleCategory.LABYRINTH:
+				case eBattleCategory.LABYRINTH_EX:
+					tempDataForRelic = this.CreateSingletonTree().Get<LabyrinthTempData>();
+					break;
+				case eBattleCategory.INVASION_SINGLE:
+				case eBattleCategory.INVASION_SINGLE_REHEARSAL:
+				case eBattleCategory.INVASION_TRIPLE:
+				case eBattleCategory.INVASION_TRIPLE_REHEARSAL:
+					throw new global::OpenPCR.OutOfBoundaryException("Invasion relic additive actions are unsupported.");
+			}
 		}
 		[global::OpenPCR.Migration("7ed3370b-65e5-46a2-8b4f-fbcbd465bec2")]
 		protected override void setValue(Dictionary<eValueNumber, double> _value, ActionParameter _action)
@@ -27,8 +38,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("4b0c09f4-a030-462e-8a93-acba25dd8828")]
 		protected override void createValue(UnitCtrl _source, Skill _skill, Dictionary<eValueNumber, double> _valueDictionary, Dictionary<eValueNumber, double> _addValue, eValueNumber _evalue, BasePartsData _target)
 		{
-			int type = BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_1]);
-			int count = global::OpenPCR.PreparedLabyrinthInputs.Require(labyrinthTempData).TargetValue(type);
+			var type = (LabyrinthDefine.eRelicAdditiveValueType)BattleUtil.DoubleToInt(_valueDictionary[eValueNumber.VALUE_1]);
+			int count = tempDataForRelic.GetTargetValueForGiveValueAdditiveAction(type);
 			_addValue[_evalue] = _valueDictionary[eValueNumber.VALUE_2] * (double)count;
 			if ((double)MasterData.action_value_2 >= 0.0) createPositiveValue(_addValue, _evalue);
 			else createNegativeValue(_addValue, _evalue);

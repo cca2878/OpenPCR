@@ -6,6 +6,8 @@ namespace Elements.Battle
 {
 	public interface IBattleManagerForSkillEffectCtrl
 	{
+		bool IsUbSkippingDuringBlackout { get; }
+
 		bool IsValid { get; }
 
 		float DeltaTime { get; }
@@ -25,6 +27,8 @@ namespace Elements.Battle
 		bool IsDefenseReplayMode { get; }
 
 		bool IsSortBackBossBattle { get; }
+
+		bool IsExistsMiddleGround2 { get; }
 
 		eChargeSkillTurn ChargeSkillTurn { get; set; }
 
@@ -49,5 +53,7 @@ namespace Elements.Battle
 		float GetRespawnPos(eUnitRespawnPos _unitRespawnPos);
 
 		bool CanPlaySe();
+
+		bool CanPlayVoice();
 	}
 }

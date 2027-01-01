@@ -14,6 +14,11 @@ namespace Elements.Battle.Core
 {
 	public class UnitComponentAbnormal : UnitComponentBase, IUnitComponent
 	{
+		public bool IsAutoRevivalSkillExecuting { get; set; }
+		public List<FollowUpDamageData> PhysicalFollowUpDamageDataList { get; set; } = new List<FollowUpDamageData>();
+		public List<FollowUpDamageData> MagicFollowUpDamageDataList { get; set; } = new List<FollowUpDamageData>();
+		public Action<UnitCtrl, ActionParameter> OnSlipDamageForEnemy { get; set; }
+
 		private global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalState, bool> abnormalStateFlagDictionary { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalState, System.Boolean>(new eAbnormalState_DictComparer());
 		public global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalStateCategory, global::Elements.Battle.Core.AbnormalStateCategoryData> AbnormalStateCategoryDataDictionary { get; private set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalStateCategory, Elements.Battle.Core.AbnormalStateCategoryData>(new eAbnormalStateCategory_DictComparer());
 		private global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eAbnormalState, global::System.Collections.Generic.List<int>> overlapAbnormalStateIndexList { get; set; } = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eAbnormalState, System.Collections.Generic.List<System.Int32>>
@@ -598,7 +603,7 @@ namespace Elements.Battle.Core
 			SealCancelDictionary = new System.Collections.Generic.Dictionary<Elements.Battle.Core.SealAction.eCancelTriggerType, System.Collections.Generic.Dictionary<Elements.eStateIconType, Elements.Battle.Core.SealCancelData>>();
 			UbAbnormalDataList = new System.Collections.Generic.List<Elements.Battle.Core.UbAbnormalData>();
 			SkillExecCountDictionary = new System.Collections.Generic.Dictionary<System.Int32, System.Int32>();
-			AbnormalStateForceHitData = new System.Collections.Generic.Dictionary<Elements.Battle.Core.eActionType, System.Collections.Generic.List<System.Int32>>();
+			AbnormalStateForceHitData = new List<ForceHitData>();
 			for (eAbnormalStateCategory category = eAbnormalStateCategory.NONE; category < eAbnormalStateCategory.NUM; ++category)
 				AbnormalStateCategoryDataDictionary.Add(category, new AbnormalStateCategoryData());
 			foreach (eAbnormalState state in Enum.GetValues(typeof(eAbnormalState)))
@@ -628,8 +633,10 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("1c314093-8ba0-4b5e-9db8-9b0a7d9964cf")]
-		public void SetAbnormalState(UnitCtrl _source, eAbnormalState _abnormalState, float _effectTime, ActionParameter _action, Skill _skill, double _value = 0.0, double _value2 = 0.0, bool _reduceEnergy = false, bool _isDamageRelease = false, double _reduceEnergyRate = 1.0, bool _showsIcon = true, bool _isEnvironmentAbnormalState = false, bool _isIgnoreDebuffImmune = false)
+		public void SetAbnormalState(UnitCtrl _source, eAbnormalState _abnormalState, float _effectTime, ActionParameter _action, Skill _skill, double _value = 0.0, double _value2 = 0.0, bool _reduceEnergy = false, bool _isDamageRelease = false, double _reduceEnergyRate = 1.0, bool _showsIcon = true, bool _isEnvironmentAbnormalState = false, bool _isIgnoreDebuffImmune = false, int _stackMax = 0)
 		{
+			if (_abnormalState is eAbnormalState.BERSERK or eAbnormalState.STACKABLE_SLIP or eAbnormalState.ENERGY_DAMAGE_REDUCE_LIMIT || _stackMax != 0)
+				throw new global::OpenPCR.OutOfBoundaryException($"Unsupported abnormal state {_abnormalState} (stack max {_stackMax})");
 			if (battleManager.GameState != eBattleGameState.PLAY)
 			{
 				return;
@@ -645,10 +652,10 @@ namespace Elements.Battle.Core
 
 			if ((IsNoDamageMotion() || IsAbnormalState(eAbnormalState.NO_ABNORMAL)) && !(_action?.IsEnvironmentAbnormalState ?? false) && !AbnormalStateDefine.ABNORMAL_CONST_DATA[_abnormalState].IsBuff && !_isIgnoreDebuffImmune)
 			{
-				battleLog.AppendBattleLog(eBattleLogType.MISS, 7, _source: _source, _target: unitController, _value: (int)_value, _currentValue: 0L, _duration: 0, _actionId: _action?.ActionId ?? 0);
+				battleLog.AppendBattleLog(eBattleLogType.MISS, 7, _source: _source, _target: unitController, _value: global::OpenPCR.NativeNumeric.ToInt32(_value), _currentValue: 0L, _duration: 0, _actionId: _action?.ActionId ?? 0);
 				if (IsAbnormalState(eAbnormalState.NO_ABNORMAL))
 				{
-					unitController.ComponentDamageControl.SetMissAtk(_source, eMissLogType.DODGE_BY_NO_DAMAGE_MOTION);
+					componentDamageControl.SetMissAtk(_source, eMissLogType.DODGE_BY_NO_DAMAGE_MOTION);
 				}
 			}
 			else
@@ -674,6 +681,7 @@ namespace Elements.Battle.Core
 					case eAbnormalState.CURSE2:
 					case eAbnormalState.RATIO_SLIP:
 					case eAbnormalState.BLACK_FRAME:
+						battleManager.CallTriggerSlipDamageForEnemy(unitController, _action);
 						OnSlipDamage.Call();
 						break;
 					case eAbnormalState.CONVERT:
@@ -687,7 +695,7 @@ namespace Elements.Battle.Core
 						break;
 				}
 
-				battleLog.AppendBattleLog(eBattleLogType.SET_ABNORMAL, _source: _source, _target: unitController, _type: (int)_abnormalState, _value: (int)_value, _currentValue: (int)(_effectTime * (float)battleManager.FrameRate), _duration: 0, _actionId: _action?.ActionId ?? 0);
+				battleLog.AppendBattleLog(eBattleLogType.SET_ABNORMAL, _source: _source, _target: unitController, _type: (int)_abnormalState, _value: global::OpenPCR.NativeNumeric.ToInt32(_value), _currentValue: global::OpenPCR.NativeNumeric.ToInt32(_effectTime * battleManager.FrameRate), _duration: 0, _actionId: _action?.ActionId ?? 0);
 				eAbnormalStateCategory abnormalStateCategory = AbnormalStateUtility.GetAbnormalStateCategory(_abnormalState);
 				AbnormalStateCategoryData abnormalStateCategoryData = AbnormalStateCategoryDataDictionary[abnormalStateCategory];
 				if (_abnormalState == eAbnormalState.GUARD_ATK && IsAbnormalState(eAbnormalState.DRAIN_ATK))
@@ -704,7 +712,7 @@ namespace Elements.Battle.Core
 				}
 				else
 				{
-					if (unitController.ComponentState.IsDead)
+					if (componentState.IsDead)
 					{
 						return;
 					}
@@ -737,7 +745,7 @@ namespace Elements.Battle.Core
 
 					if (IsAbnormalState(abnormalStateCategory))
 					{
-						switchAbnormalState(_abnormalState, specialEffectData, _showsIcon);
+						switchAbnormalState(_abnormalState, specialEffectData, _showsIcon, _stackMax);
 					}
 
 					abnormalStateCategoryData.Duration = _effectTime;
@@ -1078,9 +1086,14 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("f651353c-53f2-4d8d-8442-f527b809d5cc")]
-		private void switchAbnormalState(eAbnormalState abnormalState, AbnormalStateEffectPrefabData _specialEffectData, bool _showsIconAfterSwitch)
+		private void switchAbnormalState(eAbnormalState abnormalState, AbnormalStateEffectPrefabData _specialEffectData, bool _showsIconAfterSwitch, int _stackMax)
 		{
-			AbnormalStateCategoryData data = AbnormalStateCategoryDataDictionary[AbnormalStateUtility.GetAbnormalStateCategory(abnormalState)];
+			if (abnormalState == eAbnormalState.STACKABLE_SLIP || _stackMax != 0)
+				throw new global::OpenPCR.OutOfBoundaryException("Stackable slip damage");
+			eAbnormalStateCategory category = AbnormalStateUtility.GetAbnormalStateCategory(abnormalState);
+			AbnormalStateCategoryData data = AbnormalStateCategoryDataDictionary[category];
+			if (data.CurrentAbnormalState == abnormalState)
+				DestroyAbnormalEffect(category, _stopSeImmediately: true);
 			EnableAbnormalState(data.CurrentAbnormalState, false, false, true, false);
 			data.ShowsIcon = _showsIconAfterSwitch;
 			EnableAbnormalState(abnormalState, true, false, false, false);
@@ -1131,15 +1144,21 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("be1f4afa-9012-4fe9-9407-8ebfec4caefe")]
-		private void DestroyAbnormalEffect(eAbnormalStateCategory abnormalStateCategory)
+		private void DestroyAbnormalEffect(eAbnormalStateCategory abnormalStateCategory, bool _stopSeImmediately = false)
 		{
 			for (int i = 0; i < AbnormalStateCategoryDataDictionary[abnormalStateCategory].Effects.Count; ++i)
 			{
 				AbnormalStateEffectGameObject effects = AbnormalStateCategoryDataDictionary[abnormalStateCategory].Effects[i];
 				if (effects.RightEffect != null)
+				{
+					if (_stopSeImmediately) effects.RightEffect.StopSeImmediately();
 					effects.RightEffect.SetTimeToDie(true);
+				}
 				if (effects.LeftEffect != null)
+				{
+					if (_stopSeImmediately) effects.LeftEffect.StopSeImmediately();
 					effects.LeftEffect.SetTimeToDie(true);
+				}
 			}
 
 			AbnormalStateCategoryDataDictionary[abnormalStateCategory].Effects.Clear();
@@ -1176,6 +1195,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("4f7486fc-bf83-4101-977b-2d21eecaddd4")]
 		public void EnableAbnormalState(eAbnormalState _abnormalState, bool _enable, bool _reduceEnergy = false, bool _switch = false, bool _skipRestartField = false)
 		{
+			if (_enable && _abnormalState is (eAbnormalState.BERSERK or eAbnormalState.STACKABLE_SLIP or eAbnormalState.ENERGY_DAMAGE_REDUCE_LIMIT))
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported abnormal state: " + _abnormalState);
 			eAbnormalStateCategory abnormalStateCategory = AbnormalStateUtility.GetAbnormalStateCategory(_abnormalState);
 			AbnormalStateCategoryData abnormalStateCategoryData = AbnormalStateCategoryDataDictionary[abnormalStateCategory];
 			if (!_enable)
@@ -2880,6 +2901,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("3d7eae53-da50-4482-83d6-0f28db385c76")]
 		public void SetBuffParam(BuffParamKind _kind, BuffParamKind _resistMissCheckParamKind, Dictionary<BasePartsData, long> _value, float _time, int _skillId, UnitCtrl _source, bool _despelable, eEffectType _effectType, bool _isBuff, bool _additional, bool _isShowIcon, int _bonusId = 0, int _environmentId = -1, bool _triggerCall = true)
 		{
+			if (_kind == BuffParamKind.DEBUFF_ENHANCE || _resistMissCheckParamKind == BuffParamKind.DEBUFF_ENHANCE)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported DEBUFF_ENHANCE buff");
 			if (!_isBuff && (IsAbnormalState(eAbnormalState.NO_DEBUF) ||
 				_value.All(value => (float)value.Key.GetDebuffResistPercent(_resistMissCheckParamKind) == 100f)))
 			{
@@ -3201,7 +3224,17 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("7d49583c-f8e2-4951-844a-661a92745ad2")]
 		public bool IsForceHit(eActionType _actionType, int _id)
 		{
-			return AbnormalStateForceHitData.ContainsKey(_actionType) && AbnormalStateForceHitData[_actionType].Contains(_id);
+			return AbnormalStateForceHitData.Any(data => data.ActionType == _actionType && data.ContainsActionValue(_id) && data.CanUse);
+		}
+
+		[global::OpenPCR.Migration("b22f8d8f-d205-4727-87e1-cd0bbdb0e9bc")]
+		public bool TryUseForceHit(eActionType _actionType, int _id)
+		{
+			if (!IsForceHit(_actionType, _id)) return false;
+			foreach (var data in AbnormalStateForceHitData)
+				if (data.ActionType == _actionType && data.ContainsActionValue(_id) && data.CanUse)
+					data.Consume();
+			return true;
 		}
 
 		[global::OpenPCR.Migration("0ed53b8e-33d8-42d5-851c-ac6df7e2a38b")]
@@ -3303,7 +3336,10 @@ namespace Elements.Battle.Core
 		public global::System.Action OnActiveUnableState { get; set; }
 		public global::System.Action OnActiveCharmState { get; set; }
 		public global::Elements.Battle.Core.LimitEnergyRecoveryRateData LimitEnergyRecoveryRateData { get; set; }
-		public global::System.Collections.Generic.Dictionary<global::Elements.Battle.Core.eActionType, global::System.Collections.Generic.List<int>> AbnormalStateForceHitData { get; set; }
+		[global::OpenPCR.Migration("a07eaa14-996a-4df5-975b-8e6b1d894fc0")]
+		public bool IsSilenceOrBerserk() => IsAbnormalState(eAbnormalState.SILENCE) || IsAbnormalState(eAbnormalState.BERSERK);
+
+		public List<ForceHitData> AbnormalStateForceHitData { get; set; }
 		public global::Elements.Battle.Core.ReduceDamageByHigherDefData ReduceDamageByHigherDefData { get; set; }
 		public global::Elements.Battle.Core.ConvertDamageOverTimeData ConvertDamageOverTimeData { get; set; }
 		private int clearedDebuffIndex { get; set; }
@@ -3531,6 +3567,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("54277f18-1aa2-43fd-854e-f18ef114a1f8")]
 		public void SetBuffDebuffWithMultiplyValue(BuffParamKind _kind, Dictionary<BasePartsData, long> _partsToBaseValue, bool _enable, UnitCtrl _source, int _multiplyValue)
 		{
+			if (_kind == BuffParamKind.DEBUFF_ENHANCE)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported DEBUFF_ENHANCE buff");
 			foreach (var item in _partsToBaseValue)
 				item.Key.SetBuffDebuff(_enable, unchecked(item.Value * _multiplyValue), _kind, _source, battleLog, false);
 		}

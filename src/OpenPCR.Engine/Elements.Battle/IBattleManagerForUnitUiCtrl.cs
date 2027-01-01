@@ -7,6 +7,8 @@ namespace Elements.Battle
 {
 	public interface IBattleManagerForUnitUiCtrl
 	{
+		bool IsUbSkipMode { get; }
+
 		bool IsDefenseReplayMode { get; }
 
 		float DeltaTime { get; }

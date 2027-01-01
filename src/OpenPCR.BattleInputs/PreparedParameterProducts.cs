@@ -19,15 +19,25 @@ public sealed class PreparedParameterProducts
 	public IReadOnlyList<int> ResourceUnitIds => definitions.Keys.Concat(enemies.Keys).ToArray();
 	public PreparedUnit Enemy(int id) => enemies.TryGetValue(id, out var product) ? Fresh(product) : throw new InvalidDataException("Missing prepared enemy definition: " + id);
 	/// <summary>Native consumer-time assembly from prepared rules and the actual owner; no raw growth lookup.</summary>
-	[global::OpenPCR.Migration("c7235179-0e1b-4252-a8da-9458a2f19cf6")]
-	[global::OpenPCR.Migration("a7133640-1046-41c6-a998-1eff20755582")]
-	public PreparedUnit CalculateSummon(object owner, int id, int level, bool equipment, bool evolved)
+	public PreparedUnit CalculateSummon(object owner, int id, int level, bool equipment,
+		SkillDefine.eSkillEvolutionType main1, SkillDefine.eSkillEvolutionType main2)
 	{
 		if (owner is not UnitParameter parameter) throw new InvalidDataException("Summon owner is not a UnitParameter.");
-		var source = parameter.UniqueData;
+		return CalculateSummon(parameter.UniqueData, parameter.SkillData.SpSkillIds, id, level, equipment, main1, main2);
+	}
+
+	// Preparation checks the same detached skill selection that the live summon will receive.
+	[global::OpenPCR.Migration("c7235179-0e1b-4252-a8da-9458a2f19cf6")]
+	[global::OpenPCR.Migration("a7133640-1046-41c6-a998-1eff20755582")]
+	internal PreparedUnit CalculateSummon(UnitData source, IReadOnlyList<int> specialSkills, int id, int level, bool equipment,
+		SkillDefine.eSkillEvolutionType main1, SkillDefine.eSkillEvolutionType main2)
+	{
+		if (main1 is not (SkillDefine.eSkillEvolutionType.NORMAL or SkillDefine.eSkillEvolutionType.EVOLUTION) ||
+			main2 is not (SkillDefine.eSkillEvolutionType.NORMAL or SkillDefine.eSkillEvolutionType.EVOLUTION))
+			throw new OutOfBoundaryException($"Unsupported summon skill forms: {main1}, {main2}");
 		int rarity = source.GetCurrentRarity();
 		var groups = new[] { source.UnionBurst, source.MainSkill, source.ExSkill,
-			parameter.SkillData.SpSkillIds.Select(skill => Skill(skill, 0)).ToList(), source.FreeSkill };
+			specialSkills.Select(skill => Skill(skill, 0)).ToList(), source.FreeSkill };
 		(int Level, int Rarity, int Rank)? selected = null;
 		foreach (var group in groups)
 		{
@@ -51,7 +61,8 @@ public sealed class PreparedParameterProducts
 		for (int index = 0; index < definition.Main.Length; index++)
 		{
 			var slot = definition.Main[index];
-			int skillId = index == 0 && evolved && definition.EvolvedMain != 0 ? definition.EvolvedMain : slot.Id;
+			var evolution = index switch { 0 => main1, 1 => main2, _ => SkillDefine.eSkillEvolutionType.NORMAL };
+			int skillId = evolution == SkillDefine.eSkillEvolutionType.EVOLUTION && slot.EvolvedId != 0 ? slot.EvolvedId : slot.Id;
 			if (skillId == 0) continue;
 			mainSkills.Add(Skill(skillId, slot.UnlockRank is { } rank && spec.Rank >= rank ? level : 0));
 		}
@@ -121,9 +132,9 @@ public sealed class PreparedParameterProducts
 }
 
 internal sealed record SummonActionSpec(int UnitId, int EncodedRarityRank);
-internal sealed record SummonSkillSpec(int Id, int? UnlockRank);
+internal sealed record SummonSkillSpec(int Id, int? UnlockRank, int EvolvedId);
 internal sealed record SummonConversion(int UnionBurst, int Main1, int Main2, int Ex);
-internal sealed record SummonDefinition(int PrefabId, int UnionBurst, SummonSkillSpec[] Main, int FirstMain, int EvolvedMain,
+internal sealed record SummonDefinition(int PrefabId, int UnionBurst, SummonSkillSpec[] Main,
 	int[] Ex, int EvolvedEx, int? ExUnlockRank, SummonConversion? Conversion, Dictionary<(int Rarity, int Rank), PreparedGrowthCurve[]> Curves);
 internal sealed record PreparedGrowthCurve(double Promotion, double Growth, double Initial, double RankGrowth, double PromotionBonus)
 {

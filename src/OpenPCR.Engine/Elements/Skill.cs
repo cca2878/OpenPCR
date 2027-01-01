@@ -7,6 +7,8 @@ namespace Elements
 	[Serializable]
 	public class Skill : SkillBase
 	{
+		public bool IsDefeatNumberCountSubscribed { get; set; }
+
 		public List<SkillBase> OverrideSkillList = new List<SkillBase>();
 		[global::OpenPCR.Migration("5ef9ea7f-a994-4100-a2b0-d2eb2ad335e4")]
 		public Skill()

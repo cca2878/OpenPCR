@@ -7,6 +7,13 @@ namespace Elements
 	[global::OpenPCR.ImplicitMigration("f9cecdba-862c-47e9-81a7-9592073b55e4")]
 	public static class SkillDefine
 	{
+		public enum eSkillEvolutionType
+		{
+			NORMAL = 0,
+			EVOLUTION = 1,
+			REVOLUTION = 2
+		}
+
 		public static readonly Dictionary<eActionType, Type> SkillActionTypeDictionary = new Dictionary<eActionType, Type>
 		{
 			{
@@ -492,6 +499,10 @@ namespace Elements
 			{
 				(eActionType)133,
 				typeof(global::Elements.Battle.Core.EnchantUbTriggerSealAction)
+			},
+			{
+				eActionType.FOLLOW_UP_DAMAGE,
+				typeof(FollowUpDamageAction)
 			}
 		};
 		public static readonly List<eActionType> TALENT_CONSIDER_DAMAGE_ACTION = new List<eActionType>
@@ -507,7 +518,8 @@ namespace Elements
 		{
 			(eActionType)30,
 			(eActionType)70,
-			(eActionType)129
+			(eActionType)129,
+			eActionType.FOLLOW_UP_DAMAGE
 		};
 		public static readonly List<eActionType> CONVERT_DAMEGE_OVER_TIME_TARGET_ACTION = new List<eActionType>
 		{
@@ -1007,6 +1019,10 @@ namespace Elements
 			{
 				(eActionType)133,
 				false
+			},
+			{
+				eActionType.FOLLOW_UP_DAMAGE,
+				false
 			}
 		};
 		public static readonly Dictionary<int, eUbResponceVoiceType> UbResponceVoiceDictionary = new Dictionary<int, eUbResponceVoiceType>
@@ -1162,7 +1178,14 @@ namespace Elements
 		[global::OpenPCR.Migration("908cfcbd-774b-42e1-a625-beabf9dfc0e0")]
 		public static bool IsEvolutionSkill(int _skillId)
 		{
-			return _skillId / 10 % 10 == 1;
+			return CalcEvolutionSkillType(_skillId) == eSkillEvolutionType.EVOLUTION;
+		}
+
+		[global::OpenPCR.Migration("a0969563-690b-43fd-82ba-b0fb9561ecba")]
+		public static eSkillEvolutionType CalcEvolutionSkillType(int _skillId)
+		{
+			int value = _skillId / 10 % 10;
+			return value is 1 or 2 ? (eSkillEvolutionType)value : eSkillEvolutionType.NORMAL;
 		}
 	}
 }

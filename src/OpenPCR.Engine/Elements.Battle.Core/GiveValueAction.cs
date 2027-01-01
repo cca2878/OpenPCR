@@ -25,6 +25,7 @@ namespace Elements.Battle.Core
 			MAX_HP = 14,
 			HP_SUM = 15,
 			TP = 16,
+			NEGATIVE_EFFECT_COUNT = 17,
 			SKILL_COUNT = 20,
 			STRIKE_BACK_COUNT = 100,
 			SEAL_COUNT = 200,

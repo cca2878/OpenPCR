@@ -141,7 +141,7 @@ namespace Elements.Battle
 			}
 			else if (battleCategory == eBattleCategory.TRIAL_BATTLE)
 				throw new global::OpenPCR.OutOfBoundaryException("Ordinary trial quest extra effect master producer outside clan/trial-clan scope");
-			return CreateExtraEffectEnemy(effect);
+			return createExtraEffectEnemy(effect);
 		}
 		[global::OpenPCR.Migration("79412b8d-135b-4e7c-a198-7ba0348853c2")]
 		public override List<BattleManager.BonusEnemyData> GetExtraEffectEnemyData(BattleDefine.eExtraEffectExecTiming _timing)
@@ -152,7 +152,7 @@ namespace Elements.Battle
 				effect = mdm.masterExtraEffectData.SearchExtraEffectList(eBattleCategory.CLAN_BATTLE, battleManager.GetBossUnit().OriginalUnitId, 0);
 			else if (battleCategory == eBattleCategory.TRIAL_BATTLE)
 				throw new global::OpenPCR.OutOfBoundaryException("Ordinary trial quest extra effect master producer outside clan/trial-clan scope");
-			return CreateBonusEnemyDatas(effect, _timing);
+			return createBonusEnemyDatas(effect, _timing);
 		}
 		[global::OpenPCR.Migration("dfcb459a-542c-4f43-84cb-412523a27f3d")]
 		public override bool IsShowEffectiveIcon(int _unitId) { return global::OpenPCR.Presentation.Noop<bool>(); }

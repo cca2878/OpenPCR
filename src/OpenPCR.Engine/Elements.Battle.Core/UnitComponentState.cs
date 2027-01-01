@@ -27,6 +27,7 @@ namespace Elements.Battle.Core
 		public bool CancelByToad { get; set; }
 		public bool CancelByAwake { get; set; }
 		public bool GameStartDone { get; set; }
+		public List<BattleAnimKitController> ForegroundSpineList { get; set; } = new List<BattleAnimKitController>();
 		public global::System.Action<float> OnUpdateWhenIdle { get; set; }
 		public global::System.Action OnBreakAll { get; set; }
 		public int EnemyPoint { get; set; }
@@ -389,6 +390,7 @@ namespace Elements.Battle.Core
 			unitController.GetCurrentSpineCtrl().Resume();
 			time = 0f;
 			unitController.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.GAME_START, -1, -1, -1, _isLoop: false);
+			battleManager.StartBattleStartBackgroundSpineAnimation();
 			unitController.AppendCoroutine(CreatePrefabWithTime(battleEffectData.GameStartEffects), ePauseType.SYSTEM);
 			unitController.AppendCoroutine(CreatePrefabWithTime(battleEffectData.AuraEffects, _isIdle: false, -1, _isAura: true), ePauseType.SYSTEM);
 			while (true)
@@ -1651,8 +1653,10 @@ namespace Elements.Battle.Core
 
 			BattleAnimKitController currentSpineCtrl = unitController.GetCurrentSpineCtrl();
 			TrackEntry current = currentSpineCtrl.state.GetCurrent(0);
-			if (!this.isIdleDamage)
+			bool wasIdleDamage = isIdleDamage;
+			if (!wasIdleDamage)
 			{
+				foreach (var foreground in ForegroundSpineList) foreground.SetTimeScale(0f);
 				if (current != null)
 				{
 					this.resumeTime = current.AnimationTime;
@@ -1691,6 +1695,7 @@ namespace Elements.Battle.Core
 
 					if (_pauseStopState)
 					{
+						if (!wasIdleDamage && currentSpineCtrl.AnimationName == text) isIdleDamage = false;
 						return;
 					}
 				}
@@ -1914,6 +1919,7 @@ namespace Elements.Battle.Core
 				}
 
 				currentSpineCtrl.SetTimeScale(1f);
+				foreach (var foreground in ForegroundSpineList) foreground.SetTimeScale(1f);
 			}
 
 			currentSpineCtrl.IsStopState = this.resumeIsStopState;

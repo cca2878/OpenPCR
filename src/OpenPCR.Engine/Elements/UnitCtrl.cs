@@ -19,6 +19,8 @@ namespace Elements
 {
 	public class UnitCtrl : FixedTransformMonoBehavior, ISingletonField, IUnitComponentContainer
 	{
+		public bool HasSpecialDie { get; set; }
+
 
 		[global::OpenPCR.Migration("bb230f22-d337-4335-8913-9f73bdfd9b0f")]
 		public bool JudgeCanPlayVoice(global::Elements.SoundManager.eVoiceType _voiceType, int _enemyVoiceId)
@@ -223,7 +225,9 @@ namespace Elements
 		public List<int> MainSkillIdList { get; set; } = new List<int>();
 		public List<int> SpecialSkillIdList { get; set; } = new List<int>();
 		public List<int> MainSkillEvolutionIdList { get; set; } = new List<int>();
+		public List<int> MainSkillRevolutionIdList { get; set; } = new List<int>();
 		public List<int> SpecialSkillEvolutionIdList { get; set; } = new List<int>();
+		public List<int> SpecialSkillRevolutionIdList { get; set; } = new List<int>();
 		public List<int> SubUnionBurstIdList { get; set; } = new List<int>();
 		public List<eAnimKitCharacterAnimeId> TreasureAnimeIdList { get; set; } = new List<eAnimKitCharacterAnimeId>();
 		private const float START_CAST_TIME_STAND_BY = 2.5f;
@@ -295,7 +299,8 @@ namespace Elements
 		public SkeletonRenderSeparator SkeletonRenderSeparator { get; set; }
 		public BattleAnimKitController UnitSpineCtrlModeChange { get; set; }
 		public bool IsRecreated { get; set; }
-		public bool MainSkill1Evolved { get; set; }
+		public SkillDefine.eSkillEvolutionType MainSkill1EvolutionType { get; set; }
+		public SkillDefine.eSkillEvolutionType MainSkill2EvolutionType { get; set; }
 
 		public float DeltaTimeForPause
 		{
@@ -394,6 +399,12 @@ namespace Elements
 		public Transform RotateCenter { get; set; }
 		[global::OpenPCR.ImplicitMigration("4390c36b-fdda-46e9-81bb-1e749892abab")] public Vector3 FixedCenterPos => new Vector3((IsLeftDir || IsForceLeftDirOrPartsBoss) ? (-fixedCenterPos.x) : fixedCenterPos.x, fixedCenterPos.y, fixedCenterPos.z);
 		private Vector3 fixedCenterPos { get; set; }
+		public bool HasCenterForDamageNumBone { get; set; }
+		public Bone CenterForDamageNumBone { get; set; }
+		private Vector3 fixedCenterForDamageNumPos { get; set; }
+		[global::OpenPCR.ImplicitMigration("7cc33e77-78bb-49dd-b1f8-715be7e95041")]
+		public Vector3 FixedCenterForDamageNumPos => !HasCenterForDamageNumBone ? FixedCenterPos :
+			new Vector3(IsLeftDir || IsForceLeftDirOrPartsBoss ? -fixedCenterForDamageNumPos.x : fixedCenterForDamageNumPos.x, fixedCenterForDamageNumPos.y, fixedCenterForDamageNumPos.z);
 		public Vector3 ColliderCenter { get; private set; }
 		public Vector3 ColliderSize { get; private set; }
 		public int CurrentSkillId { get; set; }
@@ -586,8 +597,10 @@ namespace Elements
 			AnimeIdDictionary = null;
 			MainSkillIdList = null;
 			MainSkillEvolutionIdList = null;
+			MainSkillRevolutionIdList = null;
 			SpecialSkillIdList = null;
 			SpecialSkillEvolutionIdList = null;
+			SpecialSkillRevolutionIdList = null;
 			SubUnionBurstIdList = null;
 			SpecialVoiceTimingData = null;
 			PrincessFormProcessor = null;
@@ -695,7 +708,7 @@ namespace Elements
 			ComponentParameter = new UnitComponentParameter(onHpChanged);
 			ComponentParameterClamped = new UnitComponentParameterClamped(battleManager.EnergyRecoveryRateMax,
 				IsBoss || (int)_data.MasterData.MoveSpeed == 0);
-			ComponentPassiveSkill = new UnitComponentPassiveSkill(this);
+			ComponentPassiveSkill = new UnitComponentPassiveSkill(this, singletonTree.Get<ConnectRankTempData>());
 			ComponentRelicSkill = new UnitComponentRelicSkill(this);
 			ComponentRelicPassiveSkill = new UnitComponentRelicPassiveSkill(this);
 			ComponentSearchArea = new UnitComponentSearchArea(this);
@@ -717,6 +730,8 @@ namespace Elements
 			SDSkin = UnitUtility.GetSetSkinNo(_data.UniqueData, UnitDefine.eSkinType.Sd, !IsPlayerUnit);
 			Rarity = _data.UniqueData.UnitRarity;
 			BattleRarity = _data.UniqueData.BattleRarity;
+			ConnectRank = _data.UniqueData.ConnectRank;
+			ConnectRankLimit = _data.UniqueData.ConnectRankLimit;
 			IconSkin = UnitUtility.GetSetSkinNo(_data.UniqueData, UnitDefine.eSkinType.Icon, false, null);
 			PromotionLevel = _data.UniqueData.PromotionLevel;
 			PrefabId = _data.MasterData.PrefabId;
@@ -740,9 +755,10 @@ namespace Elements
 			TalentIds = masterDataManager.masterUnitTalent.GetTalentIdsAsc(OriginalUnitId);
 			RoleId = masterDataManager.masterUnitRoleData.GetOrInvalidRoleId(OriginalUnitId);
 			ComponentPassiveSkill.SetEnhanceData(_extraEnhanceParameterContainer.TeamEnhanceParameter);
-			var labyrinthEnhance = _extraEnhanceParameterContainer.LabyrinthEnhanceParameter;
-			ComponentPassiveSkill.SetContentsEnhanceData(labyrinthEnhance);
-			ComponentRelicPassiveSkill.SetTeamEnhanceData(labyrinthEnhance);
+			ComponentPassiveSkill.SetConnectRankStatus(_data, battleManager.GetSystemId(), battleManager.IsEnhanceTargetUnit);
+			var contentEnhance = _extraEnhanceParameterContainer.ContentEnhanceParameter;
+			ComponentPassiveSkill.SetContentsEnhanceData(contentEnhance);
+			ComponentRelicPassiveSkill.SetTeamEnhanceData(contentEnhance);
 			if (_summonType != SummonAction.eSummonType.NONE)
 			{
 				SummonType = _summonType;
@@ -800,6 +816,8 @@ namespace Elements
 			UnitSpineCtrl.AnimationName = UnitSpineCtrl.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.IDLE);
 			UnitSpineCtrl.transform.localScale = rightDirScale;
 			fixedCenterPos = Vector3.Scale(new Vector3(CenterBone.worldX, CenterBone.worldY, 0f), UnitSpineCtrl.transform.lossyScale);
+			if (HasCenterForDamageNumBone)
+				fixedCenterForDamageNumPos = Vector3.Scale(new Vector3(CenterForDamageNumBone.worldX, CenterForDamageNumBone.worldY, 0f), UnitSpineCtrl.transform.lossyScale);
 			FixedStatePos = Vector3.Scale(new Vector3(StateBone.worldX, StateBone.worldY, 0f), UnitSpineCtrl.transform.lossyScale);
 			// FX slot separation feeds mesh rendering, child shaders and result sorting only.
 			// Skeleton bones, attachments, animation events and combat geometry remain live.
@@ -966,7 +984,9 @@ namespace Elements
 			MainSkillIdList = _data.SkillData.MainSkillIds;
 			SpecialSkillIdList = _data.SkillData.SpSkillIds;
 			SpecialSkillEvolutionIdList = _data.SkillData.SpSkillEvolutionIds;
+			SpecialSkillRevolutionIdList = _data.SkillData.SpSkillRevolutionIds;
 			MainSkillEvolutionIdList = _data.SkillData.MainSkillEvolutionIds;
+			MainSkillRevolutionIdList = _data.SkillData.MainSkillRevolutionIds;
 			SubUnionBurstIdList = _data.SkillData.SubUnionBurstIds;
 			int num7 = _data.SkillData.UnionBurstEvolutionIds[0];
 			if (num7 != 0 && SkillLevels[num7] != 0)
@@ -1197,8 +1217,14 @@ namespace Elements
 			index = data.MainSkillIds.FindIndex(skillId => skillId == _baseSkillId);
 			if (index >= 0)
 			{
-				int evolved = data.MainSkillEvolutionIds[index];
-				if (evolved != 0 && SkillLevels[evolved] != 0) return SkillLevels[evolved];
+				if (index < data.MainSkillRevolutionIds.Count && data.MainSkillRevolutionIds[index] != 0 &&
+					SkillLevels.TryGetValue(data.MainSkillRevolutionIds[index], out int specialized) && specialized != 0)
+					throw new global::OpenPCR.OutOfBoundaryException("Specialized main skill as SP skill base");
+				if (index < data.MainSkillEvolutionIds.Count)
+				{
+					int evolved = data.MainSkillEvolutionIds[index];
+					if (evolved != 0 && SkillLevels[evolved] != 0) return SkillLevels[evolved];
+				}
 			}
 			index = data.ExSkillIds.FindIndex(skillId => skillId == _baseSkillId);
 			if (index >= 0)
@@ -1816,6 +1842,8 @@ namespace Elements
 		public int Rarity { get; private set; }
 		public int BattleRarity { get; private set; }
 		public ePromotionLevel PromotionLevel { [global::OpenPCR.Migration("befe1457-77d2-4044-be99-04bb058d61c6")] get; [global::OpenPCR.Migration("60d4e13c-cb52-4d07-83d8-369b3b44bd78")] private set; }
+		public int ConnectRank { get; private set; }
+		public int ConnectRankLimit { get; private set; }
 		public float AtkRecastTime { get; private set; }
 		public List<int> TalentIds { get; private set; }
 		public int RoleId { get; private set; }

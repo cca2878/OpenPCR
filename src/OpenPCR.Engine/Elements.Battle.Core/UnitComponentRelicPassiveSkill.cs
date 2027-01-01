@@ -4,7 +4,7 @@ namespace Elements.Battle.Core
 {
 	public class UnitComponentRelicPassiveSkill : UnitComponentBase
 	{
-		private LabyrinthEnhanceParameter enhanceParameter;
+		private ContentEnhanceParameter enhanceParameter;
 		private UnitComponentParameter componentParameter;
 
 		[global::OpenPCR.Migration("2dd7d24a-8919-4385-9845-c009c0e754e7")]
@@ -19,7 +19,7 @@ namespace Elements.Battle.Core
 		}
 
 		[global::OpenPCR.Migration("d39a4df7-80f1-4194-9434-dcda0d89082e")]
-		public void SetTeamEnhanceData(LabyrinthEnhanceParameter _enhanceParameter)
+		public void SetTeamEnhanceData(ContentEnhanceParameter _enhanceParameter)
 		{
 			enhanceParameter = _enhanceParameter;
 		}
@@ -30,7 +30,7 @@ namespace Elements.Battle.Core
 			if (enhanceParameter != null)
 			{
 				bool immutableMaxHp = unitController.IsClanBattleOrSekaiEnemy;
-				foreach (var parameter in enhanceParameter.LabyrinthRelicPassiveParameter)
+				foreach (var parameter in enhanceParameter.RelicPassiveParameter)
 				{
 					componentParameter.ApplyEnhanceValue(parameter.Key, parameter.Value, _isFirst,
 						immutableMaxHp, UnitDefine.eParameterEnhanceType.RELIC);

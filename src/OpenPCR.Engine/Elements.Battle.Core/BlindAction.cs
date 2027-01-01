@@ -34,10 +34,10 @@ namespace Elements.Battle.Core
 		{
 			base.ExecAction(_source, _target, _num, _sourceActionController, _skill, _starttime, _enabledChildAction, _valueDictionary);
 			float roll = BattleManager.Random(0f, 1f);
-			float chance = BattleUtil.CalcDodgeByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction,
+			float chance = BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction,
 				(float)_valueDictionary[eValueNumber.VALUE_3] * 0.01f);
 			bool hit = BattleUtil.LessThanOrApproximately(roll, chance);
-			if (hit | _target.Owner.ComponentAbnormal.IsForceHit(eActionType.BLIND, ActionDetail2))
+			if (hit | _target.Owner.ComponentAbnormal.TryUseForceHit(eActionType.BLIND, ActionDetail2))
 			{
 				AppendIsAlreadyExeced(_target.Owner, _num);
 				_target.Owner.ComponentAbnormal.SetAbnormalState(_source, AbnormalStateDic[(eBlindType)ActionDetail2],

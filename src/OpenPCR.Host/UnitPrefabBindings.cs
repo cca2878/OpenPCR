@@ -90,7 +90,7 @@ internal sealed class UnitPrefabBindings
 			bossParts.Add(part);
 		}
 		unit.BossPartsList = bossParts;
-		foreach (string name in new[] { "UnionBurstList", "MainSkillList", "SpecialSkillList", "SpecialSkillEvolutionList", "UnionBurstEvolutionList", "MainSkillEvolutionList", "SubUnionBurstList" }) RuntimeBinding.Set(controller, name, new List<Skill>());
+		foreach (string name in new[] { "UnionBurstList", "MainSkillList", "SpecialSkillList", "SpecialSkillEvolutionList", "UnionBurstEvolutionList", "MainSkillEvolutionList", "MainSkillRevolutionList", "SpecialSkillRevolutionList", "SubUnionBurstList" }) RuntimeBinding.Set(controller, name, new List<Skill>());
 		foreach (var source in tree.Slots.Where(slot => slot.SlotName != SlotName.AttackDetail).OrderBy(slot => slot.Ordinal))
 		{
 			var skill = ReadSkill(tree.PrefabId, source);

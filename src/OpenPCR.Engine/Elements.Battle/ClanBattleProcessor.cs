@@ -205,7 +205,7 @@ namespace Elements.Battle
 		{
 			UnitParameter first = tempData.BattleStageData.CurrentBattleWaves[_waveIndex].First();
 			MasterExtraEffectData.ExtraEffectData effect = ManagerSingleton<MasterDataManager>.Instance.masterExtraEffectData.SearchExtraEffectList(battleCategory, first.UniqueData.Id, 0);
-			return CreateExtraEffectEnemy(effect);
+			return createExtraEffectEnemy(effect);
 		}
 
 		[global::OpenPCR.Migration("e6cd84bc-d663-4c7d-a4c7-728fc2a258d5")]
@@ -213,7 +213,7 @@ namespace Elements.Battle
 		{
 			UnitCtrl boss = battleManager.GetBossUnit();
 			MasterExtraEffectData.ExtraEffectData effect = ManagerSingleton<MasterDataManager>.Instance.masterExtraEffectData.SearchExtraEffectList(battleCategory, boss.OriginalUnitId, 0);
-			return CreateBonusEnemyDatas(effect, _timing);
+			return createBonusEnemyDatas(effect, _timing);
 		}
 
 		[global::OpenPCR.Migration("1ea71b19-1922-4838-a462-194938d0c19f")]

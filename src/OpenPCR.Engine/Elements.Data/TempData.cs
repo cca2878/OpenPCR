@@ -145,7 +145,7 @@ namespace Elements.Data
 			public global::Elements.BossInfo CurrentClanBattleBossInfo { [global::OpenPCR.Migration("636f64ff-3838-45cf-b0d3-6f326270f110")] get => currentClanBattleBossInfo; set => currentClanBattleBossInfo = value; }
 			public TeamEnhanceParameter UnitTeamEnhanceInfo { get; set; }
 			public TeamEnhanceParameter EnemyTeamEnhanceInfo { get; set; }
-			public LabyrinthEnhanceParameter LabyrinthEnhanceParameter { get; set; }
+			public ContentEnhanceParameter ContentEnhanceParameter { get; set; }
 
 			public BattleStage()
 			{

@@ -47,7 +47,10 @@ public sealed partial class GrowthCalculator
 	[global::OpenPCR.Migration("f8240d2e-aa10-4596-a940-33575a5e139b")]
 	private static double AddPowerSkill(double total, SkillLevelInfo skill, GrowthMasterData.Row coefficient, string prefix)
 	{
-		if (!SkillDefine.IsEvolutionSkill(skill.SkillId)) return total + skill.SkillLevel;
+		var evolution = SkillDefine.CalcEvolutionSkillType(skill.SkillId);
+		if (prefix != "ub" && evolution == SkillDefine.eSkillEvolutionType.REVOLUTION)
+			throw new OutOfBoundaryException("Power for a specialized main skill");
+		if (evolution != SkillDefine.eSkillEvolutionType.EVOLUTION) return total + skill.SkillLevel;
 		total += skill.SkillLevel * DecimalDouble(coefficient.Float(prefix + "_evolution_slv_coefficient"));
 		return total + coefficient.Int(prefix + "_evolution_coefficient");
 	}

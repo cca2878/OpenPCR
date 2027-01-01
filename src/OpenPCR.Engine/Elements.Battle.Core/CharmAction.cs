@@ -23,8 +23,8 @@ namespace Elements.Battle.Core
 			if (_target.Owner.ComponentState.ModeChangeUnableStateBarrier || _target.Owner.ComponentState.TriggerStealthUnableStateBarrier)
 				return;
 			float random = Elements.Battle.BattleManager.Random(0f, 1f);
-			float dodge = BattleUtil.CalcDodgeByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, (float)_valueDictionary[eValueNumber.VALUE_3]);
-			bool forceHit = _target.Owner.ComponentAbnormal.IsForceHit(eActionType.CHARM, ActionDetail1);
+			float dodge = BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, (float)_valueDictionary[eValueNumber.VALUE_3]);
+			bool forceHit = _target.Owner.ComponentAbnormal.TryUseForceHit(eActionType.CHARM, ActionDetail1);
 			if (random < dodge || forceHit)
 			{
 				AppendIsAlreadyExeced(_target.Owner, _num);

@@ -13,46 +13,88 @@ namespace Elements.Battle.Core
 		private MasterDataManager masterDataManager;
 		private MasterRelicActionExecTime masterRelicActionExecTime;
 		private MasterSkillData masterSkillData;
+		[global::OpenPCR.ImplicitMigration("d401f408-b5bc-473a-a6e8-c5f5345f366b")]
 		public int ExecSkillReaminCount => execSkillQueue.Count;
 
 		[global::OpenPCR.Migration("db4ff7c8-73f3-4698-8cc2-a4722c45e1d4")]
-		public RelicSkillData(UnitCtrl _unitController, int _effectGroupId)
+		public RelicSkillData(UnitCtrl _unitController, int _effectGroupId, eRelicContentType _relicContentType)
 		{
 			unitController = _unitController;
 			masterDataManager = ManagerSingleton<MasterDataManager>.Instance;
 			masterRelicActionExecTime = masterDataManager.masterRelicActionExecTime;
 			masterSkillData = masterDataManager.masterSkillData;
-			sortedSkillQueue = createSortedSkillList(_effectGroupId, unitController.UnitActionController);
+			var controller = unitController.UnitActionController;
+			var effects = getEffectIds(_effectGroupId, _relicContentType);
+			var master = getRelicEffectMaster(_relicContentType);
+			sortedSkillQueue = createSortedSkillList(effects, master, controller);
 		}
 
 		[global::OpenPCR.Migration("74620068-aafc-456a-b695-e622dc487425")]
-		private Queue<(float, Skill)> createSortedSkillList(int _effctGroupId, UnitActionController _actionController)
+		private Queue<(float, Skill)> createSortedSkillList(List<int> _effectIds, IMasterRelicEffect _relicEffectMaster, UnitActionController _actionController)
 		{
-			var effectIds = masterDataManager.masterLabyrinthRelicEffectGroup.Get(_effctGroupId).EffectIdList;
 			var timings = masterDataManager.masterRelicSkillExecTime;
 			var skills = new List<(float execTime, Skill skill)>();
-			foreach (int effectId in effectIds)
+			for (int i = 0; i < _effectIds.Count; i++)
 			{
-				var effect = masterDataManager.masterLabyrinthRelicEffect.Get(effectId);
-				if (effect.effect_type != 1) continue;
+				var effect = _relicEffectMaster.GetCommon(_effectIds[i]);
+				if (effect.effect_type != (int)LabyrinthDefine.eRelicEffectType.BATTLE_SKILL) continue;
 				var skill = new Skill();
 				var data = masterSkillData.Get(effect.effect_value_1);
+				global::OpenPCR.SkillInputValidation.RequireSlots(data.SkillId, data.ActionIds, data.DependedIds);
 				skill.SkillId = data.SkillId;
-				foreach (var action in data.ActionDataList)
-					skill.ActionParameters.Add(createActionParameter(action));
+				for (int j = 0; j < data.ActionDataList.Count; j++)
+					skill.ActionParameters.Add(createActionParameter(data.ActionDataList[j]));
 				_actionController.DependActionSolve(skill);
 				_actionController.InitializeAction(skill);
 				_actionController.ExecActionOnStart(skill);
 				skill.SetLevel(effect.effect_value_2);
-				foreach (var timing in timings.GetListWithSkillIdOrderByIdAsc(skill.SkillId))
-					skills.Add(((float)timing.exec_time, skill));
+				var schedule = timings.GetListWithSkillIdOrderByIdAsc(skill.SkillId);
+				for (int j = 0; j < schedule.Count; j++)
+					addExecTimingListForSkill(ref skills, skill, schedule[j]);
 			}
 			return new Queue<(float, Skill)>(skills.OrderBy(value => value.execTime));
+		}
+
+		[global::OpenPCR.Migration("259cb404-b3f0-4e76-bdd4-0e8b74906554")]
+		private void addExecTimingListForSkill(ref List<(float ExecTime, Skill Skill)> _skillTimingList, Skill _skill, MasterRelicSkillExecTime.RelicSkillExecTime _master)
+		{
+			_skillTimingList.Add(((float)_master.exec_time, _skill));
+			if (_master.repeat_count != 0)
+				throw new global::OpenPCR.OutOfBoundaryException($"Repeated relic skill timing is unsupported: skill_id={_master.skill_id}, repeat_count={_master.repeat_count}.");
+		}
+
+		[global::OpenPCR.Migration("d95076a7-abb9-4f4f-bd82-db6e55d26af0")]
+		private List<int> getEffectIds(int _effectGroupId, eRelicContentType _relicContentType)
+		{
+			switch (_relicContentType)
+			{
+				case eRelicContentType.LABYRINTH:
+					return masterDataManager.masterLabyrinthRelicEffectGroup.Get(_effectGroupId).EffectIdList;
+				case eRelicContentType.INVASION:
+					throw new global::OpenPCR.OutOfBoundaryException("Invasion relic effect groups are unsupported.");
+				default:
+					return new List<int>();
+			}
+		}
+
+		[global::OpenPCR.Migration("c95b9381-e1cd-445a-8ddd-f45219db8d24")]
+		private IMasterRelicEffect getRelicEffectMaster(eRelicContentType _type)
+		{
+			switch (_type)
+			{
+				case eRelicContentType.LABYRINTH:
+					return masterDataManager.masterLabyrinthRelicEffect;
+				case eRelicContentType.INVASION:
+					throw new global::OpenPCR.OutOfBoundaryException("Invasion relic effects are unsupported.");
+				default:
+					return null;
+			}
 		}
 
 		[global::OpenPCR.Migration("45816515-4974-453c-be55-1bb9da4247c3")]
 		private ActionParameter createActionParameter(MasterSkillAction.SkillAction _action)
 		{
+			global::OpenPCR.SkillInputValidation.RequireAction(_action.action_id, _action.action_type, _action.action_detail_1, _action.action_value_3);
 			var action = (ActionParameter)Activator.CreateInstance(SkillDefine.SkillActionTypeDictionary[(eActionType)_action.action_type]);
 			action.TargetSort = (PriorityPattern)_action.target_type;
 			action.TargetNth = _action.target_number;

@@ -26,6 +26,33 @@ internal static class GrowthFormulaTests
 
 		using (var fixture = new Fixture())
 		{
+			fixture.Table("labyrinth_difficulty_data", "difficulty");
+			fixture.Row("labyrinth_difficulty_data", ("difficulty", 1));
+			fixture.Table("labyrinth_difficulty_enemy_data", ["difficulty", .. Enumerable.Range(1, 5).Select(i => "enemy_id_" + i)]);
+			fixture.Row("labyrinth_difficulty_enemy_data", ("difficulty", 1));
+			fixture.Table("labyrinth_relic", "relic_id", "relic_mark_id", "relic_mark_count", "effect_group_id");
+			fixture.Row("labyrinth_relic", ("relic_id", 1), ("effect_group_id", 1));
+			fixture.Table("labyrinth_relic_effect_group", ["effect_group_id", .. Enumerable.Range(1, 5).Select(i => "effect_id_" + i)]);
+			fixture.Row("labyrinth_relic_effect_group", ("effect_group_id", 1), ("effect_id_1", 1), ("effect_id_2", 2), ("effect_id_3", 3));
+			fixture.Table("labyrinth_relic_effect", "effect_id", "effect_type", "effect_value_1", "effect_value_2", "effect_value_3", "effect_value_4");
+			foreach (int id in new[] { 1, 2 })
+				fixture.Row("labyrinth_relic_effect", ("effect_id", id), ("effect_type", 14), ("effect_value_1", 2), ("effect_value_2", 1500000000));
+			fixture.Row("labyrinth_relic_effect", ("effect_id", 3), ("effect_type", 14), ("effect_value_1", 4), ("effect_value_2", 1500000000), ("effect_value_3", 30), ("effect_value_4", 2));
+			fixture.Table("labyrinth_relic_mark_effect", "relic_mark_id");
+			fixture.Table("skill_action", "action_type");
+			fixture.Table("labyrinth_enhance_node", "node_id", "effect_id");
+			fixture.Table("labyrinth_enhance_data", "effect_id", "effect_type", "effect_value_1");
+			fixture.Row("labyrinth_enhance_data", ("effect_id", 1), ("effect_type", 2), ("effect_value_1", 1500000000));
+			foreach (int id in new[] { 1, 2 }) fixture.Row("labyrinth_enhance_node", ("node_id", id), ("effect_id", 1));
+			using var growth = fixture.Calculator();
+			var mode = growth.PrepareLabyrinthMode(new(1, 3, [], [new(1, 0, 0)], [1, 2]));
+			Check(mode.Reinforcement[eParamType.TALENT_BONUS], 3000000000L, "Labyrinth node values must accumulate in Int64.");
+			Check(mode.RelicPassive[(eParamType)2], 3000000000L, "Labyrinth passive sums must accumulate in Int64.");
+			Check(mode.RelicPassive[(eParamType)4], (long)unchecked(1500000000 * 2), "A capped relic product must wrap in Int32 before sign-extension.");
+		}
+
+		using (var fixture = new Fixture())
+		{
 			fixture.Row("unit_promotion_status", ("unit_id", UnitId), ("promotion_level", 2), ("dodge", 16777217d));
 			fixture.Row("unit_promotion_status", ("unit_id", UnitId), ("promotion_level", 3), ("dodge", Large));
 			fixture.Row("unit_rarity", ("unit_id", UnitId), ("rarity", 1), ("dodge", 5d), ("dodge_growth", 0d));
@@ -105,15 +132,23 @@ internal static class GrowthFormulaTests
 			summon.SetSkillLevel(10);
 			owner.UniqueData.SetUnionBurst([summon]);
 			var curves = Enumerable.Repeat(new PreparedGrowthCurve(0, 0, 0, 0, 0), 17).ToArray();
-			var definition = new SummonDefinition(101, 444, [new(0, 7), new(202, 10)], 0, 201,
+			var definition = new SummonDefinition(101, 444, [new(0, 7, 201), new(202, 10, 212)],
 				[], 0, null, null, new() { [(5, 9)] = curves });
 			var products = new PreparedParameterProducts(new() { [101] = definition }, new() { [333] = [new(101, 0)] }, new());
-			var plain = products.CalculateSummon(owner, 101, 15, equipment: false, evolved: false).Unique.MainSkill.Single();
+			const SkillDefine.eSkillEvolutionType normal = SkillDefine.eSkillEvolutionType.NORMAL;
+			const SkillDefine.eSkillEvolutionType evolution = SkillDefine.eSkillEvolutionType.EVOLUTION;
+			var plain = products.CalculateSummon(owner, 101, 15, false, normal, normal).Unique.MainSkill.Single();
 			Check((plain.SkillId, plain.SkillLevel), (202, 0), "Skipping slot one must not promote slot two.");
-			var evolved = products.CalculateSummon(owner, 101, 15, equipment: false, evolved: true).Unique.MainSkill;
+			var evolved = products.CalculateSummon(owner, 101, 15, false, evolution, normal).Unique.MainSkill;
 			Check(evolved.Count, 2, "Select the evolved main skill before dropping empty slots.");
 			Check((evolved[0].SkillId, evolved[0].SkillLevel), (201, 15), "Slot one uses the evolved ID and summon level.");
 			Check((evolved[1].SkillId, evolved[1].SkillLevel), (202, 0), "Slot two keeps its own unlock rank.");
+			var second = products.CalculateSummon(owner, 101, 15, false, normal, evolution).Unique.MainSkill.Single();
+			Check((second.SkillId, second.SkillLevel), (212, 0), "Slot two evolves independently and retains its own unlock rank.");
+			bool rejected = false;
+			try { products.CalculateSummon(owner, 101, 15, false, normal, SkillDefine.eSkillEvolutionType.REVOLUTION); }
+			catch (OpenPCR.OutOfBoundaryException) { rejected = true; }
+			Check(rejected, true, "An unsupported summon skill form must be rejected.");
 		}
 		return assertions;
 	}

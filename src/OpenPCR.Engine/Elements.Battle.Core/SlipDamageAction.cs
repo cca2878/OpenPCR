@@ -25,7 +25,8 @@ namespace Elements.Battle.Core
 				{ (eSlipDamageType)4, (eAbnormalState)32 }, { (eSlipDamageType)5, (eAbnormalState)37 },
 				{ (eSlipDamageType)6, (eAbnormalState)40 }, { (eSlipDamageType)7, (eAbnormalState)59 },
 				{ (eSlipDamageType)8, (eAbnormalState)60 }, { (eSlipDamageType)9, (eAbnormalState)69 },
-				{ (eSlipDamageType)11, (eAbnormalState)80 }
+				{ (eSlipDamageType)11, (eAbnormalState)80 },
+				{ eSlipDamageType.STACKABLE_SLIP, eAbnormalState.STACKABLE_SLIP }
 			};
 		}
 
@@ -43,6 +44,8 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("65f280f4-e973-4902-88f4-025a74993831")]
 		public override void ExecAction(UnitCtrl _source, BasePartsData _target, int _num, UnitActionController _sourceActionController, Skill _skill, float _starttime, Dictionary<int, bool> _enabledChildAction, Dictionary<eValueNumber, double> _valueDictionary)
 		{
+			if ((eSlipDamageType)ActionDetail1 == eSlipDamageType.STACKABLE_SLIP)
+				throw new global::OpenPCR.OutOfBoundaryException("Unsupported STACKABLE_SLIP");
 			base.ExecAction(_source, _target, _num, _sourceActionController, _skill, _starttime, _enabledChildAction, _valueDictionary);
 			if (ActionDetail3 != 0)
 				EnergyChargeMultiple = (double)ActionDetail3 / -100.0 + 1.0;
@@ -51,8 +54,8 @@ namespace Elements.Battle.Core
 			bool cancel = ActionDetail2 == 2 && BattleUtil.LessThanOrApproximately(
 				_valueDictionary[eValueNumber.VALUE_7] / 100.0,
 				(double)(long)owner.ComponentParameter.Hp / (double)(long)owner.ComponentParameter.MaxHp);
-			float chance = BattleUtil.CalcDodgeByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f);
-			bool forceHit = _target.Owner.ComponentAbnormal.IsForceHit(eActionType.SLIP_DAMAGE, ActionDetail1);
+			float chance = BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f);
+			bool forceHit = _target.Owner.ComponentAbnormal.TryUseForceHit(eActionType.SLIP_DAMAGE, ActionDetail1);
 			if (cancel || (roll >= chance && !forceHit))
 			{
 				var executed = AlreadyExecedData[_target.Owner][_num];

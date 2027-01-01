@@ -6,6 +6,8 @@ namespace Elements.Battle.Core
 {
 	public class AbnormalStateCategoryData
 	{
+		public int StackNum { get; set; }
+
 		public bool DisableBySwitch { get; set; }
 		public global::Elements.Battle.Core.eAbnormalState SwitchingAbnormalState { get; set; }
 		public double SubValue { get; set; }

@@ -8,6 +8,7 @@ namespace Elements
 		public global::System.Boolean IsSlot { get; private set; }
 		public global::System.Int32 EnhancementPt { get; private set; }
 		public global::System.Int32 Rank { get; private set; }
+		public bool IsSpecialized { get; private set; }
 
 		public EquipSlotLight()
 		{
@@ -19,6 +20,7 @@ namespace Elements
 			IsSlot = false;
 			EnhancementPt = 0;
 			Rank = 0;
+			IsSpecialized = false;
 		}
 	}
 }

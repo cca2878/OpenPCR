@@ -141,7 +141,8 @@ public sealed partial class BattleSession : IDisposable
 		accountGrowth.Bind(account);
 		BattleEnvironmentInputs.BindAccountBattleInputs(account, definition, clock.InitialFrame.FrameCount);
 		parameterOwner = md.Manager;
-		PreparedParameters.Bind(parameterOwner, (owner, id, level, equipment, evolved) => parameterProducts.CalculateSummon(owner, id, level, equipment, evolved).CreateParameter(md), id => parameterProducts.Enemy(id).CreateParameter(md),
+		PreparedParameters.Bind(parameterOwner, (owner, id, level, equipment, main1, main2) =>
+			parameterProducts.CalculateSummon(owner, id, level, equipment, (SkillDefine.eSkillEvolutionType)main1, (SkillDefine.eSkillEvolutionType)main2).CreateParameter(md), id => parameterProducts.Enemy(id).CreateParameter(md),
 			(unique, isSupport) =>
 			{
 				var data = (UnitData)unique;
@@ -212,6 +213,7 @@ public sealed partial class BattleSession : IDisposable
 		// Host bootstrap replacing the out-of-boundary Yggdrasil.setupTree: the root, the
 		// BattleManager node and the child nodes whose battle consumers resolve through it.
 		var root = new SingletonNode();
+		root.AddInstance(new ConnectRankTempData());
 		Set(typeof(BaseSingletonTree), "rootNode", root);
 		Set(typeof(BaseSingletonTree), "dicNode", new Dictionary<string, SingletonNode> { { "Root", root } });
 		var tree = Yggdrasil<BattleManager>.Create();
@@ -636,7 +638,7 @@ public sealed partial class BattleSession : IDisposable
 		if (logging.Enabled != accountLogEnabled) throw new NotSupportedException("Captured log switches change the Awake log-enable result.");
 		// Native scene entry: ViewBattle starts the manager's coroutineStartProcess.
 		PreparedBattleResultOutput.BindObservationSource(outputOwner, () => new(state.EngineFrame, (int)bm.FrameCount, bm.CurrentWave, (int)bm.GameState, (int)bm.BattleResult, bm.GetMiliLimitTime()));
-		bm.Init(view);
+		bm.Init(view, System.Threading.CancellationToken.None);
 		// Match UnitUiCtrl's rarity-six identity conversion and prepare operations before startup checkpoints.
 		state.PlayerInputs = new BattlePlayerInputs(stage.Stage.BattleTimeLimit,
 			players.Select(unit => UnitUtility.GetConversionUnit(unit.Unique.Id, unit.DeckRarity)).ToArray(), execution);

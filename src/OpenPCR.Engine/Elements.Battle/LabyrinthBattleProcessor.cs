@@ -42,7 +42,7 @@ namespace Elements.Battle
 		public override List<UnitParameter> GetGenerateExtraEffectEnemy(int _waveIndex)
 		{
 			var effect = ManagerSingleton<MasterDataManager>.Instance.masterExtraEffectData.SearchExtraEffectList(eBattleCategory.LABYRINTH, tempData.SelectedQuestId, 0);
-			var result = CreateExtraEffectEnemy(effect);
+			var result = createExtraEffectEnemy(effect);
 			result.AddRange(Elements.Utility.LabyrinthUtility.CreateDifficultyEnemeyParameter(labyrinthTempData.Difficulty));
 			return result;
 		}
@@ -50,7 +50,7 @@ namespace Elements.Battle
 		public override List<BattleManager.BonusEnemyData> GetExtraEffectEnemyData(BattleDefine.eExtraEffectExecTiming _timing)
 		{
 			var effect = ManagerSingleton<MasterDataManager>.Instance.masterExtraEffectData.SearchExtraEffectList(eBattleCategory.LABYRINTH, tempData.SelectedQuestId, 0);
-			var result = CreateBonusEnemyDatas(effect, _timing);
+			var result = createBonusEnemyDatas(effect, _timing);
 			result.AddRange(Elements.Utility.LabyrinthUtility.CreateDifficultyBonusEnemyData(labyrinthTempData.Difficulty, _timing, battleManager.EnemyList));
 			return result;
 		}

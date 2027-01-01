@@ -81,7 +81,7 @@ namespace Elements
 				{
 					base.transform.localScale = Vector3.one * defaultScale * _scale / battleCameraEffect.CurrentZoom;
 				}
-				base.transform.position = _unitctrl.GetBottomTransformPosition() + _unitctrl.GetFixedCenterPos() + offset + (flag ? battleCameraEffect.ShakePosition : (-battleCameraEffect.ZoomPos + new Vector3(0f, -9.259259f, 0f)));
+				base.transform.position = _unitctrl.GetBottomTransformPosition() + _unitctrl.GetFixedCenterPos(_isDamageNum: true) + offset + (flag ? battleCameraEffect.ShakePosition : (-battleCameraEffect.ZoomPos + new Vector3(0f, -9.259259f, 0f)));
 				if (!flag)
 				{
 					base.transform.position *= 1f / battleCameraEffect.CurrentZoom;

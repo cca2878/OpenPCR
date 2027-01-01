@@ -619,6 +619,12 @@ namespace Elements
 			battleManager.AppendCoroutine(cr, pauseType, unit);
 		}
 
+		[global::OpenPCR.Migration("5f1451a9-1a3f-406c-828b-2b2e3cc50e0e")]
+		public void StopSeImmediately()
+		{
+			global::OpenPCR.Presentation.Noop();
+		}
+
 		[global::OpenPCR.Migration("5501a949-dbd7-4c03-a2c1-fb3d52a4c9b4")]
 		public void PlaySe(int soundUnitId, bool isEnemySide)
 		{

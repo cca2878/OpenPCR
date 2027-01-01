@@ -8,6 +8,27 @@ namespace Elements
 {
 	public class BattleDefine
 	{
+		public static readonly Color DEFAULT_BLACK_OUT_COLOR = new Color(0f, 0f, 0f, 0.960784316f);
+		public static readonly Color UB_SKIP_BLACK_OUT_COLOR = new Color(0f, 0f, 0f, 0f);
+
+		[global::OpenPCR.Migration("8f9cedff-45b6-49be-b716-772a18fa06b6")]
+		public static eRelicContentType ConvertBattleCategoryToRelicContentType(eBattleCategory _battleCategory)
+		{
+			switch (_battleCategory)
+			{
+				case eBattleCategory.LABYRINTH:
+				case eBattleCategory.LABYRINTH_EX:
+					return eRelicContentType.LABYRINTH;
+				case eBattleCategory.INVASION_SINGLE:
+				case eBattleCategory.INVASION_SINGLE_REHEARSAL:
+				case eBattleCategory.INVASION_TRIPLE:
+				case eBattleCategory.INVASION_TRIPLE_REHEARSAL:
+					return eRelicContentType.INVASION;
+				default:
+					return eRelicContentType.INVALID_VALUE;
+			}
+		}
+
 		public const string BATTLE_LOGIC_VERSION = "4";
 		public const int ARENA_BG_ID = 100001;
 		public const int GRANDARENA_BG_ID = 100002;
@@ -744,7 +765,7 @@ namespace Elements
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)27,
-					(eSE)188
+					eSE.BTL_HIT_DUALSWORD_1
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)28,
@@ -764,27 +785,27 @@ namespace Elements
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)33,
-					(eSE)189
+					eSE.BTL_HIT_SLINGSHOT_1
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)34,
-					(eSE)190
+					eSE.BTL_HIT_GLORY_1
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)35,
-					(eSE)191
+					eSE.BTL_HIT_CROSSBOW_1
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)36,
-					(eSE)192
+					eSE.BTL_HIT_HORN_1
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)37,
-					(eSE)193
+					eSE.BTL_HIT_PEN_1
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)38,
-					(eSE)194
+					eSE.BTL_HIT_AX_2
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)39,
@@ -804,19 +825,19 @@ namespace Elements
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)43,
-					(eSE)195
+					eSE.BTL_HIT_WING
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)44,
-					(eSE)196
+					eSE.BTL_HIT_AMES
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)45,
-					(eSE)197
+					eSE.BTL_HIT_KAISER
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)46,
-					(eSE)198
+					eSE.BTL_HIT_MITSUKI_NY
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)48,
@@ -824,15 +845,15 @@ namespace Elements
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)49,
-					(eSE)199
+					eSE.BTL_HIT_MISORA
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)51,
-					(eSE)200
+					eSE.BTL_HIT_VIKALA
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)54,
-					(eSE)201
+					eSE.BTL_HIT_WATER_GUN
 				},
 				{
 					(SystemIdDefine.eWeaponSeType)55,

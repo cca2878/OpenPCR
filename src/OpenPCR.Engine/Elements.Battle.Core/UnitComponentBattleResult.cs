@@ -10,6 +10,9 @@ namespace Elements.Battle.Core
 {
 	public class UnitComponentBattleResult : UnitComponentBase, ISingletonField
 	{
+		private Vector3 resultBaseUnitScale = Vector3.one;
+		private readonly Dictionary<SkillEffectCtrl, Vector3> resultBaseAuraScaleMap = new Dictionary<SkillEffectCtrl, Vector3>();
+
 		private float scaleValue { get; set; }
 		private float scaleForGuest { get; set; } = 1f;
 		private float resultMoveDistance { get; set; }

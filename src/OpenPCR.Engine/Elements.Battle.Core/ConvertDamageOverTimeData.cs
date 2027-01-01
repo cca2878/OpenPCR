@@ -6,6 +6,8 @@ namespace Elements.Battle.Core
 {
 	public class ConvertDamageOverTimeData
 	{
+		public eStateIconType IconType { get; set; }
+
 		public bool Enable { get; set; }
 		public double Timer { get; set; }
 		public UnitCtrl Target { get; set; }

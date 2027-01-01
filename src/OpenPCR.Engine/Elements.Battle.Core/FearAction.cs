@@ -22,7 +22,7 @@ namespace Elements.Battle.Core
 			float random = Elements.Battle.BattleManager.Random(0f, 1f);
 			bool hit = BattleUtil.LessThanOrApproximately(random, _valueDictionary[eValueNumber.VALUE_3]);
 			random = Elements.Battle.BattleManager.Random(0f, 1f);
-			if (hit && BattleUtil.LessThanOrApproximately(random, BattleUtil.CalcDodgeByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f)))
+			if (hit && BattleUtil.LessThanOrApproximately(random, BattleUtil.CalcHitRateByLevelDiffUseParam(_skill.Level, _source, _target, IsExEquipSkillAction, 1f)))
 			{
 				eAbnormalState state = AbnormalStateDic[(eFearType)ActionDetail1];
 				AppendIsAlreadyExeced(_target.Owner, _num);

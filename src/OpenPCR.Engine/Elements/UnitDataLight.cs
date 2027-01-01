@@ -13,6 +13,8 @@ namespace Elements
 		public global::System.Int32 UnitLevel { get; private set; }
 		public global::System.Int32 UnitExp { get; private set; }
 		public ePromotionLevel PromotionLevel { get; private set; }
+		public int ConnectRank { get; private set; }
+		public int ConnectRankLimit { get; private set; }
 		public List<SkillLevelInfoLight> UnionBurst { get; private set; }
 		public List<SkillLevelInfoLight> MainSkill { get; private set; }
 		public List<SkillLevelInfoLight> ExSkill { get; private set; }

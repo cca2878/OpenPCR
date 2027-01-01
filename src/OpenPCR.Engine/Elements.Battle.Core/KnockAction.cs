@@ -344,19 +344,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("649d200d-1d1b-48cc-bcb1-366805448639")]
 		private IEnumerator updateParaboricKnock(Vector3 _pos, UnitCtrl _target)
 		{
-			float halfDuration = 0.25f;
-			CustomEasing easingUpY = new CustomEasing(CustomEasing.eType.outCubic, _target.transform.localPosition.y, _target.transform.localPosition.y + 300f, halfDuration);
-			CustomEasing easingDownY = new CustomEasing(CustomEasing.eType.inQuad, _target.transform.localPosition.y + 300f, _target.transform.localPosition.y, halfDuration);
-			CustomEasing easingX = new CustomEasing(CustomEasing.eType.linear, _target.transform.localPosition.x, _pos.x, 0.5f);
-			float time = 0f;
-			do
-			{
-				yield return null;
-				time += base.battleManager.DeltaTime;
-				float y = ((!(time < halfDuration)) ? easingDownY.GetCurVal(base.battleManager.DeltaTime) : easingUpY.GetCurVal(base.battleManager.DeltaTime));
-				_target.transform.localPosition = new Vector3(easingX.GetCurVal(base.battleManager.DeltaTime), y);
-			}
-			while (!(time > 0.5f));
+			throw new global::OpenPCR.OutOfBoundaryException("Parabolic knock (action_type 3, action_detail_1 5)");
 		}
 	}
 }

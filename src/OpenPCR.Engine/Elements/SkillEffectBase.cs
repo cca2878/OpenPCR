@@ -9,6 +9,8 @@ namespace Elements
 	[Serializable]
 	public class SkillEffectBase
 	{
+		public bool IgnoreUbSkip { get; set; }
+
 		public GameObject Prefab;
 		public GameObject PrefabLeft;
 		public float[] ExecTime = new float[1];
