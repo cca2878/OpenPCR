@@ -48,18 +48,16 @@ public sealed partial class GrowthCalculator : IDisposable
 		int prefabId = metadata.Int("prefab_id");
 		return new PreparedUnit(unique, limited, Prepare(unique, true), Prepare(limited, true), prefabId, isClanSupportOrReplay);
 	}
-	/// <summary>UnitParameter.UpdateLimitedUnitData: copy, team-level cap, skill-level sync, CalcParamAndSkill.</summary>
+	/// <summary>UnitParameter.UpdateLimitedUnitData applies the clan-battle level rule before syncing skills and recalculating parameters.</summary>
 	[global::OpenPCR.Migration("7db58eda-3b0c-483d-a411-ac3809b69fe9")]
 	private UnitData Limited(UnitData unique, bool isClanSupportOrReplay)
 	{
 		var limited = CopyForGrowth(unique);
-		limited.SetExEquipSlot(new List<ExtraEquipSlot>(unique.CbExEquipSlot));
 		int level = unique.UnitLevel;
-		if (!isClanSupportOrReplay)
-		{
+		if (!ActiveInput.ConnectRankForClanBattle && !isClanSupportOrReplay)
 			level = Math.Min(level, ActiveInput.TeamLevel);
-			limited.SetUnitLevel(level);
-		}
+		limited.SetExEquipSlot(new List<ExtraEquipSlot>(unique.CbExEquipSlot));
+		limited.SetUnitLevel(level);
 		var ub = limited.UnionBurst[0];
 		ub.SetSkillLevel(level);
 		for (int i = 0; i < Math.Min(limited.MainSkill.Count, 2); i++) Sync(limited.MainSkill[i]);

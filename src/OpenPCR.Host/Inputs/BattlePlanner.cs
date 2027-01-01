@@ -152,7 +152,10 @@ internal static class BattlePlanner
 
 	internal static GrowthInputs Growth(string masterVersion, BattlePlayer player, IEnumerable<RawUnit> units, RawSupportUnit? support = null)
 		=> new(masterVersion, player.TeamLevel,
-			player.ReadStoryIds.ToArray(), units.ToDictionary(u => u.Id), player.ExInventory.ToDictionary(e => e.SerialId), player.Enhancements, null, support);
+			player.ReadStoryIds.ToArray(), units.ToDictionary(u => u.Id), player.ExInventory.ToDictionary(e => e.SerialId), player.Enhancements, null, support)
+		{
+			ConnectRankForClanBattle = player.Releases.ConnectRankForClanBattle
+		};
 
 	internal static RawTeamEnhance Team(WirePrincessKnight? info, WireUnitRole[] roles)
 	{

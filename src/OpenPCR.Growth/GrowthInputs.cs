@@ -174,6 +174,9 @@ public sealed record GrowthInputs(string MasterVersion, int TeamLevel,
 	IReadOnlyList<int> ReadStoryIds, IReadOnlyDictionary<int, RawUnit> Units, IReadOnlyDictionary<int, RawExEquipment> ExEquipment,
 	RawTeamEnhance? Team, RawTeamEnhance? EnemyTeam, RawSupportUnit? Support = null)
 {
+	/// <summary>Result of the account's clan-battle release check when producing limited units.</summary>
+	public bool ConnectRankForClanBattle { get; init; }
+
 	internal void Validate()
 	{
 		if (string.IsNullOrEmpty(MasterVersion)) throw new InvalidDataException("Growth inputs require a master version.");

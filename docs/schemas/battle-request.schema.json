@@ -382,6 +382,9 @@
             },
             "UnitRoleMixedDamageUp": {
               "const": false
+            },
+            "ConnectRankForClanBattle": {
+              "type": "boolean"
             }
           },
           "required": [

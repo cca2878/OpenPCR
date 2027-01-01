@@ -43,7 +43,38 @@ internal static class ServerImportTests
 		Reject(() => ServerAccount.Read(Envelope(load), Envelope(new JsonObject())), "home/index without quest_list accepted.");
 		var noLevel = load.DeepClone().AsObject(); noLevel.Remove("user_info");
 		Reject(() => ServerAccount.Read(Envelope(noLevel), Envelope(home)), "load/index without user_info accepted.");
+		var release = load.DeepClone();
+		check(!account.Player.Releases.ConnectRankForClanBattle, "Missing crcb enabled the clan-battle release.");
+		foreach (long value in new[] { -1L, 0L })
+		{
+			release["crcb"] = value;
+			check(!ServerAccount.Read(Envelope(release, null), Envelope(home)).Player.Releases.ConnectRankForClanBattle,
+				"Nonpositive crcb should keep the team cap without requiring a server timestamp.");
+		}
+		release["crcb"] = 1_800_000_000L;
+		check(ServerAccount.Read(Envelope(release), Envelope(home)).Player.Releases.ConnectRankForClanBattle,
+			"The clan-battle release must apply at the exact server timestamp.");
+		check(!ServerAccount.Read(Envelope(release), Envelope(home), serverTime: 1_799_999_999L).Player.Releases.ConnectRankForClanBattle,
+			"The explicit server time must take precedence over the response timestamp.");
+		check(ServerAccount.Read(Envelope(release, null), Envelope(home), serverTime: 1_800_000_001L).Player.Releases.ConnectRankForClanBattle,
+			"Explicit server time did not enable the clan-battle release.");
+		Reject(() => ServerAccount.Read(Envelope(release, null), Envelope(home)), "Missing server time for positive crcb was ignored.");
+		release["crcb"] = "1800000000";
+		check(ServerAccount.Read(Envelope(release), Envelope(home)).Player.Releases.ConnectRankForClanBattle,
+			"A string timestamp from load/index was ignored.");
+		release["crcb"] = 1_800_000_000.6;
+		check(!ServerAccount.Read(Envelope(release), Envelope(home)).Player.Releases.ConnectRankForClanBattle,
+			"Fractional server timestamp should round to the nearest second.");
+		release["crcb"] = true;
+		check(ServerAccount.Read(Envelope(release, 1), Envelope(home)).Player.Releases.ConnectRankForClanBattle,
+			"Server scalar true did not convert to 1.");
+		foreach (string invalid in new[] { "null", "\"invalid\"", "1e21", "{}", "[]" })
+		{
+			release["crcb"] = JsonNode.Parse(invalid);
+			Reject(() => ServerAccount.Read(Envelope(release), Envelope(home)), $"Invalid crcb={invalid} was ignored.");
+		}
 		var ranked = load.DeepClone(); ranked["unit_list"]![0]!["connect_rank"] = 1;
+		ranked["crcb"] = 1;
 		Reject(() => ServerAccount.Read(Envelope(ranked), Envelope(home)), "Owned unit Connect Rank was dropped.");
 
 		// Labyrinth: owned USER, NPC with its unit_data, omitted enhancement list.

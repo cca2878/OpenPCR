@@ -108,6 +108,16 @@ class RunnerCliTests(unittest.TestCase):
             explicit = self.invoke('import', 'account', '--load', bare, '--home', home, '--server-time', '5')
             self.assertEqual(explicit.returncode, 0, explicit.stderr)
             self.assertEqual(json.loads(explicit.stdout)['ServerTime'], 5)
+            bare.write_text(json.dumps({**json.loads(bare.read_text()), 'crcb': 5}))
+            missing = self.invoke('import', 'account', '--load', bare, '--home', home)
+            self.assertEqual(missing.returncode, 1, missing.stderr)
+            self.assertEqual(missing.stdout, '')
+            self.assertIn('crcb', missing.stderr)
+            for current, enabled in ((4, False), (5, True)):
+                account = self.invoke('import', 'account', '--load', bare, '--home', home, '--server-time', str(current))
+                self.assertEqual(account.returncode, 0, account.stderr)
+                releases = json.loads(account.stdout)['Player']['Releases']
+                self.assertIs(releases.get('ConnectRankForClanBattle', False), enabled)
 
     def test_resolve_rejects_requests_exit_1(self):
         with tempfile.TemporaryDirectory(prefix='openpcr-runner-resolve-') as directory:

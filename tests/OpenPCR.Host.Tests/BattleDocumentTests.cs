@@ -72,6 +72,32 @@ internal static class BattleDocumentTests
 			settings.AsObject().Remove("UbSkipMode");
 		}
 
+		const string clanSwitch = nameof(BattleReleases.ConnectRankForClanBattle);
+		foreach (var (request, upgrade) in new[] { (legacyV2, true), (legacyV3, false) })
+		{
+			var parent = upgrade ? request : request["Scenario"]!;
+			var releases = parent["Player"]!["Releases"]!;
+			BattleDocument Read() => upgrade ? BattleRequest.Parse(request.ToJsonString()).Upgrade() : BattleDocument.ParseExplicit(request.ToJsonString());
+			releases[clanSwitch] = false;
+			check(Read().ToJson() == currentV3, "A disabled clan-battle release should be omitted.");
+			releases[clanSwitch] = true;
+			check(BattleDocument.ParseExplicit(Read().ToJson()).Scenario.Player.Releases.ConnectRankForClanBattle,
+				"Clan-battle release was lost during a round trip.");
+			var character = upgrade ? parent["Player"]!["unit_list"]![0]! : parent["Battle"]!["Party"]!["Slots"]![0]!;
+			string rank = upgrade ? "connect_rank" : "ConnectRank";
+			character[rank] = 1;
+			try { Read(); check(false, "The clan-battle release allowed a nonzero Connect Rank."); }
+			catch (NotSupportedException error) { check(error.Message.Contains("ConnectRank", StringComparison.Ordinal), error.Message); }
+			character.AsObject().Remove(rank);
+			foreach (string invalid in new[] { "null", "0", "1", "\"true\"", "{}", "[]" })
+			{
+				releases[clanSwitch] = JsonNode.Parse(invalid);
+				try { Read(); check(false, $"Accepted {clanSwitch}={invalid}."); }
+				catch (JsonException error) { check(error.Message.Contains(clanSwitch, StringComparison.Ordinal), error.Message); }
+			}
+			releases.AsObject().Remove(clanSwitch);
+		}
+
 		// The mixed role bonus is a current input, distinct from the three ignored keys.
 		const string roleSwitch = nameof(BattleReleases.UnitRoleMixedDamageUp);
 		foreach (var (request, upgrade) in new[] { (legacyV2, true), (legacyV3, false) })

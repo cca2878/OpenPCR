@@ -33,7 +33,8 @@ OpenPCR.Runner - runs openpcr-battle/v3 and v2 requests.
       arena       --search <arena_info or arena_search> --viewer-id <id> [--start <arena_start>]
       grand-arena --start <grand_arena_start>
       support     --list <support_unit_list> --unit-id <id> [--owner-viewer-id <id>]
-      The optional --server-time overrides the timestamp reported for the account.
+      --server-time overrides the load/index timestamp (Unix seconds). Supply it if crcb is positive and
+      data_headers.servertime is absent.
   worker
       JSON Lines on stdin/stdout.
   schema --write|--check <directory>

@@ -135,6 +135,10 @@ public sealed record BattleReleases([property: JsonRequired] bool KnightEnhance)
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool UnitRoleMixedDamageUp { get; init; }
 
+	/// <summary>Whether the clan-battle release keeps owned characters above the team level at their original level.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool ConnectRankForClanBattle { get; init; }
+
 	internal void Validate()
 	{
 		if (UnitRoleMixedDamageUp) throw new NotSupportedException("UnitRoleMixedDamageUp=true is not supported.");
