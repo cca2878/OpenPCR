@@ -105,13 +105,15 @@ public sealed class BattleSequence : IDisposable
 		return BattleResultDocument.From(document.Scenario, sequence.RunToEnd());
 	}
 
-	private BattleSession Create(LabyrinthExState? state)
+	private BattleSession Create(LabyrinthExState? state, bool? talentFormationBonusFirst = null)
 	{
 		PreparedBattle prepared;
 		if (request is ArenaChallenge arena)
 			prepared = simulator.Prepare(arena, Index);
 		else if (request is LabyrinthRequest labyrinth)
 		{
+			if (talentFormationBonusFirst is bool first)
+				labyrinth = labyrinth with { Settings = labyrinth.Settings with { TalentFormationBonusFirst = first } };
 			var lab = LabyrinthBattlePreparer.Prepare(labyrinth, simulator, state);
 			this.state = lab.State;
 			Index = lab.State?.PartyIndex ?? 0;
@@ -151,6 +153,8 @@ public sealed class BattleSequence : IDisposable
 		if (status == BattleSequenceStatus.MissingParty) throw new InvalidDataException("GrandArena is undecided; supply the third party and its seed.");
 		if (status != BattleSequenceStatus.ReadyToAdvance) throw new InvalidOperationException("Cannot advance a sequence in state " + status + ".");
 		var entry = ReadEntry();
+		// The local presentation history belongs to this EX challenge, not the detached settlement.
+		bool? first = IsEx && request.Settings.TalentFormationBonusConfirm is 0 or 2 ? Current.TalentFormationBonusFirst : null;
 		finished.Add(entry);
 		Index = entry.Index + 1;
 		var previous = Current;
@@ -159,7 +163,7 @@ public sealed class BattleSequence : IDisposable
 		try
 		{
 			previous.Dispose();
-			current = Create(state);
+			current = Create(state, first);
 		}
 		catch (Exception error) { TransitionError = error; throw; }
 	}

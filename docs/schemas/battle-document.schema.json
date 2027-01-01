@@ -1368,6 +1368,14 @@
                 },
                 "PlayUbCutIn": {
                   "type": "boolean"
+                },
+                "TalentFormationBonusConfirm": {
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    null
+                  ]
                 }
               },
               "required": [
@@ -1569,6 +1577,14 @@
                 },
                 "PlayUbCutIn": {
                   "type": "boolean"
+                },
+                "TalentFormationBonusConfirm": {
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    null
+                  ]
                 }
               },
               "required": [
@@ -1769,6 +1785,14 @@
                 },
                 "PlayUbCutIn": {
                   "type": "boolean"
+                },
+                "TalentFormationBonusConfirm": {
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    null
+                  ]
                 }
               },
               "required": [
@@ -1903,6 +1927,14 @@
                 },
                 "PlayUbCutIn": {
                   "type": "boolean"
+                },
+                "TalentFormationBonusConfirm": {
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    null
+                  ]
                 }
               },
               "required": [
@@ -3636,6 +3668,14 @@
                 },
                 "PlayUbCutIn": {
                   "type": "boolean"
+                },
+                "TalentFormationBonusConfirm": {
+                  "enum": [
+                    0,
+                    1,
+                    2,
+                    null
+                  ]
                 }
               },
               "required": [

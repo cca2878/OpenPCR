@@ -31,6 +31,7 @@ public sealed record BattleDefinition(string MasterVersion, int[] Party, BattleS
 		else if (Scene.Category == 32 && (Scene.Trial is null || Scene.Clan is not null)) throw new InvalidDataException("Category 32 requires Trial and no Clan.");
 		else if (Scene.Category is 59 or 60 && (Scene.Trial is not null || Scene.Clan is not null || Support is not null)) throw new InvalidDataException("Labyrinth requires its own context and no clan/trial/support fields.");
 		if (Settings.FrameRate is not (30 or 60) || Settings.ClanRehearsalMaxSpeed is not (null or 2 or 4)) throw new NotSupportedException("Supported FPS is 30/60 and clan rehearsal max speed is 2/4.");
+		if (Settings.TalentFormationBonusConfirm is < 0 or > 2) throw new NotSupportedException("Settings.TalentFormationBonusConfirm must be 0, 1 or 2.");
 		if (Scene.Category == 9 && Settings.ClanRehearsalMaxSpeed is null) throw new InvalidDataException("Category 9 requires ClanRehearsalMaxSpeed.");
 		if (Settings.AutoSpeed is null || Settings.AutoSpeed.ButtonState is not (Elements.SystemSettingDefine.eTypeButtonState.OFF or Elements.SystemSettingDefine.eTypeButtonState.ON)) throw new InvalidDataException("AutoSpeed requires a valid explicit button state.");
 		if (arena is not null && (Scene.TimeLimit != 90 || Scene.Backgrounds[0] != arena.Background || Scene.Trial is not null || Scene.Clan is not null ||
@@ -90,6 +91,10 @@ public sealed record BattleSettings([property: JsonRequired] int FrameRate, [pro
 	/// <summary>Take the UB cut-in callback path on every eligible cast. The offline player emits completion only.</summary>
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool PlayUbCutIn { get; init; }
+
+	/// <summary>Formation bonus presentation, with the same values as the device setting.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public int? TalentFormationBonusConfirm { get; init; }
 }
 public sealed record BattleAutoSpeed([property: JsonRequired] Elements.SystemSettingDefine.eTypeButtonState ButtonState,
 	[property: JsonRequired] bool IsAuto, [property: JsonRequired] bool IsAllSet, [property: JsonRequired] bool IsSpeedUp)

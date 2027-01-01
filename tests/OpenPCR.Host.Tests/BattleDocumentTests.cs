@@ -78,6 +78,23 @@ internal static class BattleDocumentTests
 				}
 				settings.AsObject().Remove(key);
 			}
+			const string talent = nameof(BattleDeviceSettings.TalentFormationBonusConfirm);
+			foreach (int mode in new[] { 0, 1, 2 })
+			{
+				settings[talent] = mode;
+				check(BattleDocument.ParseExplicit(Read().ToJson()).Scenario.Settings.TalentFormationBonusConfirm == mode,
+					"Formation bonus playback preference was lost.");
+			}
+			foreach (string invalid in new[] { "-1", "3", "true", "0.5", "\"0\"" })
+			{
+				settings[talent] = JsonNode.Parse(invalid);
+				bool rejected = false;
+				try { _ = Read(); }
+				catch (Exception error) when (error is JsonException or NotSupportedException) { rejected = true; }
+				check(rejected, $"Invalid {talent} was accepted: {invalid}");
+			}
+			settings.AsObject().Remove(talent);
+			check(Read().ToJson() == currentV3, "An omitted formation bonus preference must stay omitted.");
 		}
 
 		const string clanSwitch = nameof(BattleReleases.ConnectRankForClanBattle);

@@ -36,7 +36,9 @@ USER 角色的养成取 `Player.unit_list` 中的同 ID 角色，必须存在。
 
 ## 开场设置
 
-每场使用自己的 `Opening`（开场 AUTO、速度、开场开启 SET 的角色），设置不跨场继承。黎明界没有战斗中操作，`Operations` 必须为空。
+每场使用自己的 `Opening`（开场 AUTO、速度、开场开启 SET 的角色）。黎明界没有战斗中操作，`Operations` 必须为空。
+
+同一次 EX 挑战连续换队时，属性编成加成演出播放后，下一队沿用已播放标记。该标记只在当前序列中保留。用 `start_state` 独立续接时，在 [Settings](requests.md#settings) 中显式给出续接队开场的 `TalentFormationBonusFirst`。
 
 ## EX 整场挑战
 

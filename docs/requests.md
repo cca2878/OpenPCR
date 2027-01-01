@@ -217,14 +217,16 @@ v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全�
 
 ### Settings
 
-设备本地设置，没有对应的服务器字段。`PlayMultiTargetAppearance`、`UbSkipMode` 和 `PlayUbCutIn` 可省略，其余字段必须写出。
+设备本地设置，没有对应的服务器字段。`PlayMultiTargetAppearance`、`UbSkipMode`、`PlayUbCutIn` 和 `TalentFormationBonusConfirm` 可省略，其余字段必须写出。
 
 | 字段 | 说明 |
 | --- | --- |
 | `FrameRate` | 设备的战斗帧率设置，30 或 60 |
 | `ApplyOtherUserSkins` | 是否显示其他玩家角色的皮肤 |
 | `ResetSkillReserveEveryTime` | 每场重置 SET 预约 |
-| `AdvantageAndBreakdownBonusShows`、`MultiTargetFirst`、`TalentFormationBonusFirst` | 战斗设置页的对应开关 |
+| `AdvantageAndBreakdownBonusShows`、`MultiTargetFirst` | 战斗设置页的对应开关 |
+| `TalentFormationBonusFirst` | 开场时的属性编成加成演出记录。true 表示已经播放过。 |
+| `TalentFormationBonusConfirm` | 属性编成加成演出偏好。0 每次播放，1 不播放，2 每日一次。省略或 null 按 1 处理。选择 2 时，只在 `TalentFormationBonusFirst=false` 时允许播放。是否触发还取决于队伍加成和波次。离线推演保留暂停、标记写入与结束回调，省略画面和实际播放时长。 |
 | `PlayMultiTargetAppearance` | 本场是否播放多目标登场动画，缺省为 false |
 | `UbSkipMode` | 跳过己方 UB 演出，缺省为 false。开启后，黑幕期间一次 Update 可推进多个战斗帧。同一请求的各局沿用该设置。 |
 | `PlayUbCutIn` | 己方 UB 影片偏好，缺省为 false。true 对应每次播放，false 对应关闭。与 `UbSkipMode` 分开设置。允许播放且有影片时，在扣能量前选定黑幕目标，可能改变随机选目标的时点。离线推演保留回调顺序，省略画面和播放时长。 |

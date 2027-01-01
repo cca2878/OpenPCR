@@ -32,6 +32,8 @@ public static class InputSchemas
 	private static JsonNode Transform(JsonSchemaExporterContext context, JsonNode schema) => context.PropertyInfo?.AttributeProvider switch
 	{
 		PropertyInfo { Name: nameof(BattleReleases.UnitRoleMixedDamageUp) } p when p.DeclaringType == typeof(BattleReleases) => new JsonObject { ["const"] = false },
+		PropertyInfo { Name: nameof(BattleDeviceSettings.TalentFormationBonusConfirm) } p when p.DeclaringType == typeof(BattleDeviceSettings) =>
+			new JsonObject { ["enum"] = new JsonArray(0, 1, 2, null) },
 		PropertyInfo { GetMethod: null, Name: "ConnectRank" or "ConnectRankLimit" } => new JsonObject { ["const"] = 0 },
 		_ when context.TypeInfo.Type == typeof(LabyrinthUnitInput) => LabyrinthLimits(schema, wire: true),
 		_ when context.TypeInfo.Type == typeof(LabyrinthMember) => LabyrinthLimits(schema, wire: false),

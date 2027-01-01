@@ -18,7 +18,7 @@ internal sealed class BattleSettingsBinding : IDisposable
 			[nameof(SaveDataManager.BattlePlayUbEffect)] = input.UbSkipMode ? 1 : 0,
 			[nameof(SaveDataManager.BattlePlayUbEffectClanBattle)] = input.UbSkipMode ? 1 : 0,
 			["ResetSkillReserveEveryTime"] = input.ResetSkillReserveEveryTime,
-			["TalentFormationBonusConfirm"] = 1,
+			[nameof(SaveDataManager.TalentFormationBonusConfirm)] = input.TalentFormationBonusConfirm ?? 1,
 			["AdvantageAndBreakdownBonusShows"] = input.AdvantageAndBreakdownBonusShows,
 			["MultiTargetFirst"] = input.MultiTargetFirst,
 			// The caller supplies the effective choice; no daily preference or clock is evaluated here.

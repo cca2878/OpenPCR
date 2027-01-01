@@ -169,9 +169,14 @@ public sealed record BattleDeviceSettings(
 	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 	public bool PlayUbCutIn { get; init; }
 
+	/// <summary>Formation bonus presentation: 0 every time, 1 never (default), 2 once with the supplied first-play marker.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public int? TalentFormationBonusConfirm { get; init; }
+
 	internal void Validate()
 	{
 		if (FrameRate is not (30 or 60)) throw new NotSupportedException("Settings.FrameRate must be 30 or 60.");
+		if (TalentFormationBonusConfirm is < 0 or > 2) throw new NotSupportedException("Settings.TalentFormationBonusConfirm must be 0, 1 or 2.");
 	}
 }
 

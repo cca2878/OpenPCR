@@ -32,6 +32,18 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("cc1df8ec-bf41-4bf2-ae53-db5993a15e55")]
 		public void Play(List<int> _talentBonusIds, Action _showUiCallback, Action _endCallback)
 		{
+			if (global::OpenPCR.PreparedResourceInputBinding.Owns(ManagerSingleton<ResourceManager>.Instance, gameObject))
+			{
+				// The prepared scene has no Animator clock. Deliver both events in order at
+				// the end of this Update, while the battle is paused by playTalentBonusEffect.
+				this.Timer(() =>
+				{
+					_showUiCallback?.Invoke();
+					_endCallback?.Invoke();
+				});
+				return;
+			}
+
 			List<int> talentBonusIds = new List<int>(_talentBonusIds);
 			talentBonusIds.Sort();
 			setSprite(talentBonusIds);

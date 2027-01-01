@@ -44,6 +44,7 @@ public sealed partial class BattleSession : IDisposable
 	private ApiManager outputOwner;
 	private DialogManager terminalDialogOwner;
 	private MovieManager movieOwner;
+	private BattleSettingsBinding settings;
 	private BlockLayerManager blockLayerOwner;
 	private SoundManager soundOwner;
 	private ResourceManager resourceOwner;
@@ -55,6 +56,7 @@ public sealed partial class BattleSession : IDisposable
 	private T Own<T>(T value) where T : class, IDisposable { if (value != null) owned.Add(value); return value; }
 	public BattleProgress Progress { get { RequireAvailable(); return readProgress(); } }
 	public bool Completed { get { RequireAvailable(); return isCompleted(); } }
+	internal bool TalentFormationBonusFirst { get { RequireAvailable(); return settings.Manager.TalentFormationBonusFirst; } }
 	/// <summary>Detached observations at original output boundaries, including before the current Update returns.</summary>
 	public BattleTerminalTrace ReadTerminalTrace()
 	{
@@ -135,7 +137,7 @@ public sealed partial class BattleSession : IDisposable
 		md.PrepareEnemyLookupMisses(battleUnitIds, allowLabyrinth: labyrinth is not null);
 		// Fixed before any skeleton is built: the prefabs these units can load, including every summon definition and prepared enemy.
 		var prefabs = BattlePrefabs.ForUnits(db, md, battleUnitIds);
-		var settings = Own(new BattleSettingsBinding(definition.Settings, definition.Scene.Trial?.InfinityHpModeKey ?? 0));
+		settings = Own(new BattleSettingsBinding(definition.Settings, definition.Scene.Trial?.InfinityHpModeKey ?? 0));
 		var env = new BattleEnvironmentInputs(definition.Account.TeamLevel, definition.Account.Values.ViewerId, definition.Account.Values.EnergyRecoveryRateMax, definition.Account.Values.CurrentClanBattleMode);
 		var account = env.BindAccount();
 		accountGrowth.Bind(account);
@@ -330,6 +332,11 @@ public sealed partial class BattleSession : IDisposable
 		Set(ui, "buttonLayoutGrid", UiComponent((UIGrid)RuntimeHelpers.GetUninitializedObject(typeof(UIGrid))));
 		Set(ui, "fullScreenFade", UiComponent(new FullScreenFade()));
 		Set(ui, "skillReserveExecuteEffectBaseObj", UiObject());
+		if (definition.Settings.TalentFormationBonusConfirm is 0 or 2)
+		{
+			Set(ui, "talentBonusObject", UiObject());
+			Set(ui, "talentBonusIconParentTransform", Node(Array.Empty<object>(), uiTransform, new(0, 0, 0), new(1, 1, 1)).Item2);
+		}
 		if (arena is not null) Set(ui, "skillModeButtonEffect", UiObject());
 		Set(viewManager, "curUIRoot", UiComponent((UIRoot)RuntimeHelpers.GetUninitializedObject(typeof(UIRoot))));
 		var view = (ViewBattle)RuntimeHelpers.GetUninitializedObject(typeof(ViewBattle));
@@ -512,6 +519,8 @@ public sealed partial class BattleSession : IDisposable
 			// This component only receives the banner's output transform; Animator playback is not a clock source.
 			if (id == (int)eResourceId.ANIM_MULTI_TARGET_APPEAR && index == 0 && ReferenceEquals(owner, ui.transform))
 				return CreateUiInstance(RuntimeHelpers.GetUninitializedObject(typeof(Animator)), (Transform)owner);
+			if (id == (int)eResourceId.ANIM_BATTLE_TALENT_BONUS_APPEAR && index == 0 && ReferenceEquals(owner, view.transform))
+				return CreateUiInstance(new TalentBonusAppearEffect(), (Transform)owner);
 			throw new NotSupportedException("Resource " + id);
 		},
 			(id, index) =>

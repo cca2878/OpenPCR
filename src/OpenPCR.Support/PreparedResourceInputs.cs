@@ -32,5 +32,10 @@ public static class PreparedResourceInputBinding
 			return result;
 		}
 	}
+	public static bool Owns(object? manager, object instance)
+	{
+		if (manager is null || !bindings.TryGetValue(manager, out var binding)) return false;
+		lock (binding) return binding.Instances.Contains(instance);
+	}
 	public static void Release(object manager) => bindings.Remove(manager);
 }
