@@ -956,9 +956,17 @@ internal sealed class RuntimeMasterData : IDisposable
 		var unitSkills = new Dictionary<int, int[]>();
 		using (var cmd = database.CreateCommand())
 		{
-			cmd.CommandText = "SELECT unit_id, union_burst, union_burst_evolution, main_skill_1, main_skill_2, main_skill_3, main_skill_4, main_skill_5, main_skill_6, main_skill_7, main_skill_8, main_skill_9, main_skill_10, main_skill_evolution_1, main_skill_evolution_2, ex_skill_1, ex_skill_evolution_1, ex_skill_2, ex_skill_evolution_2, ex_skill_3, ex_skill_evolution_3, ex_skill_4, ex_skill_evolution_4, ex_skill_5, ex_skill_evolution_5, sp_union_burst, sp_skill_1, sp_skill_2, sp_skill_3, sp_skill_4, sp_skill_5, sp_skill_evolution_1, sp_skill_evolution_2 FROM unit_skill_data";
+			cmd.CommandText = """
+				SELECT unit_id, union_burst, union_burst_evolution,
+				       main_skill_1, main_skill_2, main_skill_3, main_skill_4, main_skill_5, main_skill_6, main_skill_7, main_skill_8, main_skill_9, main_skill_10,
+				       main_skill_evolution_1, main_skill_revolution_1, main_skill_evolution_2, main_skill_revolution_2,
+				       ex_skill_1, ex_skill_evolution_1, ex_skill_2, ex_skill_evolution_2, ex_skill_3, ex_skill_evolution_3, ex_skill_4, ex_skill_evolution_4, ex_skill_5, ex_skill_evolution_5,
+				       sp_union_burst, sp_skill_1, sp_skill_2, sp_skill_3, sp_skill_4, sp_skill_5,
+				       sp_skill_evolution_1, sp_skill_revolution_1, sp_skill_evolution_2, sp_skill_revolution_2
+				FROM unit_skill_data
+				""";
 			using var reader = cmd.ExecuteReader();
-			var scratch = new List<int>(32);
+			var scratch = new List<int>(reader.FieldCount - 1);
 			while (reader.Read())
 			{
 				scratch.Clear();
@@ -998,9 +1006,11 @@ internal sealed class RuntimeMasterData : IDisposable
 		var skillActions = new Dictionary<int, int[]>();
 		using (var cmd = database.CreateCommand())
 		{
-			cmd.CommandText = "SELECT skill_id, action_1, action_2, action_3, action_4, action_5, action_6, action_7, action_8, action_9, action_10, depend_action_1, depend_action_2, depend_action_3, depend_action_4, depend_action_5, depend_action_6, depend_action_7, depend_action_8, depend_action_9, depend_action_10 FROM skill_data";
+			var slots = Enumerable.Range(1, SkillInputValidation.SlotCount);
+			var columns = slots.Select(i => "action_" + i).Concat(slots.Select(i => "depend_action_" + i));
+			cmd.CommandText = "SELECT skill_id, " + string.Join(", ", columns) + " FROM skill_data";
 			using var reader = cmd.ExecuteReader();
-			var scratch = new List<int>(20);
+			var scratch = new List<int>(reader.FieldCount - 1);
 			while (reader.Read())
 			{
 				scratch.Clear();

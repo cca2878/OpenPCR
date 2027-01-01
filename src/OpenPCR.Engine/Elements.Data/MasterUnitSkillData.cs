@@ -36,11 +36,22 @@ namespace Elements.Data
 			public global::System.Collections.Generic.List<System.Int32> MainSkillIds { get; set; }
 			public global::System.Collections.Generic.List<System.Int32> SpSkillIds { get; set; }
 			public global::System.Collections.Generic.List<System.Int32> SpSkillEvolutionIds { get; set; }
+			public global::System.Collections.Generic.List<System.Int32> SpSkillRevolutionIds { get; set; }
 			public global::System.Collections.Generic.List<System.Int32> UnionBurstEvolutionIds { get; set; }
 			public global::System.Collections.Generic.List<System.Int32> MainSkillEvolutionIds { get; set; }
+			public global::System.Collections.Generic.List<System.Int32> MainSkillRevolutionIds { get; set; }
 			public global::System.Collections.Generic.List<System.Int32> SubUnionBurstIds { get; set; }
 			[global::OpenPCR.ImplicitMigration("d01c7745-444f-49c4-a28d-3be61bb61845")]
 			public global::System.Int32 ex_skill_evolution_1 => _ex_skill_evolution_1;
+
+			[global::OpenPCR.ImplicitMigration("799ca21f-d7c8-4f92-8bf4-9ceaa8cc6352")]
+			public int main_skill_revolution_1 => _main_skill_revolution_1;
+			[global::OpenPCR.ImplicitMigration("2872b96d-fd9a-4674-96f2-f1db28dfee63")]
+			public int main_skill_revolution_2 => _main_skill_revolution_2;
+			[global::OpenPCR.ImplicitMigration("b815c13e-0441-4408-8e68-b0f1af167666")]
+			public int sp_skill_revolution_1 => _sp_skill_revolution_1;
+			[global::OpenPCR.ImplicitMigration("1b27a0fc-84d2-4297-9b97-67b379d121aa")]
+			public int sp_skill_revolution_2 => _sp_skill_revolution_2;
 
 			protected global::System.Int32 _unit_id;
 			protected global::System.Int32 _union_burst;
@@ -72,10 +83,25 @@ namespace Elements.Data
 			protected global::System.Int32 _sp_skill_5;
 			protected global::System.Int32 _union_burst_evolution;
 			protected global::System.Int32 _main_skill_evolution_1;
+			protected global::System.Int32 _main_skill_revolution_1;
 			protected global::System.Int32 _main_skill_evolution_2;
+			protected global::System.Int32 _main_skill_revolution_2;
 			protected global::System.Int32 _sp_skill_evolution_1;
+			protected global::System.Int32 _sp_skill_revolution_1;
 			protected global::System.Int32 _sp_skill_evolution_2;
-			public UnitSkillData(int unit_id = 0, int union_burst = 0, int main_skill_1 = 0, int main_skill_2 = 0, int main_skill_3 = 0, int main_skill_4 = 0, int main_skill_5 = 0, int main_skill_6 = 0, int main_skill_7 = 0, int main_skill_8 = 0, int main_skill_9 = 0, int main_skill_10 = 0, int ex_skill_1 = 0, int ex_skill_evolution_1 = 0, int ex_skill_2 = 0, int ex_skill_evolution_2 = 0, int ex_skill_3 = 0, int ex_skill_evolution_3 = 0, int ex_skill_4 = 0, int ex_skill_evolution_4 = 0, int ex_skill_5 = 0, int ex_skill_evolution_5 = 0, int sp_union_burst = 0, int sp_skill_1 = 0, int sp_skill_2 = 0, int sp_skill_3 = 0, int sp_skill_4 = 0, int sp_skill_5 = 0, int union_burst_evolution = 0, int main_skill_evolution_1 = 0, int main_skill_evolution_2 = 0, int sp_skill_evolution_1 = 0, int sp_skill_evolution_2 = 0)
+			protected global::System.Int32 _sp_skill_revolution_2;
+
+			[global::OpenPCR.Migration("8a304137-2721-4ce0-971d-36281c8eddc0")]
+			public UnitSkillData(
+				int unit_id = 0, int union_burst = 0, int main_skill_1 = 0, int main_skill_2 = 0, int main_skill_3 = 0,
+				int main_skill_4 = 0, int main_skill_5 = 0, int main_skill_6 = 0, int main_skill_7 = 0, int main_skill_8 = 0,
+				int main_skill_9 = 0, int main_skill_10 = 0, int ex_skill_1 = 0, int ex_skill_evolution_1 = 0, int ex_skill_2 = 0,
+				int ex_skill_evolution_2 = 0, int ex_skill_3 = 0, int ex_skill_evolution_3 = 0, int ex_skill_4 = 0,
+				int ex_skill_evolution_4 = 0, int ex_skill_5 = 0, int ex_skill_evolution_5 = 0, int sp_union_burst = 0,
+				int sp_skill_1 = 0, int sp_skill_2 = 0, int sp_skill_3 = 0, int sp_skill_4 = 0, int sp_skill_5 = 0,
+				int union_burst_evolution = 0, int main_skill_evolution_1 = 0, int main_skill_revolution_1 = 0,
+				int main_skill_evolution_2 = 0, int main_skill_revolution_2 = 0, int sp_skill_evolution_1 = 0,
+				int sp_skill_revolution_1 = 0, int sp_skill_evolution_2 = 0, int sp_skill_revolution_2 = 0)
 			{
 				_unit_id = unit_id;
 				_union_burst = union_burst;
@@ -107,12 +133,17 @@ namespace Elements.Data
 				_sp_skill_5 = sp_skill_5;
 				_union_burst_evolution = union_burst_evolution;
 				_main_skill_evolution_1 = main_skill_evolution_1;
+				_main_skill_revolution_1 = main_skill_revolution_1;
 				_main_skill_evolution_2 = main_skill_evolution_2;
+				_main_skill_revolution_2 = main_skill_revolution_2;
 				_sp_skill_evolution_1 = sp_skill_evolution_1;
+				_sp_skill_revolution_1 = sp_skill_revolution_1;
 				_sp_skill_evolution_2 = sp_skill_evolution_2;
+				_sp_skill_revolution_2 = sp_skill_revolution_2;
 				SetUp();
 			}
 
+			[global::OpenPCR.Migration("6e6d515a-7e1a-4030-9289-e3393cbc97b5")]
 			public void SetUp()
 			{
 				UnionBurstIds = new List<int>();
@@ -122,7 +153,9 @@ namespace Elements.Data
 				SpSkillIds = new List<int>();
 				UnionBurstEvolutionIds = new List<int>();
 				MainSkillEvolutionIds = new List<int>();
+				MainSkillRevolutionIds = new List<int>();
 				SpSkillEvolutionIds = new List<int>();
+				SpSkillRevolutionIds = new List<int>();
 				UnionBurstIds.Add(_union_burst);
 				SubUnionBurstIds = new List<int>();
 				MainSkillIds.Add(_main_skill_1);
@@ -153,8 +186,12 @@ namespace Elements.Data
 				UnionBurstEvolutionIds.Add(_union_burst_evolution);
 				MainSkillEvolutionIds.Add(_main_skill_evolution_1);
 				MainSkillEvolutionIds.Add(_main_skill_evolution_2);
+				MainSkillRevolutionIds.Add(main_skill_revolution_1);
+				MainSkillRevolutionIds.Add(main_skill_revolution_2);
 				SpSkillEvolutionIds.Add(_sp_skill_evolution_1);
 				SpSkillEvolutionIds.Add(_sp_skill_evolution_2);
+				SpSkillRevolutionIds.Add(sp_skill_revolution_1);
+				SpSkillRevolutionIds.Add(sp_skill_revolution_2);
 				SubUnionBurstIds.Add(_sp_union_burst);
 			}
 		}

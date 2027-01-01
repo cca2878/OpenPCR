@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Microsoft.Data.Sqlite;
@@ -19,22 +20,31 @@ internal sealed class MasterInputs
 		command.Parameters.AddWithValue("$id", skillId);
 		using var reader = command.ExecuteReader();
 		if (!reader.Read()) throw new InvalidDataException("Missing skill_data.skill_id=" + skillId);
-		var actions = new int[10]; var depended = new int[10];
-		for (int i = 0; i < 10; i++)
-		{
-			actions[i] = reader.GetInt32(reader.GetOrdinal("action_" + (i + 1)));
-			depended[i] = reader.GetInt32(reader.GetOrdinal("depend_action_" + (i + 1)));
-		}
-		return new MasterSkillInput(reader.GetInt32(reader.GetOrdinal("skill_id")),
-			reader.GetDouble(reader.GetOrdinal("skill_cast_time")), actions, depended);
+		return ReadSkill(skillId, reader.GetDouble(reader.GetOrdinal("skill_cast_time")), name => reader.GetInt32(reader.GetOrdinal(name)));
 	}
+
+	internal static MasterSkillInput ReadSkill(int skillId, double castTime, Func<string, int> column)
+	{
+		var actions = new int[SkillInputValidation.SlotCount];
+		var depended = new int[SkillInputValidation.SlotCount];
+		for (int i = 0; i < actions.Length; i++)
+		{
+			actions[i] = column("action_" + (i + 1));
+			depended[i] = column("depend_action_" + (i + 1));
+		}
+		SkillInputValidation.RequireSlots(skillId, actions, depended);
+		return new MasterSkillInput(skillId, castTime, actions, depended);
+	}
+
 	public MasterActionInput Action(int actionId)
 	{
 		using var command = database.CreateCommand();
-		command.CommandText = "SELECT action_id,action_type FROM skill_action WHERE action_id=$id";
+		command.CommandText = "SELECT action_id, action_type, action_detail_1, action_value_3 FROM skill_action WHERE action_id=$id";
 		command.Parameters.AddWithValue("$id", actionId);
 		using var reader = command.ExecuteReader();
 		if (!reader.Read()) throw new InvalidDataException("Missing skill_action.action_id=" + actionId);
-		return new MasterActionInput(reader.GetInt32(0), checked((ushort)reader.GetInt32(1)));
+		int type = checked((ushort)reader.GetInt32(1));
+		SkillInputValidation.RequireAction(actionId, type, reader.GetInt32(2), reader.GetDouble(3));
+		return new MasterActionInput(actionId, type);
 	}
 }

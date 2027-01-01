@@ -36,7 +36,7 @@ public sealed partial class GrowthCalculator
 		foreach (var skill in master.Rows("skill_data"))
 		{
 			List<SummonActionSpec>? values = null;
-			for (int index = 1; index <= 10; index++)
+			for (int index = 1; index <= SkillInputValidation.SlotCount; index++)
 			{
 				var action = master.Find("skill_action", "action_id", skill.Int("action_" + index));
 				if (action is not null && action.Int("action_type") == 15)
