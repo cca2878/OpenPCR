@@ -61,6 +61,7 @@ public static class BattlePreparer
 		var team = new OpenPCR.BattleInputs.PreparedTeamGrowth(calculator.CalculateTeam(), calculator.CalculateTeam(true));
 		var products = new PreparedBattleProducts(definition.MasterVersion, owned, support, enemies, limited, team, account, parameters);
 		resources.RequireUnitPrefabs(products);
+		new SkillInputChecks(resources.Master, resources.Prefabs).RequireBattleSkills(products, definition.Scene.Category);
 		return new(definition, products) { ResourceRoot = resources.Root, ClanMap = clanMap };
 	}
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Elements;
 using OpenPCR.Growth;
 
 namespace OpenPCR.Host;
@@ -77,8 +78,35 @@ public static class LabyrinthBattlePreparer
 				new(calculator.CalculateTeam(), calculator.CalculateTeam(true)), calculator.PrepareAccountGrowth(),
 				calculator.PrepareLabyrinthParameters(stage.Category, context.QuestId, context.Difficulty));
 			database.RequireUnitPrefabs(products);
+			var skills = new SkillInputChecks(database.Master, database.Prefabs);
+			skills.RequireBattleSkills(products, stage.Category, context.QuestId, mode.Runtime);
+			RequireRelicSkills(skills, masterRows, mode.Runtime);
 			var labyrinth = new PreparedLabyrinthContext(context.QuestId, 0, 0, mode.Runtime, units.Values, mode.Reinforcement, mode.RelicPassive, ex, account.Values);
 			return new(new PreparedBattleInputs(definition, products, labyrinth) { ResourceRoot = database.Root }, battle.Execution(), isEx ? state : null);
+		}
+	}
+
+	// Only effects selected for this battle are instantiated. Relic actions bypass the player replacement table.
+	private static void RequireRelicSkills(SkillInputChecks skills, GrowthMasterData master, PreparedLabyrinthInputs mode)
+	{
+		foreach (int groupId in mode.ActiveEffectGroups.Concat(mode.MarkEffectGroups))
+		{
+			var group = master.Require("labyrinth_relic_effect_group", "effect_group_id", groupId);
+			for (int i = 1; i <= 5; i++)
+			{
+				int id = group.Int("effect_id_" + i);
+				if (id == 0) continue;
+				var effect = master.Require("labyrinth_relic_effect", "effect_id", id);
+				if (effect.Int("effect_type") != (int)LabyrinthDefine.eRelicEffectType.BATTLE_SKILL) continue;
+				int skillId = effect.Int("effect_value_1");
+				skills.RequireSkill(skillId, replace: false);
+				foreach (var timing in master.GroupBy("relic_skill_exec_time", "skill_id", skillId))
+				{
+					int count = timing.Int("repeat_count");
+					if (count != 0)
+						throw new OutOfBoundaryException($"Repeated relic skill timing is unsupported: skill_id={skillId}, repeat_count={count}.");
+				}
+			}
 		}
 	}
 }

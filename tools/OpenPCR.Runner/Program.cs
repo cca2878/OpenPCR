@@ -88,7 +88,7 @@ static int Run(string[] args)
 		return v2.Completed ? 0 : 3;
 	}
 	// A rejected request or deployment is explained by its message. Anything else is a defect and keeps its stack trace.
-	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
+	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OpenPCR.OutOfBoundaryException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
 	{
 		Console.Error.WriteLine(exception.Message); return 1;
 	}
@@ -104,7 +104,7 @@ static int Summary(Func<object> run)
 		return 0;
 	}
 	catch (UsageException exception) { return Invalid(exception.Message); }
-	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
+	catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OpenPCR.OutOfBoundaryException or ArgumentException or IOException or JsonException or UnauthorizedAccessException or System.Data.Common.DbException)
 	{
 		Console.Error.WriteLine(exception.Message); return 1;
 	}

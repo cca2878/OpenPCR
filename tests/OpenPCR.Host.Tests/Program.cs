@@ -39,6 +39,7 @@ var suites = new (string Name, Action Run)[]
 	("ClanOutput", () => ClanOutputTests.Run(Check)),
 	("SkillEffectResourceIdentity", () => SkillEffectResourceIdentityTests.Run(Check)),
 	("EquipmentSkillResource", () => EquipmentSkillResourceTests.Run(Check)),
+	("SkillInput", () => SkillInputTests.Run(Check)),
 	("BattleContract", () => BattleContractTests.Run(Check)),
 	("PreparedResourceLoad", () => PreparedResourceLoadTests.Run(Check)),
 	("SlowEffectInput", () => SlowEffectInputTests.Run(Check)),

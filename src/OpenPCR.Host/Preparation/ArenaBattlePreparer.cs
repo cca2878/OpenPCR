@@ -95,6 +95,7 @@ public static class ArenaBattlePreparer
 		var products = new PreparedBattleProducts(database.MasterVersion, arena, new(calculator.CalculateTeam(), calculator.CalculateTeam(true)),
 			calculator.PrepareAccountGrowth(), calculator.PrepareParameters(Array.Empty<int>()));
 		database.RequireArenaResources(arena, products.Account);
+		new SkillInputChecks(database.Master, database.Prefabs).RequireBattleSkills(products, (int)arena.Category);
 		var definition = BattlePlanner.ArenaDefinition(request, database.MasterVersion, battle, arena, master);
 		return new(new PreparedBattleInputs(definition, products) { ResourceRoot = database.Root }, battle.Execution());
 	}
