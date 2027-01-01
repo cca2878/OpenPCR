@@ -2,11 +2,11 @@
 
 OpenPCR 是面向 PCR 的离线战斗推演引擎。调用方提供账号养成、编成、玩法场景和随机数种子，OpenPCR 按客户端的战斗逻辑逐帧推演，输出与客户端一致的战斗日志和结算结果。
 
-当前行为参考为 `cn/11.7.2`。版本号与游戏版本的对应见 [版本](docs/versioning.md)。
+当前行为参考为 `cn/12.6.1`。移植进行中，联调包使用 `2.0.0-wip.<时间戳>`。版本号与游戏版本的对应见 [版本](docs/versioning.md)。
 
 ## 准确度
 
-OpenPCR 以真机客户端的实际战斗为基准进行验证，逐行比对战斗日志与随机数序列。
+下表记录 `cn/11.7.2` 的验证结果。OpenPCR 以真机客户端的实际战斗为基准，逐行比对战斗日志与随机数序列。
 
 | 玩法 | 验证样本 | 结果 |
 | --- | --- | --- |
@@ -57,11 +57,11 @@ OpenPCR 以真机客户端的实际战斗为基准进行验证，逐行比对战
 
    ```bash
    dotnet tools/OpenPCR.PrefabExtractor/bin/Release/net10.0/OpenPCR.PrefabExtractor.dll \
-     sync --with-masterdata --resources /data/openpcr-resources --version 202611101034 \
+     sync --with-masterdata --resources /data/openpcr-resources --version 202612302145 \
      --server https://resources.example.invalid
    ```
 
-3. 运行示例：
+3. 使用配套资源运行训练场示例。
 
    ```bash
    dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll run \

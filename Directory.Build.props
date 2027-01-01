@@ -8,10 +8,10 @@
 
   <!-- 版本与游戏目标只在这里声明，MAJOR 与游戏目标的对应见 docs/versioning.md。 -->
   <PropertyGroup>
-    <VersionPrefix>1.1.0</VersionPrefix>
+    <VersionPrefix>2.0.0</VersionPrefix>
     <!-- 直接从源码构建时标为 -local。tools/packaging/pack.py 打包时覆盖它。 -->
     <VersionSuffix>local</VersionSuffix>
-    <OpenPcrGameTarget>cn/11.7.2</OpenPcrGameTarget>
+    <OpenPcrGameTarget>cn/12.6.1</OpenPcrGameTarget>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="OpenPCR.GameTarget" Value="$(OpenPcrGameTarget)" />

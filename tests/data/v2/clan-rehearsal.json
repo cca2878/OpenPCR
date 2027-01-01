@@ -1,6 +1,6 @@
 {
   "Schema": "openpcr-battle/v2",
-  "MasterVersion": "202611101034",
+  "MasterVersion": "202612302145",
   "Player": {
     "user_info": {
       "team_level": 100

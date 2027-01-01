@@ -5,7 +5,7 @@ using System.Reflection;
 namespace OpenPCR.Host;
 
 /// <summary>
-/// Informational version of the loaded OpenPCR build and the game target it reproduces, such as <c>cn/11.7.2</c>.
+/// Informational version of the loaded OpenPCR build and the game target it reproduces, such as <c>cn/12.6.1</c>.
 /// </summary>
 public sealed record EngineBuild(string Version, string GameTarget)
 {

@@ -7,6 +7,7 @@ OpenPCR 的版本号为 `MAJOR.MINOR.PATCH`。MAJOR 表示复现的游戏客户�
 | MAJOR | 游戏目标 |
 | --- | --- |
 | 1 | cn/11.7.2 |
+| 2 | cn/12.6.1 |
 
 - 一个 MAJOR 对应一个游戏目标，一个游戏目标只用一个 MAJOR。已有行不改、不删，只追加。
 - MAJOR 从 1 开始，游戏版本随 MAJOR 递增。
@@ -30,19 +31,19 @@ NuGet 包 `OpenPCR.Host` 与直接从源码构建的程序用版本后缀区分�
 
 | 来源 | 版本格式 | 示例 |
 | --- | --- | --- |
-| 正式包 | `MAJOR.MINOR.PATCH` | `1.1.0` |
-| 开发包 | `MAJOR.MINOR.PATCH-dev.g<完整提交号>` | `1.1.0-dev.g0123456789abcdef0123456789abcdef01234567` |
-| 源码构建 | `MAJOR.MINOR.PATCH-local` | `1.1.0-local` |
+| 正式包 | `MAJOR.MINOR.PATCH` | `2.0.0` |
+| 开发包 | `MAJOR.MINOR.PATCH-dev.g<完整提交号>` | `2.0.0-dev.g0123456789abcdef0123456789abcdef01234567` |
+| 源码构建 | `MAJOR.MINOR.PATCH-local` | `2.0.0-local` |
 
 下游引用正式包或开发包的精确版本。同一提交总是得到相同的开发版本，保留对应的 Git 历史即可重建。`-local` 不对应固定的源码，不要用它标识需要保存的结果。打包命令见[开发指南](development.md#打包)。
 
-程序集的 AssemblyVersion 和 FileVersion 只含数字部分，例如上述三种都是 `1.1.0.0`。升级时应整套更新程序集。
+程序集的 AssemblyVersion 和 FileVersion 只含数字部分，例如上述三种都是 `2.0.0.0`。升级时应整套更新程序集。
 
 ## 查看版本
 
 | 入口 | 输出 |
 | --- | --- |
-| `runner --version` | `OpenPCR 1.1.0 (cn/11.7.2)` |
+| `runner --version` | `OpenPCR 2.0.0 (cn/12.6.1)` |
 | Worker 的 `version` 命令 | `{version, gameTarget}`，见 [Worker 协议](worker-protocol.md#运行操作与检查点) |
 | C# 的 `EngineBuild.Current` | `Version` 与 `GameTarget`；`ToString()` 与 `runner --version` 相同 |
 | v3 [战斗结果](results.md#v3) | `Engine` 字段，结构与 `EngineBuild` 相同 |
@@ -52,8 +53,8 @@ NuGet 包 `OpenPCR.Host` 与直接从源码构建的程序用版本后缀区分�
 版本和游戏目标只在根目录 `Directory.Build.props` 中声明：
 
 ```xml
-<VersionPrefix>1.1.0</VersionPrefix>
-<OpenPcrGameTarget>cn/11.7.2</OpenPcrGameTarget>
+<VersionPrefix>2.0.0</VersionPrefix>
+<OpenPcrGameTarget>cn/12.6.1</OpenPcrGameTarget>
 ```
 
 `VersionPrefix` 是下一个正式包的版本。正式包分发后，首次改动打包输入时调高版本。发布时在对应提交上打标签 `v<版本>`。README 中的“当前行为参考”与 `OpenPcrGameTarget` 一致。`tools/tests/test_versioning.py` 核对上表、`Directory.Build.props` 与 README 三者一致。

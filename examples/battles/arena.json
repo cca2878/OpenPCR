@@ -1,6 +1,6 @@
 {
   "Schema": "openpcr-battle/v3",
-  "MasterVersion": "202611101034",
+  "MasterVersion": "202612302145",
   "Scenario": {
     "Mode": "Arena",
     "OpponentTeamLevel": 120,

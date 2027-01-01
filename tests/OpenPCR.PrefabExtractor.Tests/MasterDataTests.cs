@@ -35,7 +35,7 @@ internal static class MasterDataTests
 
 	internal static async Task Run(string scratch, Action<bool, string> check, Action<Action, string> reject)
 	{
-		const string version = "202611101034";
+		const string version = "202612302145";
 		string root = Path.Combine(scratch, "master data #1");
 		Directory.CreateDirectory(root);
 		string[] master = ["masterdata", "--resources", root, "--version", version];
@@ -99,6 +99,8 @@ internal static class MasterDataTests
 
 		// Exercise the consumer check without retaining any actual masterdata rows.
 		string target = MasterData.DatabasePath(root, version);
+		check(!Rainbow.Builtin.Tables.Any(t => t.Name is "unit_unique_equip" or "unique_equipment_bonus"),
+			"the 12.6.1 mapping omits both retired equipment tables");
 		string ddl = string.Join('\n', Rainbow.Builtin.Tables.Select(t =>
 			$"CREATE TABLE {Table.Quote(t.Name)} ({string.Join(',', t.Columns.Values.Select(Table.Quote))});"));
 		Execute(target, "BEGIN; " + ddl + " COMMIT;");
@@ -113,6 +115,8 @@ internal static class MasterDataTests
 		check(digest.SequenceEqual(SHA256.HashData(File.ReadAllBytes(target))) && !File.Exists(part + ".backup"), "joint update restores original master");
 		Execute(target, "ALTER TABLE skill_data RENAME COLUMN skill_id TO wrong_name");
 		reject(() => MasterData.Validate(target), "missing required column");
+		Execute(target, "ALTER TABLE skill_data RENAME COLUMN wrong_name TO skill_id; DROP TABLE unit_unique_equipment");
+		reject(() => MasterData.Validate(target), "missing current unit_unique_equipment table");
 		File.Delete(target);
 		File.WriteAllText(part, "new file");
 		reject(() => Cli.PublishMaster(part, target, false, () => throw new InvalidDataException("failed prefab publication")), "joint create failure");

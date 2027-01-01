@@ -57,7 +57,7 @@ dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --chec
 - Bindings.Tests 检查 Host、Growth 和 BattleInputs 里按名字访问的成员是否存在；输出目录不在仓库内时用 `-- --root <仓库根>` 指定源码位置。
 - `schema --check` 确认 [schemas](schemas/) 与代码一致。修改请求或时钟的记录类型后，用 `schema --write docs/schemas` 重新生成。
 
-以下测试需要 `202611101034` 的资源根：
+以下测试需要 `202612302145` 的资源根：
 
 ```bash
 dotnet tests/OpenPCR.Host.Tests/bin/Release/net10.0/OpenPCR.Host.Tests.dll <resources> --library-api
@@ -84,7 +84,7 @@ pkg=$(python tools/packaging/pack.py --release --output ../packages)    # 正式
 python tools/tests/test_packaging.py "$pkg"
 ```
 
-`--release` 要求工作树干净，且 HEAD 带有与 `VersionPrefix` 一致的标签，例如 `v1.1.0`。[版本](versioning.md#构建版本)一节说明各种版本后缀。对外发布的正式包由公开仓库的 CI 在推送标签后用同一命令生成，见 [Releases](https://github.com/cca2878/OpenPCR/releases)。
+`--release` 要求工作树干净，且 HEAD 带有与 `VersionPrefix` 一致的标签，例如 `v2.0.0`。[版本](versioning.md#构建版本)一节说明各种版本后缀。对外发布的正式包由公开仓库的 CI 在推送标签后用同一命令生成，见 [Releases](https://github.com/cca2878/OpenPCR/releases)。
 
 测试按包的提交或标签核对版本、布局和源码，再用独立的 C# 项目还原、运行，并检查两种配置下 DLL 与 Portable PDB 是否匹配。
 
