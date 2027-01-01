@@ -6,5 +6,6 @@ namespace Elements
 	public class AnimKitGroundScale : ScriptableObject
 	{
 		public float Scale = 1f;
+		public bool IsForegroundSort11050;
 	}
 }

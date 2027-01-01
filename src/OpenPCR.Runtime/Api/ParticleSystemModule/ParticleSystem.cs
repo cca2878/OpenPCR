@@ -106,11 +106,10 @@ namespace OpenPCR.Runtime.Api
 
 			public bool @playOnAwake
 			{
-
-
-
+				[global::OpenPCR.Migration("5190f56a-3863-49b5-b997-642854ee25da")]
+				get { throw new global::OpenPCR.OutOfBoundaryException("ParticleSystem.MainModule.playOnAwake"); }
 				[global::OpenPCR.Migration("3c28203e-5187-4287-a6a5-8d7c8200aafa")]
-				set { throw new global::System.InvalidOperationException("Unsupported runtime capability."); }
+				set { throw new global::OpenPCR.OutOfBoundaryException("ParticleSystem.MainModule.playOnAwake"); }
 			}
 		}
 

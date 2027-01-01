@@ -6,7 +6,7 @@ namespace Elements
 	public class PartsHeaderRewardTween : MonoBehaviour
 	{
 		private int currentNum;
-		private eSE updateNumSe = (eSE)225;
+		private eSE updateNumSe = eSE.NONE;
 
 
 

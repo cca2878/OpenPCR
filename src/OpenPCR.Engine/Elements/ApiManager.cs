@@ -9,7 +9,7 @@ using global::OpenPCR.Foundation;
 
 namespace Elements
 {
-	public class ApiManager : ManagerSingleton<ApiManager>
+	public class ApiManager : ManagerSingleton<ApiManager>, ISingletonField
 	{
 		[global::OpenPCR.Migration("461ea41d-ddfa-4296-a028-9dda05815dca")]
 		public void AddLabyrinthBossBattleFinishPostParam(int _enterId, int _blockId, int _questId, List<TowerWaveResultInfo> _waveResultList, List<DungeonQueryUnit> _versusUserList, int _autoClear, Action<LabyrinthBossBattleFinishReceiveParam> _callback = null)

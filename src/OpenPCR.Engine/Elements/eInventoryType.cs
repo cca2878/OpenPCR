@@ -30,6 +30,8 @@ namespace Elements
 		LabyrinthUnit = 27,
 		AlphaRupee = 28,
 		LabyrinthTreasureBox = 29,
+		InvasionRelic = 30,
+		BattlepassPoint = 31,
 		EquipmentBox = 50,
 		SeasonPassStamina = 51,
 		PaidItem = 52,

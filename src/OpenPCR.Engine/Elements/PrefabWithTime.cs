@@ -12,7 +12,8 @@ namespace Elements
 			NORMAL,
 			HARD,
 			VERY_HARD,
-			ALL_FOR_CHARA
+			ALL_FOR_CHARA,
+			PRISELE_ONLY
 		}
 
 		public GameObject Prefab;

@@ -32,6 +32,7 @@ namespace Elements
 			CLAN_BATTLE,
 			GAME_EXIT,
 			PERMISSION,
+			COMMON_FRONT,
 			MAX
 		}
 

@@ -3,7 +3,7 @@ using global::OpenPCR.Runtime.Api.Helpers;
 namespace OpenPCR.Runtime.Api
 {
 	[global::OpenPCR.ImplicitMigration("c9fcd154-6df2-496e-a696-409a3625f241")]
-	[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1, Size = 1)]
+	[global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential, Size = 1)]
 	public struct Mathf
 	{
 		// Trigonometric functions use single-precision arithmetic.

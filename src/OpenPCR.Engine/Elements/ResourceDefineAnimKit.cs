@@ -31,11 +31,13 @@ namespace Elements
 				new AnimKitResourceInfo((eAnimKitType)19, (eBundleId)1363682687, (eResourceId)1306857843, (eResourceId)1543900266, (eResourceId)0, 1f, false),
 				new AnimKitResourceInfo((eAnimKitType)20, (eBundleId)1768164837, (eResourceId)1290991002, (eResourceId)1931325262, (eResourceId)0, 0.005185185f, false),
 				new AnimKitResourceInfo((eAnimKitType)21, (eBundleId)1949820418, (eResourceId)1937779574, (eResourceId)1931325262, (eResourceId)0, 0.005185185f, false),
-				new AnimKitResourceInfo((eAnimKitType)22, (eBundleId)2019108612, (eResourceId)1918322631, (eResourceId)1940511881, (eResourceId)0, 1f, false),
-				new AnimKitResourceInfo((eAnimKitType)23, (eBundleId)2019108612, (eResourceId)1440644660, (eResourceId)1940511881, (eResourceId)0, 1f, false),
-				new AnimKitResourceInfo((eAnimKitType)24, (eBundleId)1593207384, (eResourceId)1982827881, (eResourceId)1543900266, (eResourceId)1934096253, 1f, true),
-				new AnimKitResourceInfo((eAnimKitType)25, (eBundleId)1593207384, (eResourceId)1982827881, (eResourceId)1543900266, (eResourceId)2100040657, 1f, true),
-				new AnimKitResourceInfo((eAnimKitType)26, (eBundleId)1513268025, (eResourceId)1154907002, (eResourceId)1543900266, (eResourceId)0, 1f, false),
+				new AnimKitResourceInfo(eAnimKitType.BATTLE_MIDDLEGROUND2, (eBundleId)1967620078, (eResourceId)1641769477, (eResourceId)1931325262, (eResourceId)0, 0.005185185f, false),
+				new AnimKitResourceInfo(eAnimKitType.GACHA_PRIZE_RANK, (eBundleId)2019108612, (eResourceId)1918322631, (eResourceId)1940511881, (eResourceId)0, 1f, false),
+				new AnimKitResourceInfo(eAnimKitType.GACHA_FESTIVAL_PRIZE_RANK, (eBundleId)2019108612, (eResourceId)1440644660, (eResourceId)1940511881, (eResourceId)0, 1f, false),
+				new AnimKitResourceInfo(eAnimKitType.SD_ROOM_NGUI, (eBundleId)1593207384, (eResourceId)1982827881, (eResourceId)1543900266, (eResourceId)1934096253, 1f, true),
+				new AnimKitResourceInfo(eAnimKitType.SD_ROOM_UNIQUE_NGUI, (eBundleId)1593207384, (eResourceId)1982827881, (eResourceId)1543900266, (eResourceId)2100040657, 1f, true),
+				new AnimKitResourceInfo(eAnimKitType.TRAVEL_NGUI, (eBundleId)1513268025, (eResourceId)1154907002, (eResourceId)1543900266, (eResourceId)0, 1f, false),
+				new AnimKitResourceInfo(eAnimKitType.CINEMA, (eBundleId)1416120199, (eResourceId)1874469146, (eResourceId)1940511881, (eResourceId)0, 1f, false),
 			};
 		}
 

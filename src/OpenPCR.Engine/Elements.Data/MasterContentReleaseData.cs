@@ -28,7 +28,7 @@ namespace Elements.Data
 			}
 		}
 
-		public const string TABLE_NAME = "v1_e3db2d180b3df3fbd694dcfd430422d5f3e6879c61a1d42a3d2a8f9391722862";
+		public const string TABLE_NAME = "v1_e0bf662a2ee6a6c0aa44acf8ef1ae63a978b9c5dfd29a3ab97ab2bb94de8b7d1";
 		public const int HX = 999000;
 		public const int MUTE_VO = 999002;
 		public const int DUN_SKIP = 999003;
@@ -38,6 +38,7 @@ namespace Elements.Data
 		public const int UNIT_PINYIN_SORT = 999007;
 		public const int GACHA_PULL_10SINGLE = 999008;
 		public const int UNIT_ROLE = 999009;
+		public const int UNIT_ROLE_MIXED_DAMAGE_UP = 999010;
 		public static List<int> LockContentList = new List<int>();
 		[global::OpenPCR.Migration("58e73843-a916-4c0b-b4fd-47190660af71")]
 		public static bool HasLock(int _lockId) => LockContentList.Contains(_lockId);

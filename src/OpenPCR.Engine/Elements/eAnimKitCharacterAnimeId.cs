@@ -57,6 +57,7 @@ namespace Elements
 		OWN_ATTACK,
 		OWN_DAMEGE,
 		OWN_DIE,
+		MINI_BANNER,
 		COMBINE_JOY_RESULT,
 		SUMMON,
 		GAME_START,
@@ -278,6 +279,7 @@ namespace Elements
 		TRAVEL_EXDRAMA_ROOM_UNIT,
 		TRAVEL_EXDRAMA_BATTLE_UNIT,
 		WAC,
-		LSV
+		LSV,
+		CINEMA
 	}
 }

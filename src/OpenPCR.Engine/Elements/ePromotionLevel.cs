@@ -42,6 +42,16 @@ namespace Elements
 		LEVEL_38 = 38,
 		LEVEL_39 = 39,
 		LEVEL_40 = 40,
+		LEVEL_41 = 41,
+		LEVEL_42 = 42,
+		LEVEL_43 = 43,
+		LEVEL_44 = 44,
+		LEVEL_45 = 45,
+		LEVEL_46 = 46,
+		LEVEL_47 = 47,
+		LEVEL_48 = 48,
+		LEVEL_49 = 49,
+		LEVEL_50 = 50,
 		INVALID_VALUE = -1
 	}
 }
