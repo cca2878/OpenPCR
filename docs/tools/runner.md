@@ -2,7 +2,7 @@
 
 Runner 是 OpenPCR 的命令行入口：运行请求、检查请求、转换请求版本、从游戏服务器的响应生成请求的组成部分，以及作为子进程供其它语言调用。请求本身是 C# 请求类型的 JSON，构造和修改见 [战斗请求](../requests.md) 与 [嵌入使用](../embedding.md)。
 
-下文的 `runner` 指 `dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll`，定义方法见 [入门](../getting-started.md#1-构建)。`runner --help` 列出全部命令和选项。
+下文的 `runner` 指 `dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll`，定义方法见 [入门](../getting-started.md#1-构建)。`runner --help` 列出全部命令和选项，`runner --version` 输出 OpenPCR 版本和游戏目标（见 [版本](../versioning.md)）。
 
 | 命令 | 作用 |
 | --- | --- |

@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>OpenPCR.Host</PackageId>
+    <PackageProjectUrl>https://github.com/cca2878/OpenPCR</PackageProjectUrl>
+    <Title>OpenPCR ($(OpenPcrGameTarget))</Title>
+    <Authors>OpenPCR</Authors>
+    <Description>OpenPCR for $(OpenPcrGameTarget), with the optimized build and source for reference.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <!-- reference/ deliberately holds assemblies outside lib/. -->
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
+    <OpenPcrRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</OpenPcrRoot>
+    <HostProject>$(OpenPcrRoot)src/OpenPCR.Host/OpenPCR.Host.csproj</HostProject>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackOpenPcrAssemblies</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(HostProject)" PrivateAssets="all" ReferenceOutputAssembly="false" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="K4os.Compression.LZ4" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" />
+    <None Include="$(OpenPcrRoot)LICENSE;$(OpenPcrRoot)NOTICE.md" Pack="true" PackagePath="/" />
+    <None Include="$(OpenPcrRoot)Directory.Build.props;$(OpenPcrRoot)Directory.Build.targets;$(OpenPcrRoot)Directory.Packages.props;$(OpenPcrRoot)global.json;$(OpenPcrRoot)LICENSE;$(OpenPcrRoot)NOTICE.md"
+          Pack="true" PackagePath="reference/src/" />
+    <None Include="$(OpenPcrRoot)src/**/*.cs;$(OpenPcrRoot)src/**/*.csproj;$(OpenPcrRoot)src/**/*.proto;$(OpenPcrRoot)src/**/*.json"
+          Exclude="$(OpenPcrRoot)src/**/bin/**;$(OpenPcrRoot)src/**/obj/**" Pack="true" PackagePath="reference/src/src/" />
+    <None Include="$(OpenPcrRoot)tools/OpenPCR.Transcription/**/*.cs;$(OpenPcrRoot)tools/OpenPCR.Transcription/**/*.csproj"
+          Exclude="$(OpenPcrRoot)tools/OpenPCR.Transcription/**/bin/**;$(OpenPcrRoot)tools/OpenPCR.Transcription/**/obj/**"
+          Pack="true" PackagePath="reference/src/tools/OpenPCR.Transcription/" />
+    <None Include="OpenPCR.Host.Package.csproj;pack.py;OpenPCR.Host.targets" Pack="true" PackagePath="reference/src/tools/packaging/" />
+    <None Include="OpenPCR.Host.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+
+  <Target Name="PackOpenPcrAssemblies">
+    <Error Condition="'$(NoBuild)' == 'true'" Text="Pack both configurations together without --no-build." />
+    <Error Condition="'$(OpenPcrAuditMode)' != 'Public' or '$(Configuration)' != 'Release'"
+           Text="Pack OpenPCR.Host with -c Release -p:OpenPcrAuditMode=Public." />
+    <Error Condition="$([System.IO.File]::GetAttributes('%(None.FullPath)').ToString().Contains('ReparsePoint'))"
+           Text="Symbolic links are not packing inputs: %(None.Identity)" />
+    <!-- The project reference builds Release. Use the same version and restore graph for the optimized build. -->
+    <MSBuild Projects="$(HostProject)" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="ReferenceHost" />
+    </MSBuild>
+    <MSBuild Projects="$(HostProject)" Targets="Build" Properties="Configuration=ReleaseOptimized" RemoveProperties="TargetFramework">
+      <Output TaskParameter="TargetOutputs" ItemName="OptimizedHost" />
+    </MSBuild>
+    <PropertyGroup>
+      <ReferenceDirectory>@(ReferenceHost->'%(RootDir)%(Directory)')</ReferenceDirectory>
+      <OptimizedDirectory>@(OptimizedHost->'%(RootDir)%(Directory)')</OptimizedDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- Explicit names keep unrelated files from earlier builds out of the package. -->
+      <Component Include="BattleInputs;Checkpoint;Engine;Growth;Host;Platform;Runtime;Support" />
+      <TfmSpecificPackageFile Include="@(Component->'$(ReferenceDirectory)OpenPCR.%(Identity).dll')" PackagePath="lib/$(TargetFramework)/" />
+      <TfmSpecificPackageFile Include="@(Component->'$(ReferenceDirectory)OpenPCR.%(Identity).pdb')" PackagePath="lib/$(TargetFramework)/" />
+      <TfmSpecificPackageFile Include="@(Component->'$(OptimizedDirectory)OpenPCR.%(Identity).dll')" PackagePath="reference/optimized/" />
+      <TfmSpecificPackageFile Include="@(Component->'$(OptimizedDirectory)OpenPCR.%(Identity).pdb')" PackagePath="reference/optimized/" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -19,6 +19,7 @@
     <Project Path="tools/OpenPCR.PrefabExtractor/OpenPCR.PrefabExtractor.csproj" />
     <Project Path="tools/OpenPCR.Runner/OpenPCR.Runner.csproj" />
     <Project Path="tools/OpenPCR.Transcription/OpenPCR.Transcription.csproj" />
+    <Project Path="tools/packaging/OpenPCR.Host.Package.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OpenPCR.Bindings.Tests/OpenPCR.Bindings.Tests.csproj" />

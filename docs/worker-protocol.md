@@ -40,6 +40,7 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 
 | command | arguments | 结果 |
 | --- | --- | --- |
+| `version` | | `{version, gameTarget}`：OpenPCR 版本和游戏目标，见 [版本](versioning.md)。不需要会话 |
 | `status` | | `{faulted, progress, completed, exhausted, index, runCompleted}`：当前场的进度、是否结束、是否用完预算、当前场序号、整个序列是否结束 |
 | `step` | `frames`（正整数） | 推进至多指定的宿主帧数，返回状态。黎明界 EX／公主竞技场在本局已结束、整场未决时先切到下一队 |
 | `run` | | 运行到序列结束或当前场用完预算，返回状态 |

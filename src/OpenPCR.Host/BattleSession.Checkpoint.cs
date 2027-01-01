@@ -77,17 +77,38 @@ public sealed partial class BattleSession
 /// <summary>Explicit static storage boundary. Closed singleton bases are included, not just open definitions.</summary>
 internal static class CheckpointStatics
 {
-	private const string ExpectedLayout = "5AEAA0DD4076ED12BED3677DFBC8D4D3FB3A529DB84B25813C978264A1C0BDCD";
+	private const string ExpectedLayout = "FE5736A3D966D24A67D9F78BF321FDF28BD60AE0C1D45D1B031A521466EC6BFC";
 	internal static string LayoutFingerprint => Fingerprint(Candidates());
-	private static string Fingerprint(IEnumerable<FieldInfo> fields) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", fields.Select(f => $"{f.DeclaringType!.FullName}|{f.Name}|{f.FieldType}|{Policy(f)}")))));
+
+	// FullName embeds assembly versions in constructed generic arguments, including singleton base types.
+	private static string TypeKey(Type type)
+	{
+		if (type.IsConstructedGenericType)
+			return TypeKey(type.GetGenericTypeDefinition()) + "[" + string.Join(",", type.GetGenericArguments().Select(TypeKey)) + "]";
+		if (type.HasElementType)
+		{
+			string element = TypeKey(type.GetElementType());
+			if (type.IsByRef) return element + "&";
+			if (type.IsPointer) return element + "*";
+			if (type.IsSZArray) return element + "[]";
+			int rank = type.GetArrayRank();
+			return element + (rank == 1 ? "[*]" : "[" + new string(',', rank - 1) + "]");
+		}
+		return $"{type.FullName} ({type.Assembly.GetName().Name})";
+	}
+	internal static string Describe(FieldInfo field) =>
+		$"{TypeKey(field.DeclaringType)}|{field.Name}|{TypeKey(field.FieldType)}|{Policy(field)}";
+	private static string Fingerprint(IEnumerable<FieldInfo> fields) =>
+		Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", fields.Select(Describe)))));
 	internal static void ValidateInventory(IEnumerable<FieldInfo> fields)
 	{
 		if (Fingerprint(fields) != ExpectedLayout) throw new InvalidOperationException("Checkpoint static layout changed. Classify the new storage and review the inventory before updating its fingerprint.");
 	}
 	internal static IEnumerable<FieldInfo> Fields()
 	{
-		ValidateInventory(Candidates());
-		return Candidates().Where(f => Policy(f) == "snapshot");
+		var fields = Candidates().ToArray();
+		ValidateInventory(fields);
+		return fields.Where(f => Policy(f) == "snapshot");
 	}
 	internal static IEnumerable<FieldInfo> Candidates()
 	{
@@ -100,7 +121,7 @@ internal static class CheckpointStatics
 				for (Type current = type; current != null; current = current.BaseType)
 					if (!current.ContainsGenericParameters && current.Assembly == assembly) types.Add(current);
 		types.Add(typeof(AnimKitInputs));
-		foreach (var type in types.OrderBy(t => t.FullName, StringComparer.Ordinal))
+		foreach (var type in types.OrderBy(TypeKey, StringComparer.Ordinal))
 		{
 			if (type.IsDefined(typeof(CompilerGeneratedAttribute), false)) continue; // Static, noncapturing delegate caches.
 			foreach (var field in type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).OrderBy(f => f.Name, StringComparer.Ordinal))

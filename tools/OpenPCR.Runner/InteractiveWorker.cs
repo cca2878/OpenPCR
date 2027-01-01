@@ -157,6 +157,9 @@ internal static class InteractiveWorker
 							}
 							else RequireSession().RunToEnd();
 							result = Status(); break;
+						case "version":
+							var build = EngineBuild.Current;
+							result = new { version = build.Version, gameTarget = build.GameTarget }; break;
 						case "status": result = Status(); break;
 						case "result": result = Result(); break;
 						case "battle-result": result = RequireSession().ReadBattleResult(); break;

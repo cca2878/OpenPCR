@@ -47,6 +47,7 @@ var suites = new (string Name, Action Run)[]
 	("BattleDocument", () => BattleDocumentTests.Run(Check)),
 	("ServerImport", () => ServerImportTests.Run(Check)),
 	("CheckpointLayout", () => CheckpointLayoutTests.Run(Check)),
+	("EngineBuild", () => EngineBuildTests.Run(Check)),
 	("ResourceDeployment", () => ResourceDeploymentTests.Run(Check)),
 };
 

@@ -1,0 +1,11 @@
+<Project>
+  <!-- Stack traces need adjacent PDBs. Respect an explicit SDK choice and leave other packages alone. -->
+  <Target Name="OpenPcrCopyLocalSymbols" AfterTargets="ResolveReferences"
+          Condition="'$(CopyDebugSymbolFilesFromPackages)' == ''">
+    <ItemGroup>
+      <_OpenPcrLocalAssembly Include="@(ReferenceCopyLocalPaths)"
+                             Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' == 'OpenPCR.Host' and '%(ReferenceCopyLocalPaths.Extension)' == '.dll'" />
+      <ReferenceCopyLocalPaths Include="@(_OpenPcrLocalAssembly->'%(RootDir)%(Directory)%(Filename).pdb')" KeepMetadata="DestinationSubDirectory" />
+    </ItemGroup>
+  </Target>
+</Project>

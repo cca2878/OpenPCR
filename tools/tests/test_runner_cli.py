@@ -27,8 +27,18 @@ class RunnerCliTests(unittest.TestCase):
                 self.assertIn('--max-engine-frames', result.stdout)
                 self.assertEqual(result.stderr, '')
 
+    def test_version_matches_sessionless_worker(self):
+        cli = self.invoke('--version')
+        self.assertEqual(cli.returncode, 0, cli.stderr)
+        worker = subprocess.run(['dotnet', str(RUNNER), 'worker'], input='{"id":1,"command":"version"}\n',
+                                capture_output=True, text=True, cwd=REPO, check=True)
+        response = json.loads(worker.stdout)
+        self.assertTrue(response['ok'], response)
+        build = response['result']
+        self.assertEqual(cli.stdout.strip(), f"OpenPCR {build['version']} ({build['gameTarget']})")
+
     def test_invalid_command_lines_exit_2(self):
-        for args in ((), ('bogus',), ('worker', 'extra'), ('schema', '--check'), ('run',), ('run', '--resources'),
+        for args in ((), ('bogus',), ('--version', 'extra'), ('worker', 'extra'), ('schema', '--check'), ('run',), ('run', '--resources'),
                      ('run', '--resources', 'r', '--request', EXAMPLE), ('run', '--resources', 'r', '--resources', 'r'),
                      ('run', '--resources', 'r', '--request', EXAMPLE, '--max-engine-frames', 'many'),
                      ('run', '--resources', 'r', '--request', EXAMPLE, '--max-engine-frames', '10', '--quiet', 'true')):

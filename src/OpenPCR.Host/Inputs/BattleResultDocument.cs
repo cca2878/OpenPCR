@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace OpenPCR.Host;
@@ -17,11 +18,17 @@ public sealed record BattleResultDocument(string Schema, string Mode, BattleSequ
 {
 	public const string CurrentSchema = "openpcr-battle-result/v3";
 
+	/// <summary>The producing build, or null when the source document did not record it.</summary>
+	[JsonPropertyOrder(1)]
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+	public EngineBuild? Engine { get; init; }
+
 	public static BattleResultDocument From(BattleScenario scenario, BattleSequenceResult result)
 	{
 		ArgumentNullException.ThrowIfNull(scenario); ArgumentNullException.ThrowIfNull(result);
 		return new(CurrentSchema, BattleDocument.ModeOf(scenario), result.Status,
-			result.Battles.Select(b => new BattleResultEntry(b.Index, b.Battle, b.Settlement, b.Next)).ToArray(), result.Outcome);
+			result.Battles.Select(b => new BattleResultEntry(b.Index, b.Battle, b.Settlement, b.Next)).ToArray(), result.Outcome)
+		{ Engine = EngineBuild.Current };
 	}
 
 	public string ToJson() => JsonSerializer.Serialize(this, BattleDocument.ResultOptions());

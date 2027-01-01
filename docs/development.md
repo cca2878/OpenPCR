@@ -15,7 +15,7 @@
 | `src/OpenPCR.Checkpoint` | 对象图的捕获与恢复 |
 | `src/OpenPCR.Host` | 请求解析、准备流程、资源装配和战斗会话；对外的 C# 接口 |
 | `src/OpenPCR.ServerImport` | 把游戏服务器响应转换为账号、角色、对手等请求输入 |
-| `tools/` | Runner、PrefabExtractor，以及源码检查分析器 OpenPCR.Transcription |
+| `tools/` | Runner、PrefabExtractor、源码检查分析器 OpenPCR.Transcription，以及 NuGet 打包项目 `packaging` |
 | `tests/` | 各项目的测试，均为控制台程序 |
 
 一场战斗分两个阶段：准备阶段从请求计算出全部参数，运行阶段只读取准备好的数据推进战斗，不再回到养成计算。
@@ -46,11 +46,14 @@ dotnet run --no-build -c Release --project tests/OpenPCR.Growth.Tests
 dotnet run --no-build -c Release --project tests/OpenPCR.PrefabExtractor.Tests
 dotnet run --no-build -c Release --project tests/OpenPCR.Bindings.Tests
 python tools/tests/test_runner_cli.py -v
+python tools/tests/test_versioning.py -v
+python tools/tests/test_packaging.py -v
 dotnet tools/OpenPCR.Runner/bin/Release/net10.0/OpenPCR.Runner.dll schema --check docs/schemas
 ```
 
 - 测试项目是控制台程序，用 `dotnet run`，不用 `dotnet test`。
 - Host.Tests 用 `-- --list` 列出用例组，`-- --only <组名>[,<组名>...]` 只运行指定的组；一组失败后其余组照常运行，结束时汇总并以退出码 1 返回。
+- `CheckpointLayout` 核对检查点静态字段的声明类型、字段名、字段类型和处理策略。类型标识保留程序集简单名、类型全名及泛型实参，排除程序集版本。仅升级版本无需更新布局指纹。静态字段发生变化时，先审查字段和策略，再更新 `CheckpointStatics.ExpectedLayout`。
 - Bindings.Tests 检查 Host、Growth 和 BattleInputs 里按名字访问的成员是否存在；输出目录不在仓库内时用 `-- --root <仓库根>` 指定源码位置。
 - `schema --check` 确认 [schemas](schemas/) 与代码一致。修改请求或时钟的记录类型后，用 `schema --write docs/schemas` 重新生成。
 
@@ -70,6 +73,45 @@ Worker 回归覆盖准备、建场、非法请求和检查点恢复前后的结�
 ### 验证优化版
 
 把上述命令中的 `Release` 换成 `ReleaseOptimized` 分别运行；再对相同的请求和资源运行两版 Runner，逐字节比较 `--csv-dir` 输出的 CSV 和结果 JSON 中每场的 `Settlement`。不要只按耗时或总伤害判断等价。
+
+## 打包
+
+正式包在干净的源码目录中用 `dotnet pack` 生成。打包项目以 Public 模式构建 Release 和 ReleaseOptimized，两者使用同一个[版本](versioning.md)。
+
+```bash
+dotnet pack tools/packaging/OpenPCR.Host.Package.csproj -c Release -p:OpenPcrAuditMode=Public -o artifacts
+python tools/tests/test_packaging.py artifacts/OpenPCR.Host.1.0.0.nupkg
+```
+
+将第二条命令的文件名换成实际包名。测试核对包名、版本、布局和源码，再用独立的 C# 项目还原、运行并检查两种配置下 DLL 与 Portable PDB 是否匹配。开发包按版本中的提交核对源码，正式包和 WIP 包按当前目录核对。
+
+| 包内路径 | 内容 |
+| --- | --- |
+| `lib/net10.0/` | 八个 Release 程序集和同名 PDB |
+| `reference/optimized/` | 八个 ReleaseOptimized 程序集和同名 PDB |
+| `buildTransitive/OpenPCR.Host.targets` | 默认将符号文件随 OpenPCR 程序集复制到引用项目的输出目录 |
+| `reference/src/` | `src/`、分析器、打包项目、构建配置和许可文件 |
+| 根目录 | `LICENSE`、`NOTICE.md` 和 NuGet 元数据 |
+
+需要调用栈中的源码位置时，保留与 DLL 同目录、同一构建的 PDB。显式设置 `CopyDebugSymbolFilesFromPackages` 时沿用引用项目的选择。手动切换到优化版时，须同时替换 DLL 和 PDB。
+
+下游需要固定某次提交时，用 `--dev HEAD` 或 `--dev <提交号>`。脚本从 Git 导出该提交的打包输入，使用其中的 `VersionPrefix` 和解析出的完整提交号。暂存、未暂存和未跟踪的改动都不会进入开发包。
+
+```bash
+pkg=$(python tools/packaging/pack.py --dev HEAD --output ../packages)
+python tools/tests/test_packaging.py "$pkg"
+```
+
+临时调试工作树时，省略 `--dev` 即生成 WIP 包，包含打包范围内未提交的改动和未忽略的新文件。也可以在命令末尾加上提交号，为该提交生成带时间戳的 WIP 包。
+
+```bash
+pkg=$(python tools/packaging/pack.py --output ../packages-wip)
+python tools/tests/test_packaging.py "$pkg"
+```
+
+脚本需要 Git、Python 和支持硬链接的输出目录，在临时目录以 Public 模式打包。标准输出为新包的绝对路径，构建日志写到标准错误。同名文件已存在时拒绝覆盖。重复联调直接复用已有文件。开发包和 WIP 包包含源码快照，按源码的可见范围分发。
+
+换机器时可复制验收过的 `.nupkg`，也可在新包源从对应正式版的源码和配置重新打包。只按版本引用的项目可以使用重建包。使用 NuGet 内容哈希锁的项目仍需要匹配的原包。不要覆盖已分发的版本。离线还原还需要备齐第三方依赖。
 
 ## 格式化
 

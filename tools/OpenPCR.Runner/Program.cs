@@ -8,6 +8,8 @@ using OpenPCR.Host;
 
 const string usage = """
 OpenPCR.Runner - runs openpcr-battle/v3 and v2 requests.
+  --version
+      Prints the OpenPCR version and the game target it reproduces.
   run --resources <root> --request <battle.json> --max-engine-frames <int> [--csv-dir <directory>] [--clock <clock.json>]
       Runs every battle of the request; stdout is the result of the request's version (openpcr-battle-result/v3
       or v2), stderr the progress.
@@ -40,6 +42,7 @@ Exit 2 = the command line is not valid.
 """;
 if (args.Length == 0) { Console.Error.WriteLine(usage); return 2; }
 if (args[0] == "help" || args.Contains("--help")) { Console.WriteLine(usage); return 0; }
+if (args.Length == 1 && args[0] == "--version") { Console.WriteLine(EngineBuild.Current); return 0; }
 if (args.Length == 1 && args[0] == "worker") return InteractiveWorker.Serve();
 if (args[0] == "run") return Run(args[1..]);
 if (args.Length == 2 && args[0] == "upgrade") return Upgrade(args[1]);

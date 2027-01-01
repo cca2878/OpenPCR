@@ -10,7 +10,8 @@
   "Mode": "GrandArena",              // 与请求的 Scenario.Mode 相同：ClanBattle、ClanTrial、Arena、GrandArena、Labyrinth
   "Status": "Completed",             // Running、ReadyToAdvance、Completed、FrameLimitReached、MissingParty、Faulted
   "Battles": [ { "Index": 0, "Battle": { }, "Settlement": { "Kind": "Arena" }, "Next": null } ],
-  "Outcome": { "Kind": "ArenaSeries", "AttackerWins": 2, "DefenderWins": 0 }
+  "Outcome": { "Kind": "ArenaSeries", "AttackerWins": 2, "DefenderWins": 0 },
+  "Engine": { "Version": "1.0.0", "GameTarget": "cn/11.7.2" }
 }
 ```
 
@@ -18,6 +19,7 @@ C# 的 `BattleRunner.Run(BattleDocument, ...)` 返回 `BattleResultDocument`，`
 
 - `Status` 是整个序列的状态。`FrameLimitReached` 表示某场用完帧预算；公主竞技场两局 1:1 而未提供第三队时为 `MissingParty`，结果照常写出。
 - `Settlement` 和 `Outcome` 用 `Kind` 标明类型：结算为 `ClanBattle`、`Arena`、`Labyrinth`（普通／困难）或 `LabyrinthEx`，整场结局为 `ArenaSeries` 或 `LabyrinthExFinish`。结算内不再嵌套自己的版本号。
+- `Engine` 记录产生结果的 OpenPCR 版本和游戏目标，见 [版本](versioning.md#查看版本)。旧 v3 文件缺少该字段时，读取后为 `null`，再次写出时仍省略。旧版严格读取器会拒绝新字段，向它们提供结果时可用 `(result with { Engine = null }).ToJson()`。
 - 枚举写名字，例如 `ClearTypes` 为 `"MANUAL"`。`Next` 的字段名与请求的 `Labyrinth.StartState` 相同，可以直接作为下一份请求的起始状态。
 
 Runner 的退出码：0 序列完成，3 某场用完帧预算，1 其它状态和错误。
