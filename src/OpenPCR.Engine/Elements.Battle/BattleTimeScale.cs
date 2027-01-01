@@ -45,6 +45,7 @@ namespace Elements.Battle
 				return isSpeedQuadruple;
 			}
 
+			[global::OpenPCR.Migration("5932b4f4-b02a-45e1-9dcd-5615e5ba3d3a")]
 			set
 			{
 				isSpeedQuadruple = value;

@@ -35,6 +35,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("7b47e86b-47c4-4db2-ba5e-5a8bc03dca46")]
 		public void StopScaleChange()
 		{
+			if (IsUnitCtrlDestroyed) return;
 			Vector3 defaultScale = new Vector3((!unitController.IsLeftDir && !unitController.IsForceLeftDir ? 1f : -1f) * unitController.Scale, Mathf.Abs(unitController.Scale));
 			ScaleChangeValue = 1f;
 			setScale(defaultScale, 1f);
@@ -50,6 +51,7 @@ namespace Elements.Battle.Core
 			CustomEasing currentEasing = new CustomEasing(currentData.Easing, 1f, currentData.Scale, currentData.Duration);
 			while (true)
 			{
+				if (IsUnitCtrlDestroyed) yield break;
 				if (unitController.GetIsPrincessFormUnionBurstRunning())
 				{
 					yield return null;
@@ -60,7 +62,7 @@ namespace Elements.Battle.Core
 					yield break;
 				}
 				timer += unitController.GetBattleDeltaTime();
-				if (timer < currentData.Time - currentData.Duration)
+				if (!(timer >= currentData.Time - currentData.Duration))
 				{
 					if (timer >= _startTime)
 					{
@@ -68,7 +70,7 @@ namespace Elements.Battle.Core
 					}
 					continue;
 				}
-				if (timer < currentData.Time)
+				if (!(timer >= currentData.Time))
 				{
 					ScaleChangeValue = currentEasing.GetCurVal(unitController.GetBattleDeltaTime());
 					setScale(_defaultScale, ScaleChangeValue);
@@ -91,7 +93,7 @@ namespace Elements.Battle.Core
 			}
 			while (true)
 			{
-				if (_changeScaleId != changeScaleId)
+				if (_changeScaleId != changeScaleId || IsUnitCtrlDestroyed)
 				{
 					yield break;
 				}
@@ -118,6 +120,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("74144857-c5dc-4597-8862-df98f593d0eb")]
 		private void setScale(Vector3 _defaultScale, float _scale = 1f)
 		{
+			if (IsUnitCtrlDestroyed) return;
 			unitController.GetCurrentSpineCtrl().transform.localScale = _defaultScale * _scale;
 			foreach (var effect in unitController.AuraEffectList) effect.transform.localScale = effect.BaseScale * _scale;
 		}

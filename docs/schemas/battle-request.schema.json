@@ -532,6 +532,9 @@
         "PlayMultiTargetAppearance": {
           "type": "boolean",
           "default": false
+        },
+        "UbSkipMode": {
+          "type": "boolean"
         }
       },
       "required": [

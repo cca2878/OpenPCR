@@ -31,5 +31,29 @@ internal static class SpeedSettingsTests
 		check(PreparedSettingsInputs.SaveCount(owner) == 0, "Speed preference setter added an explicit save absent from Native.");
 		PreparedSettingsInputs.Release(owner);
 		Reject("Released speed preference owner remained writable.");
+
+		PreparedSettingsInputs.Bind(owner, new Dictionary<string, object>
+		{
+			[nameof(SaveDataManager.UseUbSetMode)] = false,
+			[nameof(SaveDataManager.BattlePlayUbEffect)] = 1,
+			[nameof(SaveDataManager.BattlePlayUbEffectClanBattle)] = 0,
+			[nameof(SaveDataManager.TrialBattleInfinityHpActiveQuestIds)] = new List<int>()
+		});
+		try
+		{
+			owner.UseUbSetMode = true;
+			check(owner.UseUbSetMode, "UB reservation write did not reach the bound settings.");
+			check(owner.BattlePlayUbEffect == 1 && owner.BattlePlayUbEffectClanBattle == 0, "UB preferences were conflated.");
+			owner.BattlePlayUbEffectClanBattle = 1;
+			owner.BattlePlayUbEffect = 0;
+			check(owner.BattlePlayUbEffect == 0 && owner.BattlePlayUbEffectClanBattle == 1, "A UB preference write affected the other mode.");
+			var quests = new List<int> { 9 };
+			owner.TrialBattleInfinityHpActiveQuestIds = quests;
+			quests.Clear();
+			owner.TrialBattleInfinityHpActiveQuestIds.Clear();
+			check(owner.TrialBattleInfinityHpActiveQuestIds is [9], "Saved quest IDs shared the caller's mutable list.");
+			check(PreparedSettingsInputs.SaveCount(owner) == 0, "Setting writes must not dispatch an extra save.");
+		}
+		finally { PreparedSettingsInputs.Release(owner); }
 	}
 }

@@ -29,6 +29,9 @@ namespace Elements.Battle
 		public float BattleCameraWaveScale { get; set; }
 		public float BossBattleScale { get; set; }
 
+		[global::OpenPCR.Migration("605273cb-a410-4054-9a22-829f677cb366")]
+		public float GetCameraUbScale() => BossBattleScale == 0f ? 1f : BossBattleScale;
+
 		public bool CameraEffectStopFlag { get; set; }
 
 		[global::OpenPCR.Migration("019d3627-26d1-412b-9433-04a5bdfc399b")]
@@ -93,6 +96,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("5198b0bc-5d6b-47c4-8410-dc4bcb78afc7")]
 		public void StartZoomEffect(BattleDefine.ZoomEffect _zoomEffect, UnitCtrl _unit, float _startTime, bool _ignorePause = false, bool _useStartCoroutine = false, bool _isNotUb = true)
 		{
+			if (battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb) return;
 			if (currentZoomUnit == _unit && currentZoomId == _unit.ComponentUnionBurst.Counter)
 			{
 				return;
@@ -167,6 +171,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("b41caf74-95a2-4530-9707-45a1cd4cf6b3")]
 		public void TurnOffZoomStopFlag(UnitCtrl _zoomUnit)
 		{
+			if (battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb) return;
 			List<UnitCtrl> list = new List<UnitCtrl>(zoomStopFlagDic.Keys);
 			int i = 0;
 			for (int count = list.Count; i < count; i++)
@@ -432,6 +437,7 @@ namespace Elements.Battle
 		private float getCameraCenterPosXFromTargetZoomAndUnit(float _targetZoom, float _offsetX, UnitCtrl _unit, eZoomTarget _zoomTarget, bool _considerScreenSize, string _boneName)
 		{ return global::OpenPCR.Presentation.Noop<float>(); }
 
+		[global::OpenPCR.Migration("f2571332-1a1b-417c-83f8-07e82fec45ee")]
 		private float getCameraCenterPosXFromTargetZoomAndUnitImpl(float _targetZoom, float _offsetX, UnitCtrl _unit, eZoomTarget _zoomTarget, bool _considerScreenSize, string _boneName)
 		{
 			switch (_zoomTarget)
@@ -490,6 +496,7 @@ namespace Elements.Battle
 			}
 		}
 
+		[global::OpenPCR.Migration("4041e0a9-0e6a-422e-8f34-1408804f69cf")]
 		private static bool getUnitIsZoomTarget(UnitCtrl _unit, eZoomTarget _zoomTarget, UnitCtrl unit)
 		{
 			return unit.IsOther != _unit.IsOther == (_zoomTarget == eZoomTarget.O_AND_ET || _zoomTarget == eZoomTarget.ENEMY_TARGET);

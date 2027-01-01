@@ -37,6 +37,7 @@ namespace Elements
 		public List<Skill> SubUnionBurstList;
 		public Skill Annihilation;
 		private static Yggdrasil<UnitActionController> staticSingletonTree;
+		private BattleHeaderController battleHeaderController;
 		private static IBattleManagerForUnitActionController staticBattleManager;
 		private static IBattleCameraEffectForUnitActionController staticBattleCameraEffect;
 		private static IBattleEffectPool staticBattleEffectPool;
@@ -82,6 +83,11 @@ namespace Elements
 			MainSkillList = null;
 			SpecialSkillList = null;
 			SpecialSkillEvolutionList = null;
+			UnionBurstEvolutionList = null;
+			MainSkillEvolutionList = null;
+			SubUnionBurstList = null;
+			MainSkillRevolutionList = null;
+			SpecialSkillRevolutionList = null;
 			Owner = null;
 			skillDictionary = null;
 		}
@@ -395,7 +401,21 @@ namespace Elements
 
 			DependActionSolve(_skillBase);
 			InitializeAction(_skillBase);
-			// First-phase projection omits the SkinnedMeshRenderer-only mesh prewarm.
+			foreach (var effect in _skillBase.SkillEffects)
+			{
+				if (effect.PrefabLeft == null || effect.Prefab == null || !effect.PrefabLeft.GetComponentInChildren<SkinnedMeshRenderer>())
+					continue;
+				var left = battleEffectPool.GetEffect(effect.PrefabLeft);
+				left.SetTimeToDie(true);
+				left.IsPlaying = false;
+				left.transform.parent = ExceptUIRoot.Transform;
+				this.Timer(() => left.gameObject.SetActive(false));
+				var right = battleEffectPool.GetEffect(effect.Prefab);
+				right.SetTimeToDie(true);
+				right.IsPlaying = false;
+				right.transform.parent = ExceptUIRoot.Transform;
+				this.Timer(() => right.gameObject.SetActive(false));
+			}
 
 			List<MasterUnitSkillDataRf.UnitSkillDataRf> listWithSkillId = masterDataManager.masterUnitSkillDataRf.GetListWithSkillId(_skillParameter.SkillId);
 			if (_skillBase is Skill skill)
@@ -450,7 +470,12 @@ namespace Elements
 				}
 			}
 
-			UpdateEffectRunTimeData(_skillBase, _skillBase.SkillEffects.Select(effect => (SkillEffectBase)effect).ToList());
+			var effects = _skillBase.SkillEffects.Select(effect => (SkillEffectBase)effect).ToList();
+			UpdateEffectRunTimeData(_skillBase, effects);
+			foreach (var effect in effects)
+			{
+				if (effect.Prefab != null) effect.IgnoreUbSkip = effect.Prefab.GetComponent<IgnoreUbSkipEffect>() != null;
+			}
 		}
 
 		[global::OpenPCR.Migration("280902ed-ec52-4884-8fa6-6c4657ac5678")]
@@ -1079,6 +1104,7 @@ namespace Elements
 
 				while (deltaTimeAccumulated > 0f)
 				{
+					if (entry.time >= skill.CutInSkipTime) break;
 					if (!battleManager.BlackoutUnitTargetList.Contains(Owner))
 					{
 						unitSpineController.RealUpdate();
@@ -1299,10 +1325,13 @@ namespace Elements
 		private IEnumerator updateCoroutineWithOutCutIn(IEnumerator _coroutine)
 		{
 			float deltaTimeAccumulated = 0f;
+			if (battleHeaderController == null)
+				battleHeaderController = SingletonMonoBehaviour<BattleHeaderController>.Instance;
 			while (true)
 			{
 				yield return null;
-				if (!SingletonMonoBehaviour<BattleHeaderController>.Instance.IsPaused)
+				if (battleHeaderController == null) yield break;
+				if (!battleHeaderController.IsPaused)
 				{
 					deltaTimeAccumulated += Time.deltaTime;
 				}
@@ -1553,7 +1582,7 @@ namespace Elements
 
 					UnitComponentAbnormal componentAbnormal = _target.Owner.ComponentAbnormal;
 					bool redirected = false;
-					if (SkillDefine.ProtectEnableDic[_action.ActionType] && _action.TargetAssignment == eTargetAssignment.OTHER_SIDE && !_ignoreProtect)
+					if (SkillDefine.ProtectEnableDic[_action.ActionType] && _action.TargetAssignment == eTargetAssignment.OTHER_SIDE && !_action.IgnoreProtect && !_ignoreProtect)
 					{
 						ProtectionData protectionTargetData = componentAbnormal.ProtectionTargetData;
 						BasePartsData protectionParts;
@@ -1649,7 +1678,7 @@ namespace Elements
 				BasePartsData childProtectedTarget;
 				if (_protectedTarget != null)
 				{
-					if (SkillDefine.ProtectEnableDic[actionParameter.ActionType])
+					if (!actionParameter.IgnoreProtect & SkillDefine.ProtectEnableDic[actionParameter.ActionType])
 					{
 						childProtectedTarget = _protectedTarget;
 					}
@@ -1939,10 +1968,17 @@ namespace Elements
 		[global::OpenPCR.Migration("dd098c01-a3c6-43a4-a6f7-296d71a46262")]
 		private void createNormalEffectPrefab(SkillEffectBase _skillEffect, Skill _skill, BasePartsData _target, BasePartsData _firearmEndTarget, bool actionStart, float _starttime, bool _skipCutIn, int execTimeIndex = 0, bool _modeChangeEndEffect = false)
 		{
-			if ((_skillEffect.EffectBehavior == eEffectBehavior.SERIES_FIREARM && !(_skillEffect.FireAction is AttackAction) && !(_skillEffect.FireAction is RatioDamageAction) && !(_skillEffect.FireAction is UpperLimitAttackAction) && !(_skillEffect.FireAction is HealAction) && _skillEffect.AppendAndJudgeAlreadyExeced(_firearmEndTarget.Owner)) || (_skillEffect.TargetBranchId != 0 && _skillEffect.TargetBranchId != _skill.EffectBranchId) || (_skillEffect.TargetMotionIndex == 1 && _skill.LoopEffectAlreadyDone) || (_modeChangeEndEffect && StopModeChangeEndEffectCalled))
-			{
+			if (_skillEffect.EffectBehavior == eEffectBehavior.SERIES_FIREARM
+				&& _skillEffect.FireAction is not (AttackAction or RatioDamageAction or UpperLimitAttackAction or HealAction or IfForChildlenAction or EffectAction)
+				&& _skillEffect.AppendAndJudgeAlreadyExeced(_firearmEndTarget.Owner))
 				return;
-			}
+			if ((_skillEffect.TargetBranchId != 0 && _skillEffect.TargetBranchId != _skill.EffectBranchId)
+				|| (_skillEffect.TargetMotionIndex == 1 && _skill.LoopEffectAlreadyDone)
+				|| (_modeChangeEndEffect && StopModeChangeEndEffectCalled))
+				return;
+			if (!_skillEffect.IgnoreUbSkip && _skillEffect.EffectBehavior is not (eEffectBehavior.FIREARM or eEffectBehavior.SERIES_FIREARM)
+				&& battleManager.IsUbSkippingDuringBlackout)
+				return;
 
 			GameObject prefab = null;
 			SkillEffectCtrl skillEffectCtrl = createPrefab(_skillEffect, _skill, _target, ref prefab);

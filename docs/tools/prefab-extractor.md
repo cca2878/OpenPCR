@@ -15,7 +15,7 @@ extractor status --with-masterdata --resources /data/openpcr-resources --version
 `sync` 默认只更新 prefab 库。加上 `--with-masterdata` 时，工具用同一版本的 manifest 同步两份库。prefab 的更新规则如下。
 
 - 库不存在时新建。
-- 库已存在时，只重新提取 bundle 有变化的部分，并删除该版本不再提供的部分。
+- 库已存在时，更新 bundle 有变化或提取格式已过期的部分，并删除该版本不再提供的部分。
 - schema 11 的库在同一次运行里升级到当前的 schema 12。
 - `--rebuild` 从空库重建。
 
@@ -34,7 +34,7 @@ extractor status --with-masterdata --resources /data/openpcr-resources --version
 
 该版本的 manifest 保存为 `CACHE/manifest_<VERSION>.db`，运行中读取的 bundle 保存在 `CACHE/bundles/`。每次读取都按 manifest 核对大小和 MD5；缓存中不符的文件在指定了 `--server` 时重新下载，否则报错。缓存齐全时可以省略 `--server` 离线运行。同步完成后缓存可以删除，下次同步只下载有变化的 bundle。
 
-`status` 显示库的路径、schema、Unity 版本、已记录的资源版本和各数据源的键数。三个版本匹配时退出码为 0。它不逐条检查[旧库](#旧库)中的单位数据格式。
+`status` 显示库的路径、schema、Unity 版本、已记录的资源版本和各数据源的键数。三个版本匹配且没有过期的特效组件时退出码为 0。它不逐条检查[旧库](#旧库)中的单位数据格式。
 
 退出码：0 成功，1 运行失败，2 命令行无效。`--help` 列出全部命令。
 
@@ -87,7 +87,9 @@ extractor extract --resources /data/openpcr-resources --version 202612302145 \
 从旧目录迁移时，先确认数据库的资源版本。把配套的两个文件分别放到资源根下的 `masterdata_<版本>.db` 和 `prefab_<版本>.db`，再按下列步骤更新 prefab 库。
 
 - schema 10 及更早的库用 `sync --rebuild` 重建。
-- schema 11 的库用 `sync` 升级到 schema 12。升级保留原有的单位数据，未变化的 bundle 会跳过提取。
+- schema 11 的库用 `sync` 升级到 schema 12。升级保留原有的单位数据。
+
+Host 从 `EffectComponent.format_version = 2` 读取特效根节点的 UB 跳过例外标记和蒙皮网格查询结果。后者决定技能初始化时哪些特效先进入对象池。SQLite schema 仍是 12。旧版提取器写出的格式 1 缺少这两个字段，`status` 会提示重新同步。用同一资源版本运行 `sync` 即可，提取器会重读含旧格式记录的 `skill_effect` 资源包，即使其 MD5 没有变化。
 
 当前 Host 要求 `UnitPrefab.format_version` 为 2。若从旧版升级后仍有格式 1 的数据，即使 `status` 通过，运行时也会报 `Unsupported UnitPrefab payload format_version`。用同版本的 manifest 和 bundle 重新提取全部单位即可。缓存齐全时可省略 `--server`。
 

@@ -10,6 +10,7 @@ namespace Elements
 		public List<BundleRelationBundleIdAndIndex> loadedBundleList = new List<BundleRelationBundleIdAndIndex>();
 		public List<BundleRelationBundleIdAndIndex> keepBundleList = new List<BundleRelationBundleIdAndIndex>();
 		private List<int> enemyPrefabIdList = new List<int>();
+		[global::OpenPCR.Migration("0f016882-ca69-42bc-93d0-9a0178a5b32a")]
 		public BattleUnitLoader()
 		{
 		}
@@ -51,6 +52,7 @@ namespace Elements
 			return ManagerSingleton<ResourceManager>.Instance.LoadResourceImmediately(_resourceId, _resourceIndex);
 		}
 
+		[global::OpenPCR.Migration("8f5d4c7b-a182-4043-aff0-dff0ab81d9a1")]
 		private List<BundleRelationBundleIdAndIndex> collectBundleList(eBundleId _rootBundleId, long _rootBundleIndex)
 		{
 			List<BundleRelationBundleIdAndIndex> list = new List<BundleRelationBundleIdAndIndex>();
@@ -108,6 +110,7 @@ namespace Elements
 			return list5;
 		}
 
+		[global::OpenPCR.Migration("5a269c0b-a2fe-4dff-be82-44630c044247")]
 		private bool ContainsBundleListArray(List<BundleRelationBundleIdAndIndex> _fromList, BundleRelationBundleIdAndIndex[] _checkArray)
 		{
 			for (int i = 0; i < _fromList.Count; i++)
@@ -125,6 +128,7 @@ namespace Elements
 			return false;
 		}
 
+		[global::OpenPCR.Migration("98aa6d5b-ed48-4fd3-8d97-ba6ea7fb84a0")]
 		private void loadBundleImmediately(BundleRelationBundleIdAndIndex _bundleIdAndIndex)
 		{
 			ManagerSingleton<ResourceManager>.Instance.LoadAssetBundleImmediately(_bundleIdAndIndex.BundleId, _bundleIdAndIndex.Index);

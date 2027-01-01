@@ -8,8 +8,8 @@ namespace OpenPCR.Host;
 
 /// <summary>
 /// Expand <see cref="SkillLevels"/> into skill entries against one deployed master database. The evolved Union
-/// Burst needs rarity 6 and the evolved EX skills rarity 5, read as the rarity the battle uses: battle_rarity for a
-/// 5-star character that set one while rarity change is released, otherwise the rarity.
+/// Burst needs rarity 6 and the evolved EX skills rarity 5, using battle_rarity for a five-star
+/// character with a nonzero battle rarity.
 /// </summary>
 internal sealed class CharacterSkillCatalog(GrowthMasterData master)
 {

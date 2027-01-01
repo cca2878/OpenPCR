@@ -80,6 +80,8 @@ namespace Elements.Battle.Core
 			if (counter == 0 || timer <= 0.0)
 				return false;
 			counter = unchecked(counter - 1);
+			owner.ComponentAbnormal.IsAutoRevivalSkillExecuting = true;
+			owner.ComponentState.StopWalkForAutoRevival();
 			if (counter == 0)
 				owner.ComponentAbnormal.OnChangeState(iconType, false);
 			else
@@ -111,7 +113,7 @@ namespace Elements.Battle.Core
 		private bool judgeReleaseTargetState(eAbnormalState _state)
 		{
 			if (!AbnormalStateUtility.IsUnableAbnormalState(_state))
-				return _state == eAbnormalState.SILENCE;
+				return _state == eAbnormalState.SILENCE || _state == eAbnormalState.BERSERK;
 			return owner.ComponentAbnormal.AbnormalStateCategoryDataDictionary[AbnormalStateUtility.GetAbnormalStateCategory(_state)].ActionType != eActionType.FORCE_CHANGE_SPEED;
 		}
 
@@ -180,100 +182,21 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("1b3ddfe8-7a7e-4005-9313-15818d4d245b")]
 		private void execSkillImpl()
 		{
-			global::Elements.UnitCtrl nativeValue1 = (this).owner;
-			if (global::System.Object.ReferenceEquals(nativeValue1, null))
-				throw new global::System.NullReferenceException();
-			global::Elements.Battle.Core.UnitComponentState nativeValue2 = (nativeValue1).ComponentState;
-			if (global::System.Object.ReferenceEquals(nativeValue2, null))
-				throw new global::System.NullReferenceException();
-			bool nativeValue3 = (nativeValue2).IsDead;
-			if (!(((nativeValue3 ? 1u : 0u) == 0)))
+			if (owner.ComponentState.IsDead || owner.ComponentAbnormal.IsUnableActionState())
 			{
+				releaseAutoRevivalFlags();
 				return;
 			}
-			else
-			{
-				global::Elements.Battle.Core.UnitComponentAbnormal nativeValue4 = (nativeValue1).ComponentAbnormal;
-				if (global::System.Object.ReferenceEquals(nativeValue4, null))
-					throw new global::System.NullReferenceException();
-				bool nativeResult1 = (nativeValue4).IsUnableActionState();
-				if (((nativeResult1 ? 1u : 0u) & 1u) != 0)
-				{
-					return;
-				}
-				else
-				{
-					global::Elements.UnitCtrl nativeValue5 = (this).owner;
-					if (global::System.Object.ReferenceEquals(nativeValue5, null))
-						throw new global::System.NullReferenceException();
-					global::Elements.Battle.Core.UnitComponentState nativeValue6 = (nativeValue5).ComponentState;
-					if (global::System.Object.ReferenceEquals(nativeValue6, null))
-						throw new global::System.NullReferenceException();
-					global::Elements.Skill nativeValue7 = (this).skill;
-					(nativeValue6).CancelByAwake = true;
-					if (global::System.Object.ReferenceEquals(nativeValue7, null))
-						throw new global::System.NullReferenceException();
-					global::Elements.Battle.Core.ActionState nativeValue9 = (nativeValue6).CurrentState;
-					int nativeValue10 = (nativeValue7).SkillId;
-					(nativeValue6).CurrentTriggerSkillId = unchecked((int)(unchecked((uint)(nativeValue10))));
-					if (!((unchecked((uint)(nativeValue9)) == 5u)))
-					{
-						global::Elements.Skill nativeValue12 = (this).skill;
-						if (global::System.Object.ReferenceEquals(nativeValue12, null))
-							throw new global::System.NullReferenceException();
-						global::Elements.Battle.Core.UnitComponentState nativeValue13 = (nativeValue5).ComponentState;
-						if (global::System.Object.ReferenceEquals(nativeValue13, null))
-							throw new global::System.NullReferenceException();
-						int nativeValue14 = (nativeValue12).SkillId;
-						(nativeValue13).SetState(unchecked((global::Elements.Battle.Core.ActionState)(3u)), unchecked((int)(0u)), unchecked((int)(unchecked((uint)(nativeValue14)))), false);
-						bool nativeValue15 = (this).isEnchantUnbeatable;
-						if (((nativeValue15 ? 1u : 0u) == 0))
-						{
-							return;
-						}
-						else
-						{
-							global::Elements.UnitCtrl nativeValue16 = (this).owner;
-							global::System.Collections.IEnumerator nativeResult3 = (this).waitSkillEndAndReleaseUnbeatable();
-							if (global::System.Object.ReferenceEquals(nativeValue16, null))
-								throw new global::System.NullReferenceException();
-							global::Elements.UnitCtrl nativeValue17 = (this).owner;
-							(nativeValue16).AppendCoroutine((global::System.Collections.IEnumerator)(nativeResult3), unchecked((global::Elements.ePauseType)(1u)), (global::Elements.UnitCtrl)(nativeValue17));
-							return;
-						}
-					}
-					else
-					{
-						(nativeValue6).StopUpdateDamage();
-						global::Elements.UnitCtrl nativeValue18 = (this).owner;
-						if (global::System.Object.ReferenceEquals(nativeValue18, null))
-							throw new global::System.NullReferenceException();
-						global::Elements.Skill nativeValue19 = (this).skill;
-						if (global::System.Object.ReferenceEquals(nativeValue19, null))
-							throw new global::System.NullReferenceException();
-						global::Elements.Battle.Core.UnitComponentState nativeValue20 = (nativeValue18).ComponentState;
-						if (global::System.Object.ReferenceEquals(nativeValue20, null))
-							throw new global::System.NullReferenceException();
-						int nativeValue21 = (nativeValue19).SkillId;
-						(nativeValue20).SetState(unchecked((global::Elements.Battle.Core.ActionState)(3u)), unchecked((int)(0u)), unchecked((int)(unchecked((uint)(nativeValue21)))), false);
-						bool nativeValue22 = (this).isEnchantUnbeatable;
-						if (((nativeValue22 ? 1u : 0u) == 0))
-						{
-							return;
-						}
-						else
-						{
-							global::Elements.UnitCtrl nativeValue23 = (this).owner;
-							global::System.Collections.IEnumerator nativeResult7 = (this).waitSkillEndAndReleaseUnbeatable();
-							if (global::System.Object.ReferenceEquals(nativeValue23, null))
-								throw new global::System.NullReferenceException();
-							global::Elements.UnitCtrl nativeValue24 = (this).owner;
-							(nativeValue23).AppendCoroutine((global::System.Collections.IEnumerator)(nativeResult7), unchecked((global::Elements.ePauseType)(1u)), (global::Elements.UnitCtrl)(nativeValue24));
-							return;
-						}
-					}
-				}
-			}
+
+			var state = owner.ComponentState;
+			state.CancelByAwake = true;
+			state.CurrentTriggerSkillId = skill.SkillId;
+			if (state.CurrentState == ActionState.DAMAGE)
+				state.StopUpdateDamage();
+			owner.ComponentState.SetState(ActionState.SKILL, 0, skill.SkillId, false);
+			owner.AppendCoroutine(waitAutoRevivalSkillEndAndReleaseExecuting(), ePauseType.SYSTEM, owner);
+			if (isEnchantUnbeatable)
+				owner.AppendCoroutine(waitSkillEndAndReleaseUnbeatable(), ePauseType.SYSTEM, owner);
 		}
 
 		[global::OpenPCR.Migration("99265219-3b17-46a1-ac6e-db79c189723f")]
@@ -282,6 +205,11 @@ namespace Elements.Battle.Core
 			do
 			{
 				yield return null;
+				if (owner.ComponentState.IsDead || owner.ComponentState.IdleOnly)
+				{
+					releaseAutoRevivalFlags();
+					yield break;
+				}
 			}
 			while (battleManager.ChargeSkillTurn != eChargeSkillTurn.NONE);
 			trySkill();
@@ -291,9 +219,33 @@ namespace Elements.Battle.Core
 		private IEnumerator waitKnockBackEnd()
 		{
 			while (owner.ComponentAbnormal.KnockBackEnableCount > 0)
+			{
+				if (owner.ComponentState.IsDead || owner.ComponentState.IdleOnly)
+				{
+					releaseAutoRevivalFlags();
+					yield break;
+				}
 				yield return null;
-			if (!owner.ComponentState.IsDead)
+			}
+			if (owner.ComponentState.IsDead)
+				releaseAutoRevivalFlags();
+			else
 				execSkillImpl();
+		}
+
+		[global::OpenPCR.Migration("962b8b59-141d-4b30-bda3-cee2f7a76b7b")]
+		private IEnumerator waitAutoRevivalSkillEndAndReleaseExecuting()
+		{
+			float waitTime = getMaxExecTime();
+			float time = 0f;
+			while (!(time > waitTime) && !owner.ComponentState.IdleOnly && !owner.ComponentState.IsDead)
+			{
+				time += battleManager.DeltaTime;
+				yield return null;
+			}
+
+			yield return null;
+			releaseAutoRevivalSkillExecuting();
 		}
 
 		[global::OpenPCR.Migration("fbafda3c-bde0-4fb9-b52e-826010f31133")]
@@ -301,8 +253,42 @@ namespace Elements.Battle.Core
 		{
 			while (owner.ComponentState.CurrentState == ActionState.SKILL && !owner.ComponentState.IdleOnly && !owner.ComponentState.IsDead)
 				yield return null;
+			releaseUnbeatableForAutoRevival();
+		}
+
+		[global::OpenPCR.Migration("7db635b0-a3f7-475e-8ee4-067b17118971")]
+		private float getMaxExecTime()
+		{
+			float maximum = 0f;
+			for (int i = 0, count = skill.ActionParameters.Count; i < count; i++)
+			{
+				ActionParameter action = skill.ActionParameters[i];
+				if (action.ActionType == eActionType.AUTO_REVIVAL || action.ExecTime == null)
+					continue;
+				for (int j = 0, length = action.ExecTime.Length; j < length; j++)
+					maximum = Math.Max(maximum, action.ExecTime[j]);
+			}
+			return maximum;
+		}
+
+		[global::OpenPCR.Migration("b32e3c0e-5855-4311-a4a5-85e6f24323e9")]
+		private void releaseAutoRevivalSkillExecuting()
+		{
+			owner.ComponentAbnormal.IsAutoRevivalSkillExecuting = false;
+		}
+
+		[global::OpenPCR.Migration("eb4da872-0367-4917-b4df-bd82de5e4b46")]
+		private void releaseUnbeatableForAutoRevival()
+		{
 			owner.ComponentAbnormal.IsUnbeatableForAutoRevival = false;
 			battleManager.UpdateAbnormalStateField();
+		}
+
+		[global::OpenPCR.Migration("f26aa48d-e86f-4124-9e4c-257f5adc0be6")]
+		private void releaseAutoRevivalFlags()
+		{
+			releaseAutoRevivalSkillExecuting();
+			releaseUnbeatableForAutoRevival();
 		}
 
 		private global::Elements.UnitCtrl owner;

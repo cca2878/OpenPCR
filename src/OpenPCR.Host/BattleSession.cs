@@ -261,6 +261,7 @@ public sealed partial class BattleSession : IDisposable
 		var header = new BattleHeaderController();
 		Set(header, "partsBossTotalDamage", new PartsBossTotalDamage());
 		Set(header, "partsBossGauge", new PartsBossGauge());
+		Set(header, "goldHeaderReward", new PartsHeaderRewardTween());
 		Set(header, "partsSkillWindow", RuntimeHelpers.GetUninitializedObject(typeof(PartsSkillWindow)));
 		typeof(SingletonMonoBehaviour<BattleHeaderController>).GetProperty("Instance", flags).SetValue(null, header);
 		bm = new BattleManager();
@@ -307,6 +308,9 @@ public sealed partial class BattleSession : IDisposable
 		var playCamera = (Camera)RuntimeHelpers.GetUninitializedObject(typeof(Camera));
 		Node(new object[] { playCamera }, null, new(0, 0, 0), new(1, 1, 1));
 		Set(bm, "playCamera", playCamera);
+		var stageBackground = new UITexture();
+		Node(new object[] { stageBackground }, null, new(0, 0, 0), new(1, 1, 1));
+		Set(bm, "stageBgTex", stageBackground);
 		var ui = new UnitUiCtrl();
 		var uiTransform = Node(new object[] { ui }, null, new(0, 0, 0), new(1, 1, 1)).Item2;
 		// Footer prefab objects UnitUiCtrl.Initialize touches, including its speed restoration gate.
@@ -404,7 +408,12 @@ public sealed partial class BattleSession : IDisposable
 				return existing;
 			}
 			int begin = sceneNodes.Count;
-			var pair = Node(Array.Empty<object>(), null, new(data.Position.X, data.Position.Y, data.Position.Z), new(1, 1, 1));
+			// DependActionSolve inspects the root marker. The mesh query only tests presence
+			// and needs no renderer state or child geometry in the prepared scene.
+			var components = new List<object>(2);
+			if (data.Data.IgnoreUbSkip) components.Add(new IgnoreUbSkipEffect());
+			if (data.Data.HasSkinnedMesh) components.Add(RuntimeHelpers.GetUninitializedObject(typeof(SkinnedMeshRenderer)));
+			var pair = Node(components.ToArray(), null, new(data.Position.X, data.Position.Y, data.Position.Z), new(1, 1, 1));
 			commonTemplates.Add(data.PathId, pair.Item1);
 			effectTemplates.Add(pair.Item1, data);
 			if (sceneReady)
@@ -420,6 +429,7 @@ public sealed partial class BattleSession : IDisposable
 			{
 				{ (int)eResourceId.ABNORMAL_STATEICON, typeof(AbromalStateIconController) }, { (int)eResourceId.FX_SKILLON_1, null },
 				{ (int)eResourceId.FX_UB_TAP, typeof(AnimKitNormalEffect) }, { (int)eResourceId.FX_SKILL_EXECUTE, null },
+				{ (int)eResourceId.FX_UB_SKIP_TAP, null }, { (int)eResourceId.FX_SKILL_SKIP_EXECUTE, null },
 				{ (int)eResourceId.FX_BUFF_STATE, null }, { (int)eResourceId.FX_DEBUFF_STATE, null }, { (int)eResourceId.FX_BUFF_DEBUFF_STATE, null }
 			};
 		var uiTemplates = new Dictionary<GameObject, Type>();
@@ -656,6 +666,7 @@ public sealed partial class BattleSession : IDisposable
 			int frame = ++state.EngineFrame;
 			coroutineDriver.BeginFrame(frame);
 			ScriptingTime.PublishUpdate(updateTime);
+			coroutineDriver.ResumeUpdateContinuations();
 			if (bm.enabled)
 			{
 				// The opening controls apply when the battle clock starts with the first enabled Update. Anchored

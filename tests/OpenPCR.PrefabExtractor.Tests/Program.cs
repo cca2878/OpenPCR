@@ -148,6 +148,17 @@ Check(animationReader.Position == animationReader.Length && drawAnimation.Timeli
 	Reject(() => Products.Setup(Json(Setup("", box.Replace("BoundingBox", "Sprite"))), true), "unknown attachment type");
 	Reject(() => Products.Mix(Json("{\"defaultMix\":0,\"fromAnimation\":[\"a\"],\"toAnimation\":[],\"duration\":[0]}")), "mix arrays of different lengths");
 	const string component = "{\"m_Enabled\":1,\"TweenerList\":[{\"m_FileID\":0,\"m_PathID\":5}],\"TweenRotList\":[],\"isCommon\":1,\"seType\":3";
+	var parents = new System.Collections.Generic.Dictionary<long, long> { [1] = 0, [2] = 1, [3] = 2, [4] = 3 };
+	var mesh = Sources.MeshRoots([4], parents, id => id != 2);
+	Check(mesh.SetEquals([2, 3, 4]), "an inactive mesh ancestor is searched as a root, never from above");
+	Check(Sources.MeshRoots([2, 4], parents, _ => true).SetEquals([1, 2, 3, 4]), "active mesh descendants propagate to both roots");
+	var row = new EffectComponentRow("a/test", 3, 7, "SkillEffectCtrl", "fx_test", false, 0, [], [], [], component + "}");
+	var v2 = (EffectComponent)EffectComponentRow.Effects([row], new System.Collections.Generic.HashSet<long> { 3 }, mesh).Single()[12]!;
+	Check(v2 is { FormatVersion: 2, IgnoreUbSkip: true, HasSkinnedMesh: true }, "UB skip and mesh markers belong to the referenced prefab");
+	var other = (EffectComponent)EffectComponentRow.Effects([row with { PathId = 1 }], new System.Collections.Generic.HashSet<long> { 3 }, mesh).Single()[12]!;
+	Check(other is { FormatVersion: 2, IgnoreUbSkip: false, HasSkinnedMesh: false }, "sibling prefabs must not inherit markers");
+	var legacyComponent = (EffectComponent)EffectComponentRow.Effects([row]).Single()[12]!;
+	Check(legacyComponent.FormatVersion == 1, "unobserved components in legacy inputs cannot be stamped current");
 	var plain = Products.Component("SkillEffectCtrl", Json(component + "}"));
 	Check(plain is { Enabled: 1, IsCommon: 1, SeType: 3, TweenRotCount: 0, Firearm: null, Normal: null } && plain.Tweeners.Single().PathId == 5, "effect component base fields and absent blocks");
 	Reject(() => Products.Component("FirearmCtrl", Json(component + ",\"HitDelay\":1}")), "partial effect component block");

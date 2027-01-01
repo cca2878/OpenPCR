@@ -22,6 +22,7 @@ namespace Elements.Battle
 		private const string DOUBLE_TALENT_BONUS_ANIMATION_STATE = "double";
 		private List<ParticleSystem> effectList = new List<ParticleSystem>();
 
+		[global::OpenPCR.Migration("0b4cb441-07ad-49ec-85f9-f4f6a75aa9de")]
 		public TalentBonusAppearEffect()
 		{
 		}
@@ -42,6 +43,7 @@ namespace Elements.Battle
 			animatorFunction.Animator.Play(state);
 		}
 
+		[global::OpenPCR.Migration("ea95ab3a-6133-46d6-b47d-a6651d4bed19")]
 		private void setSprite(List<int> _talentBonusIds)
 		{
 			bool isSingle = _talentBonusIds.Count == 1;
@@ -65,6 +67,7 @@ namespace Elements.Battle
 			}
 		}
 
+		[global::OpenPCR.Migration("af6fc767-78a8-4a8f-9313-60040730ec0f")]
 		private void setEffect(List<int> _talentBonusIds)
 		{
 			if (_talentBonusIds.Count == 1)

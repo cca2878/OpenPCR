@@ -23,6 +23,7 @@ namespace Elements.Battle.Core
 		}
 
 		private bool forceNormalSD;
+		private BattleHeaderController battleHeaderController;
 		private AudioPlayback sePlayback;
 		private Dictionary<int, Dictionary<int, MovieVoiceData>> MovieVoiceDataDictionary;
 		private long currentMovieIndex;
@@ -62,7 +63,7 @@ namespace Elements.Battle.Core
 			Action func = null;
 			func = delegate
 			{
-				bool flag = battleManager.CanCreateBattleEffect();
+				bool flag = battleManager.CanCreateBattleEffect() && !battleManager.IsUbSkippingDuringBlackout;
 				current++;
 				if (current > _princessSkillMovieDatas.Count)
 				{
@@ -325,10 +326,8 @@ namespace Elements.Battle.Core
 		public void Prepare()
 		{
 			battleManager.IsPrincessSkillRunning = true;
-			if (!battleManager.CanCreateBattleEffect())
-			{
+			if (!battleManager.CanCreateBattleEffect() || battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb)
 				return;
-			}
 
 			// Bound offline mode projects movie type/load and muted voice output only.
 			// Native IsPrincessSkillRunning and CanCreateBattleEffect remain above.
@@ -394,9 +393,12 @@ namespace Elements.Battle.Core
 				yield break;
 			}
 
+			if (battleHeaderController == null)
+				battleHeaderController = SingletonMonoBehaviour<BattleHeaderController>.Instance;
 			while (true)
 			{
-				if (!SingletonMonoBehaviour<BattleHeaderController>.Instance.IsPaused)
+				if (battleHeaderController == null) yield break;
+				if (!battleHeaderController.IsPaused)
 				{
 					time += Time.deltaTime;
 				}

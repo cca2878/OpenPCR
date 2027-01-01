@@ -5,6 +5,7 @@ namespace Elements.Battle
 {
 	public class BonusAppearEffect : MonoBehaviour
 	{
+		[global::OpenPCR.Migration("2a85c9a3-214f-471e-9a92-c73d22c2c39c")]
 		public BonusAppearEffect()
 		{
 			throw new global::OpenPCR.OutOfBoundaryException("Scene-owned bonus animation production; its callback controls the battle pause gate.");

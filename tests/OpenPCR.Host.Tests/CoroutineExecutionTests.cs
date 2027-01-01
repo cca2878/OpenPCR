@@ -2,6 +2,9 @@ using global::OpenPCR.Runtime.Api;
 using global::OpenPCR.Runtime.Impl;
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using System.Runtime.CompilerServices;
 using OpenPCR.Host;
 
@@ -18,6 +21,21 @@ internal static class CoroutineExecutionTests
 		try
 		{
 			using var driver = new PreparedCoroutineDriver();
+			var order = new List<int>();
+			using var cancellation = new CancellationTokenSource();
+			for (int i = 1; i <= 4; i++)
+			{
+				int id = i, advances = 0;
+				new UniTask(() => { order.Add(id); return ++advances < 3; }, id == 4 ? cancellation.Token : default).Forget();
+			}
+			check(order is [1, 2, 3, 4], "The player loop must enter synchronously.");
+			cancellation.Cancel();
+			driver.ResumeUpdateContinuations();
+			check(order is [1, 2, 3, 4, 1, 3, 2], "Yield(Update) must complete the first promise, then drain from the tail.");
+			driver.ResumeUpdateContinuations();
+			driver.ResumeUpdateContinuations();
+			check(order is [1, 2, 3, 4, 1, 3, 2, 1, 2, 3], "Re-yields ran in the wrong frame or a canceled task was resumed.");
+
 			int steps = 0;
 			IEnumerator Work() { steps++; yield return null; steps++; }
 			var iterator = Work();

@@ -2,6 +2,8 @@
   "paths": {
     "FX_BUFF": "All/Battle/EffectPrefab_1_BUNDLE/fx_buff/fx_buff",
     "FX_DEBUFF": "All/Battle/EffectPrefab_1_BUNDLE/fx_debuff/fx_debuff",
+    "FX_STATE_BERSERK": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_berserk/fx_state_berserk",
+    "FX_STATE_BERSERK_L": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_berserk/fx_state_berserk_l",
     "FX_STATE_BLACK_FRAME": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_black_frame/fx_state_black_frame",
     "FX_STATE_BLACK_FRAME_L": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_black_frame/fx_state_black_frame_l",
     "FX_STATE_BONDAGE": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_bondage/fx_state_bondage",
@@ -67,6 +69,8 @@
     "FX_STATE_SLOW_L": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_slow/fx_state_slow_l",
     "FX_STATE_SPY": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_invisible/fx_state_invisible",
     "FX_STATE_SPY_L": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_invisible/fx_state_invisible_l",
+    "FX_STATE_STACKABLE_SLIP": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_stackable_slip/fx_state_stackable_slip",
+    "FX_STATE_STACKABLE_SLIP_L": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_stackable_slip/fx_state_stackable_slip_l",
     "FX_STATE_STUN": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_stun/fx_state_stun",
     "FX_STATE_STUN2": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_stun2/fx_state_stun2",
     "FX_STATE_STUN2_L": "All/Battle/EffectPrefab_3_BUNDLE/fx_state_stun2/fx_state_stun2_l",

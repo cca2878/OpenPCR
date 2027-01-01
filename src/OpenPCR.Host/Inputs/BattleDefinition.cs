@@ -82,7 +82,11 @@ public sealed record BattleSettings([property: JsonRequired] int FrameRate, [pro
 	[property: JsonRequired] bool AdvantageAndBreakdownBonusShows, [property: JsonRequired] bool MultiTargetFirst,
 	[property: JsonRequired] bool TalentFormationBonusFirst, [property: JsonRequired] int? ClanRehearsalMaxSpeed,
 	[property: JsonRequired] BattleAutoSpeed AutoSpeed, bool PlayMultiTargetAppearance = false,
-	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SpeedQuadruple = false);
+	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool SpeedQuadruple = false)
+{
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool UbSkipMode { get; init; }
+}
 public sealed record BattleAutoSpeed([property: JsonRequired] Elements.SystemSettingDefine.eTypeButtonState ButtonState,
 	[property: JsonRequired] bool IsAuto, [property: JsonRequired] bool IsAllSet, [property: JsonRequired] bool IsSpeedUp)
 {

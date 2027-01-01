@@ -44,12 +44,14 @@ namespace Elements
 				return _enemyColor;
 			}
 
+			[global::OpenPCR.Migration("9c08f30f-46dd-492d-bca5-7db8ba643af6")]
 			set
 			{
 				_enemyColor = value;
 			}
 		}
 
+		[global::OpenPCR.Migration("8165ed40-06dd-4c70-9026-b213e4ccf2cf")]
 		public UnitParameter()
 		{
 		}

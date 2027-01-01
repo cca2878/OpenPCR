@@ -68,6 +68,7 @@ namespace Elements.Battle.Core
 		public void SetState(ActionState _state, int _nextSkillId = 0, int _skillId = 0, bool _quiet = false)
 		{
 			HasSetStateCalled = true;
+			if (_state == ActionState.WALK && componentAbnormal.IsAutoRevivalSkillExecuting) return;
 			if (!MultiTargetByTime && GameStartDone && unitController.IsPartsBoss && !MultiTargetDone)
 			{
 				PlayAndSetUpMultiTarget(_isFirst: true);
@@ -198,8 +199,7 @@ namespace Elements.Battle.Core
 						unitController.SetLeftDirection(bLeftDir: true);
 						unitController.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.GAME_START, -1, -1, -1, _isLoop: false, null, _quiet: true);
 						CurrentState = _state;
-						eBattleCategory battleCategory = battleManager.BattleCategory;
-						if ((battleCategory == eBattleCategory.TOWER_EX || battleCategory == eBattleCategory.TOWER_EX_REPLAY || battleCategory == eBattleCategory.TOWER_EX_SINGLE_REPLAY) && battleManager.GetCurrentTowerExPartyIndex() > 0)
+						if (shouldStartWithIdleMotion(battleManager.BattleCategory))
 						{
 							unitController.AppendCoroutine(updateGameStartMotionIdle(), ePauseType.SYSTEM);
 						}
@@ -342,6 +342,15 @@ namespace Elements.Battle.Core
 			return false;
 		}
 
+		[global::OpenPCR.Migration("4a02ece1-1467-4b03-888e-8acb5c6e77aa")]
+		private bool shouldStartWithIdleMotion(eBattleCategory _battleCategory)
+		{
+			if (_battleCategory is eBattleCategory.INVASION_TRIPLE or eBattleCategory.INVASION_TRIPLE_REHEARSAL)
+				throw new global::OpenPCR.OutOfBoundaryException("Invasion triple party opening.");
+			return _battleCategory is eBattleCategory.TOWER_EX or eBattleCategory.TOWER_EX_REPLAY or eBattleCategory.TOWER_EX_SINGLE_REPLAY
+				&& battleManager.GetCurrentTowerExPartyIndex() > 0;
+		}
+
 		[global::OpenPCR.Migration("65563e3f-2b1d-4720-8e82-effba780904f")]
 		private IEnumerator updateGameStartMotionIdle()
 		{
@@ -450,7 +459,7 @@ namespace Elements.Battle.Core
 				return;
 			CurrentState = ActionState.SKILL;
 			unitController.CurrentSkillId = skillId;
-			if (componentAbnormal.IsAbnormalState(eAbnormalState.SILENCE) && componentAbnormal.AttackWhenSilence)
+			if (componentAbnormal.IsSilenceOrBerserk() && componentAbnormal.AttackWhenSilence)
 			{
 				SetState(ActionState.ATK);
 				return;
@@ -781,6 +790,13 @@ namespace Elements.Battle.Core
 			{
 				DieInToad = true;
 				unitController.ComponentAbnormal.ToadDatas[0].Enable = false;
+				return;
+			}
+
+			if (unitController.HasSpecialDie)
+			{
+				unitController.GetCurrentSpineCtrl().PlayAnime(eAnimKitCharacterAnimeId.IDLE, true);
+				battleManager.CallbackFadeOutDone(unitController);
 				return;
 			}
 
@@ -1281,6 +1297,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("8ccf2419-f449-4b06-97e7-d5084a4278c0")]
 		private void setStateWalk()
 		{
+			if (componentAbnormal.IsAutoRevivalSkillExecuting) return;
 			if (CurrentState != ActionState.IDLE && CurrentState != ActionState.SUMMON)
 				return;
 			ExecStartSkill();
@@ -1446,6 +1463,12 @@ namespace Elements.Battle.Core
 			float fAlpha = 1f;
 			while (true)
 			{
+				if (componentAbnormal.IsAutoRevivalSkillExecuting)
+				{
+					if (CurrentState != ActionState.IDLE) yield break;
+					yield return null;
+					continue;
+				}
 				if (IsModeChangeEnd)
 				{
 					yield return null;
@@ -1988,12 +2011,12 @@ namespace Elements.Battle.Core
 
 					SkillEffectCtrl effect = unitController.GetEffect(mDOJNMEMHLN, unitController);
 					effect.InitializeSort();
-					effect.PlaySe(unitController.ComponentSound.SoundUnitId, unitController.IsLeftDir);
+					effect.PlaySe(componentSound.SoundUnitId, unitController.IsLeftDir);
 					effect.transform.position = unitController.transform.position;
 					effect.transform.parent = ExceptUIRoot.Transform;
 					effect.SortTarget = unitController;
 					effect.ExecAppendCoroutine(_isAura ? unitController : null, _isAbnormal: true);
-					effect.StartUpdateDisappear(_isUnionBurst: false, unitController.ComponentMultiPartsBoss.DummyPartsData);
+					effect.StartUpdateDisappear(_isUnionBurst: false, componentMultiPartsBoss.DummyPartsData);
 					effect.SetTimeToDieByStartHp(unitController.StartHpPercent);
 					if (effect is SpBattleShieldEffect)
 					{
@@ -2010,11 +2033,11 @@ namespace Elements.Battle.Core
 
 					if (_data[num].TargetBoneName.IsNullOrEmpty())
 					{
-						battleManager.StartCoroutine(effect.TrackTarget(unitController.ComponentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero));
+						battleManager.StartCoroutine(effect.TrackTarget(componentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero));
 					}
 					else
 					{
-						battleManager.StartCoroutine(effect.TrackTarget(unitController.ComponentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, unitController.GetCurrentSpineCtrl().skeleton.FindBone(_data[num].TargetBoneName), _data[num].IsTrackRotation));
+						battleManager.StartCoroutine(effect.TrackTarget(componentMultiPartsBoss.GetFirstParts(_owner: true), Vector3.zero, _followX: true, _followY: true, unitController.GetCurrentSpineCtrl().skeleton.FindBone(_data[num].TargetBoneName), _data[num].IsTrackRotation));
 					}
 
 					if (_summonIndex != -1)
@@ -2244,10 +2267,23 @@ namespace Elements.Battle.Core
 				componentSound.PlayVoice(voiceTypeDictionary[_skillId].VoiceType, voiceTypeDictionary[_skillId].SkillNumber * 100, false);
 		}
 
+		[global::OpenPCR.Migration("fb359c47-70ab-4d7b-86d4-40b885bc2815")]
+		public void StopWalkForAutoRevival()
+		{
+			isRunForCatchUp = false;
+			walkCoroutineId = unchecked(walkCoroutineId + 1);
+			if (runSmokeEffect != null)
+			{
+				runSmokeEffect.SetTimeToDie(true);
+				runSmokeEffect = null;
+			}
+			if (CurrentState == ActionState.WALK) CurrentState = ActionState.IDLE;
+		}
+
 		[global::OpenPCR.Migration("6449bfbe-c186-4eff-8b2b-78a63d4731f9")]
 		private bool judgeWalkEnd(int _coroutineId)
 		{
-			if (walkCoroutineId != _coroutineId)
+			if (walkCoroutineId != _coroutineId || componentAbnormal.IsAutoRevivalSkillExecuting)
 				return true;
 			if (CurrentState == ActionState.UNION_BURST || CurrentState == ActionState.DAMAGE || CurrentState == ActionState.DIE)
 				return true;
@@ -2294,6 +2330,7 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("dfd58e6c-4b02-44e7-acf2-689d5cc59e01")]
 		private void changeStateIdleFromWalk()
 		{
+			if (componentAbnormal.IsAutoRevivalSkillExecuting) return;
 			isRunForCatchUp = false;
 			if (!unitController.IsBoss && !unitController.IsBonusEnemy && !IsStartActionForExtraEffect)
 				IsStartActionForExtraEffect = true;

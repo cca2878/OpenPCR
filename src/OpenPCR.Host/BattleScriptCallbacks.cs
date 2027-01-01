@@ -25,7 +25,7 @@ internal static class BattleScriptCallbacks
 	private static bool IsScriptException(Exception error)
 	{
 		// Missing implementations, deployment/binding failures and process/control failures are Host errors.
-		if (error is OutOfBoundaryException or MigrationPendingException or NotSupportedException or NotImplementedException or
+		if (error is OutOfBoundaryException or NotSupportedException or NotImplementedException or
 			IOException or UnauthorizedAccessException or MissingMemberException or TypeLoadException or
 			OperationCanceledException or OutOfMemoryException or AccessViolationException)
 			return false;

@@ -255,6 +255,8 @@ internal static class Products
 
 	public const string BoneTimeLineClass = "EffectBoneTimeLineData";
 
+	public const uint EffectFormat = 2;
+
 	/// <summary>The fields the host reads from one effect component. A bone timeline component is rejected by the host before any field is read.</summary>
 	public static EffectComponent Component(string componentClass, JsonElement data)
 	{

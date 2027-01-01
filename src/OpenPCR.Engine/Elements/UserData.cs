@@ -20,7 +20,8 @@ namespace Elements
 
 		private long nowUnixTime;
 
-		public DateTime NowDateTime => TimeData.GetNowTime();
+		[global::OpenPCR.ImplicitMigration("f356ef9f-7d2f-43e7-847e-4d843437c037")]
+		public DateTime NowDateTime => (TimeData ?? throw new global::OpenPCR.OutOfBoundaryException("No live server clock in a prepared battle.")).GetNowTime();
 
 		public global::System.Collections.Generic.Dictionary<System.Int32, Elements.UserQuestInfo> QuestMapParameterDictionary { get; private set; }
 
@@ -28,8 +29,8 @@ namespace Elements
 
 
 		public global::Elements.QuestStageParameter QuestStageParameter { get; private set; }
-		public TimeData TimeData = new TimeData();
-		private InventoryController inventoryController { get; } = new InventoryController();
+		public TimeData TimeData;
+		private InventoryController inventoryController { get; }
 
 		public UserInfo UserInfo { get; private set; }
 
@@ -57,7 +58,13 @@ namespace Elements
 			[global::OpenPCR.Migration("c5574f97-c28c-4e40-8094-87bc5805644e")]
 			get
 			{
-				int frameCount = global::OpenPCR.Runtime.Api.Time.frameCount; if (currentFrame != frameCount) nowUnixTime = global::OpenPCR.Foundation.TimeUtil.ToUnixTime(NowDateTime); currentFrame = frameCount; return nowUnixTime;
+				int frameCount = Time.frameCount;
+				if (currentFrame != frameCount)
+				{
+					nowUnixTime = TimeUtil.ToUnixTime(NowDateTime);
+					currentFrame = frameCount;
+				}
+				return nowUnixTime;
 			}
 		}
 
@@ -73,12 +80,14 @@ namespace Elements
 		[global::OpenPCR.Migration("033b5ae8-c5ed-4753-ac60-36dff59e0ac4")]
 		public UserData()
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("UserData account construction belongs to the external input provider. Supply account identity/team level, current time and release timestamps/flags, prepared unit/party dictionaries and resolved inventory before battle; the native login/account manager is outside first-phase scope.");
+			throw new global::OpenPCR.OutOfBoundaryException("Account construction requires the client. Supply the prepared account, clock and inventory.");
 		}
 
 		[global::OpenPCR.Migration("b70a8500-6859-46a8-a67d-c3e6c24b83bb")]
 		public ExtraEquipPair SearchExtraEquip(int _serialId)
 		{
+			if (inventoryController == null)
+				throw new global::OpenPCR.OutOfBoundaryException("Extra equipment inventory is not bound.");
 			return inventoryController.SearchExtraEquip(_serialId);
 		}
 
@@ -91,12 +100,15 @@ namespace Elements
 		[global::OpenPCR.Migration("db5bc3b0-e864-4e58-aa39-6f85d232250b")]
 		public int[] FindPartyUnitIdArray(ePartyType _partyType)
 		{
-			if (_partyType == ePartyType.ARENA || _partyType == ePartyType.CLAN_BATTLE || _partyType == ePartyType.TRIAL_BATTLE || unchecked((uint)((int)_partyType - 131)) <= 3u)
-				return partyDictionary[_partyType];
-			if (_partyType >= ePartyType.GRAND_ARENA_1 && _partyType <= ePartyType.GRAND_ARENA_3 && partyDictionary.TryGetValue(_partyType, out var attackParty))
-				return attackParty;
-
-			throw new global::OpenPCR.OutOfBoundaryException("Elements.UserData::FindPartyUnitIdArray(Elements.ePartyType):System.Int32[]");
+			if (_partyType is ePartyType.ARENA or ePartyType.CLAN_BATTLE or ePartyType.TRIAL_BATTLE
+				or ePartyType.LABYRINTH or ePartyType.LABYRINTH_EX_1 or ePartyType.LABYRINTH_EX_2 or ePartyType.LABYRINTH_EX_3
+				or ePartyType.GRAND_ARENA_1 or ePartyType.GRAND_ARENA_2 or ePartyType.GRAND_ARENA_3)
+			{
+				// The request contains resolved decks, including explicit empty EX slots.
+				if (partyDictionary.TryGetValue(_partyType, out var party)) return party;
+				throw new global::OpenPCR.OutOfBoundaryException("Missing prepared party: " + _partyType);
+			}
+			throw new global::OpenPCR.OutOfBoundaryException("Unsupported party: " + _partyType);
 		}
 	}
 }

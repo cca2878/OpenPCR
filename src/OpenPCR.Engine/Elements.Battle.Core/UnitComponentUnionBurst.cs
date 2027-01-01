@@ -84,6 +84,7 @@ namespace Elements.Battle.Core
 		public void StartCutIn()
 		{
 			UnitActionController unitActionController = unitController.UnitActionController;
+			if (unitController.IsOther || unitController.IsGuest) battleManager.IsEnemyUbOrAwakePlaying = true;
 			addUnionBurstTimelineData(battleManager.GetRoundUpTimeLimit(), false);
 			IncrementCounter();
 			unitController.ResetBattleCameraShakeEffect();
@@ -99,7 +100,7 @@ namespace Elements.Battle.Core
 			SetPlayCutInFlag(needsCutIn());
 			MovieManager instance = movieManager;
 			bool isSkillPrincessForm = unitActionController.GetIsSkillPrincessForm(unitController.UnionBurstSkillId);
-			// Movie mirroring changes rendered playback orientation only; the explicit host NONE branch has no movie resource.
+			instance.SetMirrorMode(isSkillPrincessForm && (unitController.IsLeftDir ^ battleManager.IsDefenseReplayMode));
 			battleManager.FrameCountPause(unitController);
 			if (isSkillPrincessForm)
 			{
@@ -107,7 +108,8 @@ namespace Elements.Battle.Core
 				unitController.PreparePrincessFormProcessor();
 			}
 
-			if (PlayCutInFlag && MovieId != 0)
+			int movieId = MovieId;
+			if (PlayCutInFlag && movieId != 0)
 			{
 				SaveDataManager instance2 = ManagerSingleton<SaveDataManager>.Instance;
 				if (instance2.CutInPlaybackType == ePlaybackType.ONCE_A_DAY && unitController.IsPlayerUnit)
@@ -116,7 +118,7 @@ namespace Elements.Battle.Core
 				}
 
 				battleManager.IsPlayCutin = true;
-				int charaId = UnitUtility.GetCharaId(MovieId);
+				int charaId = UnitUtility.GetCharaId(movieId);
 				unitController.ComponentState.CutinVoiceStatus = BattleVoiceUtility.SelectCutinVoice(unitController, battleManager.GetMyUnitList(), 1, battleTimeScale.SpeedupFlag);
 				battleManager.StartCoroutine(unitController.ComponentState.PlayCutInVoiceWithDelay(battleTimeScale.SpeedupFlag ? unitController.SpeedUpCutInVoiceDelayWithCutIn[0] : unitController.NormalCutInVoiceDelayWithCutIn[0], 1, _withCutin: true));
 				if (battleManager.CanPlaySe())
@@ -135,8 +137,8 @@ namespace Elements.Battle.Core
 
 				ViewManager instance3 = ManagerSingleton<ViewManager>.Instance;
 				float num = 0.75f;
-				instance.SetScreenScale(eMovieType.CUT_IN, MovieId, new Vector2(instance3.ActiveScreenWidthInUIRoot, instance3.ActiveScreenWidthInUIRoot * num), _isPanScan: true, 0L);
-				instance.SetMoviePlayerLocalPosition(eMovieType.CUT_IN, MovieId, WrapperEngineApiScreen.GetRestoreNGUIOffsetYVector3(), 0L);
+				instance.SetScreenScale(eMovieType.CUT_IN, movieId, new Vector2(instance3.ActiveScreenWidthInUIRoot, instance3.ActiveScreenWidthInUIRoot * num), _isPanScan: true, 0L);
+				instance.SetMoviePlayerLocalPosition(eMovieType.CUT_IN, movieId, WrapperEngineApiScreen.GetRestoreNGUIOffsetYVector3(), 0L);
 				bool alreadyCalled = false;
 				float fadeStartTime = (isSkillPrincessForm ? 0f : unitActionController.UnionBurstList[0].CutInMovieFadeStartTime);
 				float fadeDurationTime = (isSkillPrincessForm ? 0f : unitActionController.UnionBurstList[0].CutInMovieFadeDurationTime);
@@ -158,22 +160,26 @@ namespace Elements.Battle.Core
 						}
 					}
 				};
-				instance.Play(eMovieType.CUT_IN, MovieId, eMoviePlayType.NORMAL, isSkillPrincessForm ? null : action, PlayEndType.PrepareForRendering, fadeStartTime, fadeDurationTime, 0L);
-				instance.SetPlaySpeed(eMovieType.CUT_IN, MovieId, battleTimeScale.SpeedupFlag ? battleTimeScale.SpeedUpRate : 1f, 0L);
-				if (changeFPS)
+				void Play()
 				{
-					OverrideApplication.targetFrameRate = (int)(battleTimeScale.SpeedUpRate * 30f);
+					movieManager.Play(eMovieType.CUT_IN, movieId, eMoviePlayType.NORMAL, isSkillPrincessForm ? null : action, PlayEndType.PrepareForRendering, fadeStartTime, fadeDurationTime, 0L);
+					movieManager.SetPlaySpeed(eMovieType.CUT_IN, movieId, battleTimeScale.SpeedupFlag ? battleTimeScale.SpeedUpRate : 1f, 0L);
+					if (changeFPS)
+						OverrideApplication.targetFrameRate = global::OpenPCR.NativeNumeric.ToInt32(battleTimeScale.SpeedUpRate * 30f);
+					if (isSkillPrincessForm)
+						battleManager.StartCoroutine(waitMovieEndFrame(action, movieId));
 				}
 
-				if (isSkillPrincessForm)
-				{
-					battleManager.StartCoroutine(waitMovieEndFrame(action, MovieId));
-				}
+				if (battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb)
+					movieManager.StartCoroutine(movieManager.WaitUntilReady(eMovieType.CUT_IN, movieId, isSkillPrincessForm ? null : action, 0L, Play));
+				else
+					Play();
 			}
 			else
 			{
 				unitController.ComponentState.CutinVoiceStatus = BattleVoiceUtility.SelectCutinVoice(unitController, battleManager.GetMyUnitList(), 2, battleTimeScale.SpeedupFlag);
-				battleManager.StartCoroutine(unitController.ComponentState.PlayCutInVoiceWithDelay(battleTimeScale.SpeedupFlag ? unitController.SpeedUpCutInVoiceDelay[0] : unitController.NormalCutInVoiceDelay[0], 2, _withCutin: false));
+				if (!battleManager.IsUbSkipModeTrueAndIsNotPlayingEnemyUb)
+					battleManager.StartCoroutine(unitController.ComponentState.PlayCutInVoiceWithDelay(battleTimeScale.SpeedupFlag ? unitController.SpeedUpCutInVoiceDelay[0] : unitController.NormalCutInVoiceDelay[0], 2, _withCutin: false));
 				PlayingNoCutinMotion = true;
 				battleManager.IsPlayingNoCutInMotion = true;
 				battleManager.IsNoCutInMotionRightAfter = true;
@@ -213,10 +219,11 @@ namespace Elements.Battle.Core
 			while (true)
 			{
 				float position = movieManager.GetSeekPositionTime(eMovieType.CUT_IN, _movieId, 0, false);
-				if (position < previous || (position + oneFrame) + oneFrame * 0.5f >= duration) break;
+				if (!(position >= previous && (position + oneFrame) + oneFrame * 0.5f < duration)) break;
 				previous = position;
 				yield return null;
 			}
+			movieManager.SetStateStop(eMovieType.CUT_IN, _movieId, 0);
 			global::OpenPCR.Foundation.EventExtension.Call(_callback);
 		}
 
@@ -332,13 +339,13 @@ namespace Elements.Battle.Core
 			uint category = (uint)battleManager.BattleCategory;
 			if (category <= 60u && ((1UL << (int)category) & 0x18000002406EC004UL) != 0UL && !componentState.StandByDone)
 				return false;
-			if (unionBurstCoolDownTime > 0f || componentAbnormal.IsUnbeatableForAutoRevival)
+			if (unionBurstCoolDownTime > 0f || componentAbnormal.IsUnbeatableForAutoRevival || componentAbnormal.IsAutoRevivalSkillExecuting)
 				return false;
 			if (battleManager.IsSpecialBattle && battleManager.ActionStartTimeCounter > 0f)
 				return false;
 			if (battleManager.IsGuestCutinPlaying || battleManager.IsTalentBonusEffectPlaying)
 				return false;
-			if (battleManager.CountIsNotPartsBossReady > 0)
+			if (battleManager.IsMultiTargetAppearPlaying || battleManager.CountIsNotPartsBossReady > 0)
 				return false;
 			if (componentSearchArea.SkillTargetList.Count == 0)
 				return false;
@@ -357,7 +364,7 @@ namespace Elements.Battle.Core
 				return false;
 			if (componentAbnormal.IsUnableActionState() || componentState.CurrentState == ActionState.DAMAGE)
 				return false;
-			if (unitController.UnionBurstSkillId == 0 || componentAbnormal.IsAbnormalState(eAbnormalState.SILENCE))
+			if (unitController.UnionBurstSkillId == 0 || componentAbnormal.IsSilenceOrBerserk())
 				return false;
 			if (componentState.IsDead || componentState.CurrentState == ActionState.DIE)
 				return false;

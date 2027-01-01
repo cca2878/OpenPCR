@@ -45,9 +45,10 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 		}
 	}
 	private readonly List<Routine> routines = new();
+	private readonly List<Func<bool>> updateContinuations = new();
 	private int frame;
 	private bool anyRemoved;
-	public PreparedCoroutineDriver() => PreparedCoroutineOperations.Initialize(Start, Stop, StopAll);
+	public PreparedCoroutineDriver() => PreparedCoroutineOperations.Initialize(Start, Stop, StopAll, updateContinuations.Add);
 	private object Start(object owner, IEnumerator iterator)
 	{
 		var component = (MonoBehaviour)owner;
@@ -124,6 +125,20 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 		}
 		if (write < routines.Count) routines.RemoveRange(write, routines.Count - write);
 	}
+	// The Update runner precedes behaviour Update. Each YieldPromise completes on its first poll.
+	// The runner fills that first hole from the tail. A re-yield joins the next Update pass.
+	internal void ResumeUpdateContinuations()
+	{
+		int count = updateContinuations.Count;
+		if (count == 0) return;
+		for (int i = 0; i < count; i++)
+		{
+			var resume = updateContinuations[i == 0 ? 0 : count - i];
+			if (resume()) updateContinuations.Add(resume);
+		}
+		updateContinuations.RemoveRange(0, count);
+	}
+
 	public void BeginFrame(int nextFrame)
 	{
 		if (nextFrame <= frame) throw new ArgumentOutOfRangeException(nameof(nextFrame));
@@ -160,5 +175,5 @@ internal sealed class PreparedCoroutineDriver : IDisposable
 		}
 		CompactRemoved();
 	}
-	public void Dispose() { routines.Clear(); anyRemoved = false; PreparedCoroutineOperations.EndSession(); }
+	public void Dispose() { updateContinuations.Clear(); routines.Clear(); anyRemoved = false; PreparedCoroutineOperations.EndSession(); }
 }

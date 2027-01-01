@@ -16,7 +16,18 @@ namespace Elements.Data
 		[global::OpenPCR.Migration("52272fb8-d695-4c44-97b6-1487d754d9ca")]
 		public PartyEnhanceParameter(List<UnitData> _unitDataList, ConnectRankTempData _connectRankTempData, int _systemId, Func<int, bool> _funcEnhanceTargetUnitCheck = null)
 		{
-			throw new global::OpenPCR.OutOfBoundaryException("Connect Rank party enhancements are unsupported.");
+			connectRankTempData = _connectRankTempData;
+			connectRankBuffParameters = new Dictionary<eParamType, long>();
+			transcendDamageParameters = new List<TranscendDamageParameter>();
+			for (int i = 0; i < _unitDataList.Count; i++)
+			{
+				var unit = _unitDataList[i];
+				int level = unit.GetConnectRankBonusLevel();
+				// The system boost only multiplies rank bonuses. A zero level has no bonus rows.
+				_funcEnhanceTargetUnitCheck?.Invoke(unit.Id);
+				if (level != 0 || unit.ConnectRankLimit != 0)
+					throw new global::OpenPCR.OutOfBoundaryException("Connect Rank party enhancements are unsupported.");
+			}
 		}
 	}
 }

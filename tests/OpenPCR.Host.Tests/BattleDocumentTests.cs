@@ -53,6 +53,25 @@ internal static class BattleDocumentTests
 		}
 		check(BattleRequest.Parse(legacyV2.ToJsonString()).Upgrade().ToJson() == currentV3, "v2 upgrade honored a retired switch.");
 		check(BattleDocument.ParseExplicit(legacyV3.ToJsonString()).ToJson() == currentV3, "v3 honored a retired switch.");
+		foreach (var (request, upgrade) in new[] { (legacyV2, true), (legacyV3, false) })
+		{
+			var settings = (upgrade ? request : request["Scenario"]!)["Settings"]!;
+			BattleDocument Read() => upgrade ? BattleRequest.Parse(request.ToJsonString()).Upgrade() : BattleDocument.ParseExplicit(request.ToJsonString());
+			settings["UbSkipMode"] = true;
+			check(Read().Scenario.Settings.UbSkipMode, "UB skip was lost in import.");
+			settings["UbSkipMode"] = false;
+			check(Read().ToJson() == currentV3, "Disabled UB skip must be omitted on write.");
+			foreach (string invalid in new[] { "null", "1", "\"true\"" })
+			{
+				settings["UbSkipMode"] = JsonNode.Parse(invalid);
+				bool rejected = false;
+				try { _ = Read(); }
+				catch (JsonException) { rejected = true; }
+				check(rejected, "Non-boolean UB skip setting was accepted.");
+			}
+			settings.AsObject().Remove("UbSkipMode");
+		}
+
 		// The mixed role bonus is a current input, distinct from the three ignored keys.
 		const string roleSwitch = nameof(BattleReleases.UnitRoleMixedDamageUp);
 		foreach (var (request, upgrade) in new[] { (legacyV2, true), (legacyV3, false) })

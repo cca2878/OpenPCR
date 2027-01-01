@@ -14,11 +14,11 @@ internal static class Update
 	/// or size, or a bundle the source names for it is not among the recorded reads. Recorded keys the manifest no longer
 	/// produces are removed.
 	/// </summary>
-	internal static Plan For(string source, IReadOnlyList<string> keys, IReadOnlyDictionary<string, List<BundleEntry>> recorded, Resources resources)
+	internal static Plan For(string source, IReadOnlyList<string> keys, IReadOnlyDictionary<string, List<BundleEntry>> recorded, Resources resources, IReadOnlySet<string>? refresh = null)
 	{
 		bool Stale(string key)
 		{
-			if (!recorded.TryGetValue(key, out var used) || used.Count == 0) return true;
+			if (refresh?.Contains(key) == true || !recorded.TryGetValue(key, out var used) || used.Count == 0) return true;
 			foreach (var bundle in used)
 				if (resources.Entry(bundle.Name) is not { } entry || entry.Size != bundle.Size || !entry.Md5.Equals(bundle.Md5, StringComparison.OrdinalIgnoreCase)) return true;
 			return Sources.BundleNames(source, key, resources).Any(name => used.All(bundle => bundle.Name != name));

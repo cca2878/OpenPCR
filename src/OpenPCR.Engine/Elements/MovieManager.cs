@@ -56,6 +56,18 @@ namespace Elements
 			throw new global::OpenPCR.OutOfBoundaryException("Elements.MovieManager::Load(Elements.eMovieType, long, bool, System.Action, bool, long, bool, bool, bool, float, float, int)");
 		}
 
+		[global::OpenPCR.Migration("e2e2adce-2a38-4633-b8ca-e0140e9624c2")]
+		public IEnumerator WaitUntilReady(eMovieType _movieType, long _movieId, Action _finishCallback = null, long _movieIndex = 0L, Action _callback = null)
+		{
+			throw new global::OpenPCR.OutOfBoundaryException("Cut-in movie readiness requires an active movie player.");
+		}
+
+		[global::OpenPCR.Migration("61a42943-4645-4af7-be49-bd97f7224d9e")]
+		public void SetStateStop(eMovieType _movieType, long _movieId, long _movieIndex = 0L)
+		{
+			throw new global::OpenPCR.OutOfBoundaryException("Cut-in movie stop requires an active movie player.");
+		}
+
 		[global::OpenPCR.Migration("de7dd8f9-832e-4432-a980-f5157ddc5890")]
 		public void Play(eMovieType _movieType, long _movieId, eMoviePlayType _play, Action _finishCallback = null, PlayEndType _playEndType = PlayEndType.Destroy, float _fadeStartTime = 0f, float _fadeDurationTime = 0f, long _movieIndex = 0L)
 		{

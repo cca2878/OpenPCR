@@ -1307,6 +1307,9 @@
                 "PlayMultiTargetAppearance": {
                   "type": "boolean",
                   "default": false
+                },
+                "UbSkipMode": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1502,6 +1505,9 @@
                 "PlayMultiTargetAppearance": {
                   "type": "boolean",
                   "default": false
+                },
+                "UbSkipMode": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1696,6 +1702,9 @@
                 "PlayMultiTargetAppearance": {
                   "type": "boolean",
                   "default": false
+                },
+                "UbSkipMode": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -1824,6 +1833,9 @@
                 "PlayMultiTargetAppearance": {
                   "type": "boolean",
                   "default": false
+                },
+                "UbSkipMode": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -3531,6 +3543,9 @@
                 "PlayMultiTargetAppearance": {
                   "type": "boolean",
                   "default": false
+                },
+                "UbSkipMode": {
+                  "type": "boolean"
                 }
               },
               "required": [

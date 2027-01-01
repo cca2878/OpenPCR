@@ -15,6 +15,8 @@ internal sealed class BattleSettingsBinding : IDisposable
 		{
 			["ApplySkinSettingsFromOtherUsers"] = input.ApplyOtherUserSkins,
 			["UseUbSetMode"] = input.UseUbSetMode,
+			[nameof(SaveDataManager.BattlePlayUbEffect)] = input.UbSkipMode ? 1 : 0,
+			[nameof(SaveDataManager.BattlePlayUbEffectClanBattle)] = input.UbSkipMode ? 1 : 0,
 			["ResetSkillReserveEveryTime"] = input.ResetSkillReserveEveryTime,
 			["TalentFormationBonusConfirm"] = 1,
 			["AdvantageAndBreakdownBonusShows"] = input.AdvantageAndBreakdownBonusShows,

@@ -1669,6 +1669,7 @@ namespace Elements
 			public CustomEasing.eType StartEasingType;
 			public bool UseYBottom;
 			public string BoneName;
+			[global::OpenPCR.Migration("9708dd00-4203-4f64-93dd-f0631fe024f9")]
 			public ZoomEffectPlual()
 			{
 				StartDuration = 0.150000006f;

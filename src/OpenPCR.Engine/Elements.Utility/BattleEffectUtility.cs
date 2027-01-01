@@ -14,11 +14,13 @@ namespace Elements.Utility
 		}
 
 		private static BattleEffectSettingCache effectSettingCache;
+		[global::OpenPCR.Migration("28df9d33-b60b-497c-b897-43daf9bcc0c5")]
 		static BattleEffectUtility()
 		{
 			effectSettingCache = new BattleEffectSettingCache();
 		}
 
+		[global::OpenPCR.Migration("41c43a61-76bb-4f9b-b0b8-a434140aa67c")]
 		public static bool IsEffectSettingEnable(eBattleCategory _battleCategory)
 		{
 			return _battleCategory != eBattleCategory.STORY;

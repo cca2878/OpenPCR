@@ -8,8 +8,10 @@ namespace Elements
 			ON,
 			OFF
 		}
+		[global::OpenPCR.Migration("8d7055cb-5f61-4657-ba2a-b1124ac97341")]
 		public SystemSettingDefine()
-		{ throw new global::OpenPCR.MigrationPendingException("Elements.SystemSettingDefine::.ctor()", "Behavior implementation is not available."); }
+		{
+		}
 	}
 
 }

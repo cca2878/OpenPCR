@@ -222,6 +222,30 @@ internal sealed class Database : IDisposable
 		}
 	}
 
+	// Effect component messages can require a new extraction without changing the SQLite schema
+	// or the bundle digest. Refresh exactly the affected scopes, including converted schema 11 rows.
+	internal static HashSet<string> OutdatedEffectBundles(SqliteConnection connection, SqliteTransaction? transaction = null)
+	{
+		using var command = connection.CreateCommand();
+		command.Transaction = transaction;
+		command.CommandText = "SELECT b.name,e.data FROM effect e JOIN bundle b USING(bundle_id)";
+		using var rows = command.ExecuteReader();
+		var stale = new HashSet<string>(StringComparer.Ordinal);
+		while (rows.Read())
+		{
+			string key = rows.GetString(0);
+			if (!stale.Contains(key) && Pcr.Prefab.EffectComponent.Parser.ParseFrom((byte[])rows[1]).FormatVersion != Products.EffectFormat)
+				stale.Add(key);
+		}
+		return stale;
+	}
+
+	internal Update.Plan PlanUpdate(string source, IReadOnlyList<string> keys, Resources resources)
+	{
+		var refresh = source == "skill_effect" ? OutdatedEffectBundles(Connection, transaction) : null;
+		return Update.For(source, keys, SourceBundles(source), resources, refresh);
+	}
+
 	/// <summary>Recorded manifest bundles per scope key of one source.</summary>
 	public Dictionary<string, List<BundleEntry>> SourceBundles(string source)
 	{

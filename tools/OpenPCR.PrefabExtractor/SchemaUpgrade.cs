@@ -111,7 +111,8 @@ internal sealed record EffectComponentRow(string Bundle, long PathId, int Compon
 	/// One effect row per prefab: the fields of its first component, as SkillEffectResources reads them, the number of
 	/// components, and whether any of them is a bone timeline the host rejects.
 	/// </summary>
-	public static IEnumerable<object?[]> Effects(IEnumerable<EffectComponentRow> components)
+	public static IEnumerable<object?[]> Effects(IEnumerable<EffectComponentRow> components,
+		IReadOnlySet<long>? ignoreUbSkip = null, IReadOnlySet<long>? meshRoots = null)
 	{
 		foreach (var prefab in components.GroupBy(c => (c.Bundle, c.PathId)).OrderBy(g => g.Key.Bundle, StringComparer.Ordinal).ThenBy(g => g.Key.PathId))
 		{
@@ -119,8 +120,16 @@ internal sealed record EffectComponentRow(string Bundle, long PathId, int Compon
 			if (ordered.Select(c => c.ComponentIndex).Distinct().Count() != ordered.Count) throw new InvalidDataException("Duplicate effect component index: " + first.Name);
 			if (ordered.Any(c => c.Name != first.Name)) throw new InvalidDataException("Effect components disagree on the prefab name: " + first.Name);
 			using var document = JsonDocument.Parse(first.Data);
+			var data = Products.Component(first.ComponentClass, document.RootElement);
+			// Schema 11 had no component presence data. Its converted rows stay v1 until sync reads the bundle.
+			if (ignoreUbSkip != null && meshRoots != null)
+			{
+				data.FormatVersion = Products.EffectFormat;
+				data.IgnoreUbSkip = ignoreUbSkip.Contains(first.PathId);
+				data.HasSkinnedMesh = meshRoots.Contains(first.PathId);
+			}
 			yield return [first.Bundle, first.PathId, first.Name, first.ComponentClass, ordered.Count, first.Repeat ? 1 : 0, first.ParticlePathId, 0, null,
-				first.RootX, first.RootY, first.RootZ, Products.Component(first.ComponentClass, document.RootElement), ordered.Any(c => c.ComponentClass == Products.BoneTimeLineClass) ? 1 : 0];
+				first.RootX, first.RootY, first.RootZ, data, ordered.Any(c => c.ComponentClass == Products.BoneTimeLineClass) ? 1 : 0];
 		}
 	}
 }

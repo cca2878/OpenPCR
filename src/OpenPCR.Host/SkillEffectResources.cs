@@ -150,7 +150,7 @@ internal sealed class SkillEffectResources
 			var state => throw new InvalidDataException("Unknown particle state: " + state)
 		};
 		var data = EffectComponent.Parser.ParseFrom((byte[])reader[11]);
-		if (data.FormatVersion != 1) throw new InvalidDataException("Unsupported effect component format version: " + data.FormatVersion);
+		if (data.FormatVersion != 2) throw new InvalidDataException($"Effect component {name} requires format 2, found {data.FormatVersion}. Run PrefabExtractor sync to refresh skill_effect bundles.");
 		return (new Resource(reader.GetInt64(0), reader.GetInt64(1), name, reader.GetString(3), reader.GetInt32(5) != 0, duration,
 			new AuthoredPosition(Scalar(reader[8]), Scalar(reader[9]), Scalar(reader[10])), data), reader.GetInt64(4));
 	}
@@ -177,7 +177,7 @@ internal sealed class SkillEffectResources
 		foreach (var pointer in pointers)
 		{
 			long id = pointer.PathId;
-			if (id == 0) { index++; continue; } // Native restart/pause still fail on this authored null slot.
+			if (id == 0) { index++; continue; } // Preserve the authored null slot. Pause skips it and restart still fails.
 			if (pointer.FileId != 0) throw new NotSupportedException("Effect tweener requires its external serialized file.");
 			if (!instances.TryGetValue(id, out var tween))
 			{

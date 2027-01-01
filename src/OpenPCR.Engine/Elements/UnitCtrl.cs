@@ -620,7 +620,9 @@ namespace Elements
 			ComponentPassiveSkill = null;
 			ComponentRelicSkill = null;
 			ComponentRelicPassiveSkill = null;
+			var scaleChange = ComponentScaleChange;
 			ComponentScaleChange = null;
+			scaleChange.IsUnitCtrlDestroyed = true;
 			ComponentSearchArea = null;
 			ComponentSortOrder = null;
 			ComponentSound = null;
@@ -806,12 +808,18 @@ namespace Elements
 
 				EffectDifficulty = ClanBattleUtil.GetCurrentBossEffectDifficulty(clanBattle2MapData.clan_battle_id, clanBattle2MapData.LapNumFrom, clanBattle2MapData.Phase, false);
 			}
-			else if (battleManager.BattleCategory != eBattleCategory.KAISER_BATTLE_MAIN && battleManager.BattleCategory != eBattleCategory.LEGION_BATTLE_MAIN && battleManager.BattleCategory != eBattleCategory.MIROKU_BATTLE && battleManager.BattleCategory != eBattleCategory.MIRAGE_FLOOR_QUEST && battleManager.BattleCategory != eBattleCategory.MIRAGE_NEMESIS && auraEffects.Find((PrefabWithTime e) => e.EffectDifficlty == PrefabWithTime.eEffectDifficulty.ALL_FOR_CHARA) == null)
+			else if (battleManager.BattleCategory is not (eBattleCategory.KAISER_BATTLE_MAIN or eBattleCategory.LEGION_BATTLE_MAIN
+				or eBattleCategory.MIROKU_BATTLE or eBattleCategory.MIRAGE_FLOOR_QUEST or eBattleCategory.MIRAGE_NEMESIS
+				or eBattleCategory.EMPRESS_BOSS_BATTLE or eBattleCategory.EMPRESS_LOSING_BATTLE)
+				&& !battleManager.IsSubStoryRaidBattle
+				&& auraEffects.Find(e => e.EffectDifficlty == PrefabWithTime.eEffectDifficulty.ALL_FOR_CHARA) == null)
 			{
 				auraEffects.Clear();
 			}
 
-			// Native SetBossCameraScale writes presentation camera zoom only; battle geometry continues to use animation/bone transforms below.
+			if (battleManager.BattleCategory == eBattleCategory.EMPRESS_BOSS_BATTLE)
+				throw new global::OpenPCR.OutOfBoundaryException("Empress boss princess selection");
+			if (IsBoss) battleManager.SetBossCameraScale(BattleCameraSize);
 
 			UnitSpineCtrl.AnimationName = UnitSpineCtrl.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.IDLE);
 			UnitSpineCtrl.transform.localScale = rightDirScale;
@@ -1391,6 +1399,10 @@ namespace Elements
 				localPosition.y += BossDeltaY * 540f;
 				localPosition.x -= -34f;
 			}
+			else if (IsBonusEnemy)
+			{
+				localPosition.x = 1500f;
+			}
 			else if (battleCategory == eBattleCategory.TUTORIAL && battleManager.CurrentWave == 0)
 			{
 				localPosition.x = TutorialDefine.HIKARITAKE_POS;
@@ -1398,7 +1410,7 @@ namespace Elements
 			else
 			{
 				localPosition.x += 200f * (float)num;
-				if (battleManager.IsBossBattle && !IsBonusEnemy)
+				if (battleManager.IsBossBattle)
 				{
 					float oldMoveSpeed = ComponentParameter.MoveSpeed;
 					float bossDelay = battleManager.GetBossUnit().UnitAppearDelay;
@@ -1672,7 +1684,7 @@ namespace Elements
 						{
 							time += battleManager.DeltaTime;
 							base.transform.localPosition += v * battleManager.DeltaTime;
-							if (time > duration)
+							if (!(time <= duration))
 							{
 								break;
 							}

@@ -246,8 +246,10 @@ namespace Elements.Battle.Core
 		[global::OpenPCR.Migration("76f276bd-c820-447c-91fb-bd490c2e03cb")]
 		public void SetPartyEnhance(PartyEnhanceParameter _enhanceParameter)
 		{
-			if (_enhanceParameter != null)
+			if (_enhanceParameter == null) return;
+			if (_enhanceParameter.ConnectRankBuffParameterDictionary.Count != 0 || _enhanceParameter.TranscendDamageParameterList.Count != 0)
 				throw new global::OpenPCR.OutOfBoundaryException("Connect Rank party enhancements are unsupported.");
+			partyTranscendDamageParameters = new List<TranscendDamageParameter>(_enhanceParameter.TranscendDamageParameterList);
 		}
 	}
 }

@@ -163,6 +163,7 @@ namespace Elements
 			}
 		}
 
+		[global::OpenPCR.ImplicitMigration("c15098e6-bc7d-4d5a-b940-274354e455a8")]
 		public EquipSlot UniqueEquipSlot1 => GetUniqueEquipSlot(0);
 
 		[global::OpenPCR.ImplicitMigration("b4397e45-2211-4e02-8cb3-4bf5d3518116")] public EquipSlot UniqueEquipSlot2 => GetUniqueEquipSlot(1);
@@ -181,6 +182,14 @@ namespace Elements
 		public global::System.Int32 UnitLevel { get; private set; }
 		public global::System.Int32 UnitExp { get; private set; }
 		public ePromotionLevel PromotionLevel { get; private set; }
+		[global::OpenPCR.Migration("9e0b35c7-4a5d-48cb-95b9-8558378c0d6d")]
+		public int GetConnectRankBonusLevel()
+		{
+			if (ConnectRank != 0)
+				throw new global::OpenPCR.OutOfBoundaryException("Connect Rank bonus selection is not supported.");
+			return 0;
+		}
+
 		public int ConnectRank { get; private set; }
 		public int ConnectRankLimit { get; private set; }
 		public List<SkillLevelInfo> UnionBurst { get; private set; }
@@ -214,6 +223,7 @@ namespace Elements
 				return masterDataMgrInternal;
 			}
 		}
+		[global::OpenPCR.ImplicitMigration("afc5db8a-1288-436b-81cb-363c2bf539c0")]
 		private UserData userData => userDataInternal ??= Singleton<UserData>.Instance;
 		[global::OpenPCR.ImplicitMigration("f8f675d0-a078-4fbe-aa1e-d3c96f292344")]
 		private ConnectRankTempData connectRankTempData => connectRankTempDataInternal ??= this.CreateSingletonTree().Get<ConnectRankTempData>();
@@ -373,6 +383,8 @@ namespace Elements
 			UnlockRarity6Item = null;
 			ExEquipSlot = new List<ExtraEquipSlot>();
 			CbExEquipSlot = new List<ExtraEquipSlot>();
+			ConnectRank = 0;
+			ConnectRankLimit = 0;
 		}
 
 		[global::OpenPCR.Migration("69a23f70-4870-49d4-9d87-41059290f250")]

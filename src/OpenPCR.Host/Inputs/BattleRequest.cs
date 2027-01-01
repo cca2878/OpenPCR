@@ -157,6 +157,10 @@ public sealed record BattleDeviceSettings(
 	[property: JsonRequired] bool TalentFormationBonusFirst,
 	bool PlayMultiTargetAppearance = false)
 {
+	/// <summary>Skip the player's UB presentation. Enemy and guest activations use their own presentation.</summary>
+	[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+	public bool UbSkipMode { get; init; }
+
 	internal void Validate()
 	{
 		if (FrameRate is not (30 or 60)) throw new NotSupportedException("Settings.FrameRate must be 30 or 60.");

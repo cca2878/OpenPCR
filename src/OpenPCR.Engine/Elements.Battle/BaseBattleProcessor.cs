@@ -23,6 +23,9 @@ namespace Elements.Battle
 		public virtual float GetResultCameraScale()
 		{ throw new global::OpenPCR.OutOfBoundaryException("Elements.Battle.BaseBattleProcessor::GetResultCameraScale():System.Single (outside supported first-phase lifecycle/input scope)"); }
 
+		[global::OpenPCR.Migration("c4af58a1-baa5-46a8-a61b-5a0d938ced33")]
+		public virtual bool ShouldResetCameraZoomBeforeResultApiCallback() => true;
+
 		[global::OpenPCR.Migration("c97105f6-7661-4020-a9e0-3be303c55adf")]
 		public virtual bool IsInitialMode()
 		{
@@ -379,7 +382,10 @@ namespace Elements.Battle
 
 		[global::OpenPCR.Migration("419b6420-1023-4faa-bd81-56e5215d531d")]
 		public virtual void SetupTreasureBoxEffect(UnitCtrl _unitCtrl)
-		{ global::OpenPCR.Presentation.Noop(); }
+		{
+			for (int i = 0; i < _unitCtrl.RewardCount; i++)
+				_unitCtrl.TreasureAnimeIdList.Add(eAnimKitCharacterAnimeId.TREASURE_EFFECT01);
+		}
 
 		[global::OpenPCR.Migration("c71b72fc-5b60-4583-92ef-e8a882f45787")]
 		public virtual void SetupDropItem(UnitCtrl unitCtrl, WaveEnemyInfo info)

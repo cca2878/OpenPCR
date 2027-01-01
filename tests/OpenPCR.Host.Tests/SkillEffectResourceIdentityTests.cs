@@ -25,6 +25,7 @@ internal static class SkillEffectResourceIdentityTests
 					CREATE TABLE effect(bundle_id INTEGER,path_id INTEGER,name TEXT,component_class TEXT,component_count INTEGER,repeat INTEGER,particle_path_id INTEGER,
 					 particle_state INTEGER,particle_duration BLOB,root_x BLOB,root_y BLOB,root_z BLOB,data BLOB,bone_timeline INTEGER);
 					INSERT INTO effect VALUES
+					 (1,9,'legacy','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$legacy,0),
 					 (1,1,'alpha','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
 					 (2,1,'beta','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$off,0),
 					 (1,2,'shared','SkillEffectCtrl',1,0,0,0,NULL,$zero,$zero,$zero,$on,0),
@@ -39,8 +40,9 @@ internal static class SkillEffectResourceIdentityTests
 					INSERT INTO effect_resolution VALUES(1,NULL,1),(2,1,0),(3,1,0),(4,1,0),(5,2,0),(6,1,0),(7,2,0),(8,2,0);
 					""";
 				command.Parameters.AddWithValue("$zero", BitConverter.GetBytes(0d));
-				command.Parameters.AddWithValue("$on", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 1, Enabled = 1 }));
-				command.Parameters.AddWithValue("$off", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 1, Enabled = 0 }));
+				command.Parameters.AddWithValue("$legacy", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 1, Enabled = 1 }));
+				command.Parameters.AddWithValue("$on", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 2, Enabled = 1 }));
+				command.Parameters.AddWithValue("$off", Google.Protobuf.MessageExtensions.ToByteArray(new Pcr.Prefab.EffectComponent { FormatVersion = 2, Enabled = 0 }));
 				command.ExecuteNonQuery();
 				Pcr.Prefab.ClosureEffect Effect(long path, Pcr.Prefab.EffectResolution resolution, int bundle) => new() { PathId = path, Reference = Pcr.Prefab.EffectReference.Global, Resolution = resolution, BundleId = bundle };
 				var closures = new (int Prefab, Pcr.Prefab.PrefabClosure Closure)[]
@@ -68,6 +70,8 @@ internal static class SkillEffectResourceIdentityTests
 			void Ambiguous(Action action, string message) => Rejected(action, "Ambiguous authored effect identity: 1", message);
 			Ambiguous(() => new SkillEffectResources(databases, BattlePrefabs.ForPrefabs(databases.Prefab, Array.Empty<int>())).Read(1), "An uncached global path ID must reject conflicting bundles.");
 			var named = new SkillEffectResources(databases, BattlePrefabs.ForPrefabs(databases.Prefab, Array.Empty<int>()));
+			Rejected(() => named.Read("legacy"), "Effect component legacy requires format 2, found 1. Run PrefabExtractor sync to refresh skill_effect bundles.",
+				"Effects without an observed UB marker must require a new extraction.");
 			var alpha = named.Read("alpha"); var beta = named.Read("beta");
 			check(alpha.BundleId == 1 && alpha.Name == "alpha" && named.Enabled(alpha), "An explicit name must retain bundle A's resource and fields.");
 			check(beta.BundleId == 2 && beta.Name == "beta" && !named.Enabled(beta), "An explicit name must retain bundle B's resource and fields.");

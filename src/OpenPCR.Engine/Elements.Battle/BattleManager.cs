@@ -103,6 +103,9 @@ namespace Elements.Battle
 		private LoadingManager loadingManager = ManagerSingleton<LoadingManager>.Instance;
 
 		private TempData tempData = Singleton<TempData>.Instance;
+		private ConnectRankTempData connectRankTempData { get; set; }
+		private PartyEnhanceParameter unitPartyEnhanceParameter { get; set; }
+		private PartyEnhanceParameter enemyPartyEnhanceParameter { get; set; }
 
 		private float fadeoutDuration = 0.5f;
 
@@ -542,12 +545,8 @@ namespace Elements.Battle
 			[global::OpenPCR.Migration("bb160d76-6be0-4f04-9654-97a25ed18a3a")]
 			get
 			{
-				if (BattleCategory != eBattleCategory.KAISER_BATTLE_MAIN && BattleCategory != eBattleCategory.LEGION_BATTLE_MAIN)
-				{
-					return BattleCategory == eBattleCategory.MIROKU_BATTLE;
-				}
-
-				return true;
+				return BattleCategory is eBattleCategory.KAISER_BATTLE_MAIN or eBattleCategory.LEGION_BATTLE_MAIN
+					or eBattleCategory.MIROKU_BATTLE or eBattleCategory.EMPRESS_LOSING_BATTLE or eBattleCategory.EMPRESS_BOSS_BATTLE;
 			}
 		}
 
@@ -729,7 +728,13 @@ namespace Elements.Battle
 					case eBattleCategory.MIRAGE_NEMESIS:
 					case eBattleCategory.LABYRINTH:
 					case eBattleCategory.LABYRINTH_EX:
+					case eBattleCategory.INVASION_SINGLE:
+					case eBattleCategory.INVASION_SINGLE_REHEARSAL:
+					case eBattleCategory.INVASION_TRIPLE:
 					case eBattleCategory.MRE_BOSS:
+					case eBattleCategory.INVASION_TRIPLE_REHEARSAL:
+					case eBattleCategory.HUNT_QUEST:
+					case eBattleCategory.HUNT_QUEST_REHEARSAL:
 						return true;
 					default:
 						if (IsTowerContent || IsTowerReplayContent) return (int)settingBattleMaxSpeed == 4;
@@ -1088,7 +1093,7 @@ namespace Elements.Battle
 					battleEffectManager.Pause();
 				}
 
-				if (IsPauseFrameCount || deltaTimeAccumulated < 0f)
+				if (IsPauseFrameCount || !(deltaTimeAccumulated >= 0f))
 				{
 					break;
 				}
@@ -1663,6 +1668,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("2d7d057a-5897-45c5-b0b1-c859cafbc753")]
 		private void setupEnemyProcess()
 		{
+			calcAndApplyEnemyPartyEnhanceParameter();
 			if (EnemyList.FindIndex((UnitCtrl JNOIHMMFADD) => JNOIHMMFADD.BossSortIsBack) != -1)
 			{
 				IsSortBackBossBattle = true;
@@ -1671,7 +1677,7 @@ namespace Elements.Battle
 			for (int num = 0; num < EnemyList.Count; num++)
 			{
 				UnitCtrl unitCtrl = EnemyList[num];
-				// onDieEnemy gold/treasure presentation excluded; core death state remains above.
+				unitCtrl.ComponentState.OnDieForZeroHp += onDieEnemy;
 				bool bonus = unitCtrl.IsBonusEnemy;
 				battleProcessor.SetupEnemyStartProcess(unitCtrl, bonus ? 0 : normalEnemyIndex);
 				if (!bonus) normalEnemyIndex++;
@@ -1683,6 +1689,60 @@ namespace Elements.Battle
 				enemySetUp = true;
 			});
 			CoroutineManager.ReorderByEnemyList(ePauseType.SYSTEM, EnemyList);
+		}
+
+		[global::OpenPCR.Migration("13399c3d-e50d-485f-9be9-3e87555d6fe2")]
+		private void calcAndApplyUnitPartyEnhanceParameter()
+		{
+			var units = new List<UnitData>();
+			for (int i = 0; i < UnitList.Count; i++)
+				units.Add(UnitList[i].UnitParameter.UniqueData);
+			unitPartyEnhanceParameter = new PartyEnhanceParameter(units, connectRankTempData,
+				battleProcessor.GetSystemId(), battleProcessor.IsEnhanceTargetUnit);
+			foreach (var unit in UnitList)
+				unit.ComponentPassiveSkill.SetPartyEnhance(unitPartyEnhanceParameter);
+		}
+
+		[global::OpenPCR.Migration("e3946353-02c3-4ea9-90de-2276700fe5bb")]
+		private void calcAndApplyEnemyPartyEnhanceParameter()
+		{
+			var units = new List<UnitData>();
+			for (int i = 0; i < EnemyList.Count; i++)
+				units.Add(EnemyList[i].UnitParameter.UniqueData);
+			enemyPartyEnhanceParameter = new PartyEnhanceParameter(units, connectRankTempData, battleProcessor.GetSystemId());
+			foreach (var unit in EnemyList)
+				unit.ComponentPassiveSkill.SetPartyEnhance(enemyPartyEnhanceParameter);
+		}
+
+		[global::OpenPCR.Migration("64ba6690-c121-496c-9696-f3b4271a8d3c")]
+		private void onDieEnemy(UnitCtrl _unitCtrl)
+		{
+			_ = _unitCtrl.transform.localPosition;
+			_ = GetRespawnPos(_unitCtrl.RespawnPos);
+			if (tempData.BattleSkipState != eBattleSkipState.SKIPPING)
+			{
+				AppendCoroutine(playGoldEffectWithDelay(_unitCtrl), ePauseType.IGNORE_BLACK_OUT);
+				AppendCoroutine(dropTreasureBox(_unitCtrl), ePauseType.IGNORE_BLACK_OUT);
+			}
+			var header = SingletonMonoBehaviour<BattleHeaderController>.Instance;
+			header.SetGoldNum(unchecked(header.Gold + _unitCtrl.Rupee));
+		}
+
+		[global::OpenPCR.Migration("be0e7b85-431c-444f-a2c7-d02822343a17")]
+		private IEnumerator playGoldEffectWithDelay(UnitCtrl _unitCtrl)
+		{
+			float timer = 0f;
+			while ((timer += DeltaTime) <= 0.2f) yield return null;
+			if (_unitCtrl.Rupee > 0)
+				throw new global::OpenPCR.OutOfBoundaryException("Enemy mana drops are not supported.");
+		}
+
+		[global::OpenPCR.Migration("2c3b2d6f-2a9d-4bdf-826d-85b4fe9b99e2")]
+		private IEnumerator dropTreasureBox(UnitCtrl _unitCtrl)
+		{
+			if (_unitCtrl.RewardCount != 0)
+				throw new global::OpenPCR.OutOfBoundaryException("Enemy treasure drops are not supported.");
+			yield break;
 		}
 
 		[global::OpenPCR.Migration("e9f7b9f8-64d2-4a07-b962-50e81dd38209")]
@@ -2165,6 +2225,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("adf75c9f-5c97-48a7-af21-d2a4a4d9af06")]
 		public void StartChangeScale(Skill _skill, float _startTime)
 		{
+			if (IsUbSkipModeTrueAndIsNotPlayingEnemyUb) return;
 			foreach (UnitCtrl unit in BlackoutUnitTargetList)
 			{
 				UnitComponentChangeScale component = unit.ComponentScaleChange;
@@ -2281,13 +2342,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("e136a20f-c51f-4c7d-82f4-d5c12cff6960")]
 		public bool CanPlayVoice()
 		{
-			eBattleSkipState battleSkipState = tempData.BattleSkipState;
-			if ((uint)(battleSkipState - 1) <= 1u)
-			{
-				return false;
-			}
-
-			return true;
+			return (uint)(tempData.BattleSkipState - 1) > 1u && !IsUbSkippingDuringBlackout;
 		}
 
 		[global::OpenPCR.Migration("85af8c8b-47fe-45ba-b185-5bb4b17b2bc2")]
@@ -2442,7 +2497,11 @@ namespace Elements.Battle
 				UnionBurstUseUnit = null;
 			}
 			ChargeSkillTurn = eChargeSkillTurn.NONE;
-			if (CanCreateBattleEffect()) showTotalDamage(_unit);
+			if (CanCreateBattleEffect())
+			{
+				showTotalDamage(_unit);
+				showFollowUpDamage(_unit);
+			}
 			Action<List<UnitCtrl>> action = units =>
 			{
 				for (int i = 0; i < units.Count; i++)
@@ -2665,6 +2724,7 @@ namespace Elements.Battle
 				SpBattleShieldEffect.SetSortOrderBack();
 			}
 
+			if (_unit != null && _unit.IsBoss) ForceFinishForEmpressLosing();
 			if (onEndFadeOut != null)
 			{
 				onEndFadeOut();
@@ -2697,17 +2757,50 @@ namespace Elements.Battle
 			}
 		}
 
+		[global::OpenPCR.Migration("eda0e2f4-ace6-477e-a0b1-9aa6ea1596c2")]
+		public void ForceFinishForEmpressLosing()
+		{
+			if (BattleCategory == eBattleCategory.EMPRESS_LOSING_BATTLE && BattleResult != eBattleResult.WIN)
+				throw new global::OpenPCR.OutOfBoundaryException("Forced finish of an Empress battle.");
+		}
+
+		[global::OpenPCR.Migration("6de953b7-6349-4f9c-8732-eec96d617e55")]
+		private void showFollowUpDamage(UnitCtrl _sourceUnit)
+		{
+			foreach (var unit in BlackoutUnitTargetList)
+			{
+				var parts = unit.ComponentMultiPartsBoss;
+				if (unit.IsPartsBoss)
+				{
+					var list = parts.BossPartsListForBattle;
+					for (int i = 0; i < list.Count; i++)
+						list[i].ShowFollowUpDamage(_sourceUnit);
+				}
+				else
+				{
+					parts.GetFirstParts(true, 0f).ShowFollowUpDamage(_sourceUnit);
+				}
+			}
+
+		}
+
 		[global::OpenPCR.Migration("10e40166-c0e7-451a-b0e0-ac0074cd35a6")]
 		private IEnumerator cameraSizeUpdate(UnitCtrl _unit)
 		{
 			float time = 0.2f;
+			float end = (2.0444443f * Screen.height / Screen.width) * battleCameraEffect.BattleCameraWaveScale;
+			var easing = new CustomEasing(CustomEasing.eType.outQuad, battleCameraEffect.CurrentZoom, end, time);
 			while (time > 0f)
 			{
 				if (ChargeSkillTurn != eChargeSkillTurn.NONE || (_unit != null && battleCameraEffect.JudgeStopEndZoom(_unit)))
 					yield break;
+				battleCameraEffect.CurrentZoom = easing.GetCurVal(DeltaTime);
+				playCamera.orthographicSize = battleCameraEffect.CurrentZoom;
 				time -= DeltaTime;
 				yield return null;
 			}
+			battleCameraEffect.CurrentZoom = end;
+			playCamera.orthographicSize = end;
 		}
 
 		[global::OpenPCR.Migration("5623ab7a-24be-427e-8e52-72027e3855ed")]
@@ -2828,6 +2921,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("59264724-3523-457a-bea4-04ac2846abf7")]
 		private void finishBattle(eBattleResult _battleResult)
 		{
+			Screen.sleepTimeout = -2;
 			if (SingletonMonoBehaviour<BattleHeaderController>.Instance.IsPaused && dialogManager.IsUse(eDialogId.BATTLE_MENU))
 			{
 				dialogManager.ForceCloseOne(eDialogId.BATTLE_MENU);
@@ -2925,8 +3019,10 @@ namespace Elements.Battle
 				else
 					_execCallback.Call();
 			};
-			if (battleCameraEffect.BattleCameraWaveScale == 1f) exec.Call();
-			else StartCameraZoomReset(exec);
+			if (battleCameraEffect.BattleCameraWaveScale == 1f || !battleProcessor.ShouldResetCameraZoomBeforeResultApiCallback())
+				exec.Call();
+			else
+				StartCameraZoomReset(exec);
 		}
 
 		[global::OpenPCR.Migration("8c0fa90a-d238-46ed-9747-b13d875bf267")]
@@ -3015,69 +3111,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("d1db9350-899c-4d7a-937e-2004b5e9a583")]
 		private bool unitCtrlsWalk(UnitCtrl[] _unitCtrls, float[][] _speedRandArray, bool _keepWalkForMain, int _index, UnitCtrl _guestUnit, ref float _guestSpeed)
 		{
-			int i = 0;
-			for (int num = _unitCtrls.Length; i < num; i++)
-			{
-				UnitCtrl unitCtrl = _unitCtrls[i];
-				if (!(unitCtrl != null))
-				{
-					continue;
-				}
-				Vector2 vector = questWinPositionList[i];
-				Vector3 localPosition = unitCtrl.transform.localPosition;
-				if (!isReached(unitCtrl.IsLeftDir, localPosition, vector))
-				{
-					Vector3 vector2 = localPosition + (Vector3)(vector - (Vector2)localPosition).normalized * 1600f * DeltaTime * _speedRandArray[_index][i];
-					if (isReached(unitCtrl.IsLeftDir, vector2, vector))
-					{
-						vector2 = vector;
-					}
-					unitCtrl.transform.localPosition = vector2;
-					_keepWalkForMain = true;
-				}
-				else if (_speedRandArray[_index][i] != 0f)
-				{
-					unitCtrl.transform.localPosition = vector;
-					if (unitCtrl.GetCurrentSpineCtrl().IsAnimation(eAnimKitCharacterAnimeId.IDLE_RESULT))
-					{
-						unitCtrl.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.IDLE_RESULT, unitCtrl.MotionPrefix);
-					}
-					else
-					{
-						unitCtrl.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.IDLE, unitCtrl.MotionPrefix);
-					}
-					_speedRandArray[_index][i] = 0f;
-				}
-			}
-			if (_guestUnit != null)
-			{
-				Vector2 vector3 = questWinPositionList[questWinPositionList.Count - 1];
-				Vector3 localPosition2 = _guestUnit.transform.localPosition;
-				if (!isReached(_guestUnit.IsLeftDir, localPosition2, vector3))
-				{
-					Vector3 vector4 = localPosition2 + (Vector3)(vector3 - (Vector2)localPosition2).normalized * 1600f * DeltaTime * _guestSpeed;
-					if (isReached(_guestUnit.IsLeftDir, vector4, vector3))
-					{
-						vector4 = vector3;
-					}
-					_guestUnit.transform.localPosition = vector4;
-					_keepWalkForMain = true;
-				}
-				else if (_guestSpeed != 0f)
-				{
-					_guestUnit.transform.localPosition = vector3;
-					if (_guestUnit.GetCurrentSpineCtrl().IsAnimation(eAnimKitCharacterAnimeId.IDLE_RESULT))
-					{
-						_guestUnit.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.IDLE_RESULT, _guestUnit.MotionPrefix);
-					}
-					else
-					{
-						_guestUnit.ComponentAnimation.PlayAnime(eAnimKitCharacterAnimeId.IDLE, _guestUnit.MotionPrefix);
-					}
-					_guestSpeed = 0f;
-				}
-			}
-			return _keepWalkForMain;
+			throw new global::OpenPCR.OutOfBoundaryException("BattleManager.unitCtrlsWalk: movement between waves");
 		}
 
 		[global::OpenPCR.Migration("8e13a4ba-bc45-4cae-93da-54b7483db8dc")]
@@ -3182,7 +3216,9 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("0a9629b3-4e93-437d-bb7b-584c763b6eed")]
 		public void CallbackIdleOnlyDone(UnitCtrl unit)
 		{
-			if (GameState != eBattleGameState.WAIT_WAVE_END || !(unit.IsOther ? EnemyList : UnitList).Contains(unit))
+			if (GameState != eBattleGameState.WAIT_WAVE_END ||
+				unit.ComponentAbnormal.AutoRevivalData != null && isNeedWaitAutoRevivalModeChangeForWaveEnd(unit) ||
+				!(unit.IsOther ? EnemyList : UnitList).Contains(unit))
 			{
 				return;
 			}
@@ -3193,6 +3229,8 @@ namespace Elements.Battle
 				if (!UnitList[i].ComponentState.IsDead)
 				{
 					idleonlyDone = UnitList[i].ComponentState.CurrentState == ActionState.IDLE;
+					if (UnitList[i].ComponentAbnormal.AutoRevivalData != null)
+						idleonlyDone &= !isNeedWaitAutoRevivalModeChangeForWaveEnd(UnitList[i]);
 					if (!idleonlyDone)
 					{
 						return;
@@ -3248,7 +3286,13 @@ namespace Elements.Battle
 				UnitCtrl unitCtrl = list[i];
 				if (!battleProcessor.JudgeIsIgnoreUnit(unitCtrl))
 				{
-					if (unitCtrl.HasDieLoop)
+					if (unitCtrl.HasSpecialDie)
+					{
+						var current = unitCtrl.GetCurrentSpineCtrl();
+						if (current == null) continue;
+						loseTeamfadeOutDone = current.AnimationName == current.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.IDLE);
+					}
+					else if (unitCtrl.HasDieLoop)
 					{
 						BattleUnitBaseAnimKitController currentSpineCtrl = unitCtrl.GetCurrentSpineCtrl();
 						loseTeamfadeOutDone = currentSpineCtrl.AnimationName == currentSpineCtrl.ConvertAnimeIdToAnimeName(eAnimKitCharacterAnimeId.DIE_LOOP);
@@ -3367,13 +3411,21 @@ namespace Elements.Battle
 			isPauseTimeLimit = true;
 			if (num)
 			{
-				int j = 0;
-				for (int count2 = list2.Count; j < count2; j++)
+				var waiting = new List<UnitCtrl>();
+				for (int j = 0, count = list2.Count; j < count; j++)
 				{
-					UnitCtrl unitCtrl2 = list2[j];
-					unitCtrl2.ComponentState.IdleOnly = true;
-					unitCtrl2.ComponentAbnormal.CureAllAbnormalState();
+					UnitCtrl survivor = list2[j];
+					if (!survivor.IsOther && survivor.ComponentAbnormal.AutoRevivalData != null
+						&& isNeedWaitAutoRevivalModeChangeForWaveEnd(survivor))
+					{
+						waiting.Add(survivor);
+						continue;
+					}
+					survivor.ComponentState.IdleOnly = true;
+					survivor.ComponentAbnormal.CureAllAbnormalState();
 				}
+				if (waiting.Count != 0)
+					waitForModeChangeAndSetIdleOnly(waiting).Forget();
 			}
 
 			if (!_unit.IsOther)
@@ -3403,6 +3455,42 @@ namespace Elements.Battle
 				unitCtrl3.ComponentState.IdleOnly = true;
 				unitCtrl3.ComponentAbnormal.CureAllAbnormalState();
 				CallbackFadeOutDone(unitCtrl3);
+			}
+		}
+
+		[global::OpenPCR.Migration("3d50f2fb-3462-4c1e-9018-d4a0fb2b28e3")]
+		private bool isNeedWaitAutoRevivalModeChangeForWaveEnd(UnitCtrl _unit)
+		{
+			return !_unit.ComponentState.IsDead && (_unit.UnitActionController.ModeChanging ||
+				_unit.ComponentAbnormal.IsUnbeatableForAutoRevival || _unit.ComponentState.IsModeChangeEnd || _unit.MotionPrefix == 1);
+		}
+
+		[global::OpenPCR.Migration("f288683c-2138-4df8-93cd-28627864d8f0")]
+		private Cysharp.Threading.Tasks.UniTask waitForModeChangeAndSetIdleOnly(List<UnitCtrl> _waitingUnits)
+		{
+			int count = _waitingUnits.Count;
+			int finished = 0;
+			var done = new bool[count];
+			return new Cysharp.Threading.Tasks.UniTask(Advance, viewBattleDestroyCancellationToken);
+
+			bool Advance()
+			{
+				for (int i = 0; i < count; i++)
+				{
+					if (done[i]) continue;
+					var unit = _waitingUnits[i];
+					if (!unit.ComponentState.IsDead)
+					{
+						var abnormal = unit.ComponentAbnormal;
+						if (unit.MotionPrefix == 1) unit.ComponentState.IdleOnly = true;
+						if (isNeedWaitAutoRevivalModeChangeForWaveEnd(unit)) continue;
+						unit.ComponentState.IdleOnly = true;
+						abnormal.CureAllAbnormalState();
+					}
+					done[i] = true;
+					finished++;
+				}
+				return finished < count;
 			}
 		}
 
@@ -3512,7 +3600,7 @@ namespace Elements.Battle
 			towerTempData = singletonTree.Get<TowerTempData>();
 			spaceBattleTempData = singletonTree.Get<SpaceBattleTempData>();
 			replayTempData = singletonTree.Get<ReplayTempData>();
-			// Colosseum-only singleton consumer is outside clan/training scope.
+			connectRankTempData = singletonTree.Get<ConnectRankTempData>();
 			battleManagerNode = singletonTree.GetCurrentNodeForInstanceEditing();
 			battleLog = new BattleLog(this);
 			battleUnionBurstController = new BattleUnionBurstController(this);
@@ -3556,6 +3644,12 @@ namespace Elements.Battle
 			ReActionEffectDictionary = new Dictionary<string, GameObject>();
 			fieldDataDictionary = new Dictionary<int, List<FieldDataBase>>();
 			SaveDataManager saved = ManagerSingleton<SaveDataManager>.Instance;
+			IsUbSkipMode = BattleCategory switch
+			{
+				eBattleCategory.STORY or eBattleCategory.TUTORIAL => false,
+				eBattleCategory.CLAN_BATTLE or eBattleCategory.REPLAY_CLAN_BATTLE or eBattleCategory.TRIAL_CLAN_BATTLE => saved.BattlePlayUbEffectClanBattle == 1,
+				_ => saved.BattlePlayUbEffect == 1
+			};
 			uint category = unchecked((uint)BattleCategory);
 			if (category <= 38u)
 			{
@@ -3615,9 +3709,7 @@ namespace Elements.Battle
 			if (category == 32) return new TrialBattleProcessor(this, eBattleCategory.TRIAL_CLAN_BATTLE);
 			if (category == 59) return new LabyrinthBattleProcessor(this, singletonTree.Get<LabyrinthTempData>());
 			if (category == 60) return new LabyrinthExBattleProcessor(this, singletonTree.Get<LabyrinthTempData>());
-			if (unchecked((uint)category) <= 20u || (category >= 23 && category <= 60) || category == 66)
-				throw new global::OpenPCR.OutOfBoundaryException("Battle processor scene mode outside clan battle and corresponding training: " + category);
-			return null;
+			throw new global::OpenPCR.OutOfBoundaryException("Unsupported battle processor for " + BattleCategory);
 		}
 
 		[global::OpenPCR.Migration("b9326b35-d356-477d-870e-2051070a30cf")]
@@ -3802,8 +3894,9 @@ namespace Elements.Battle
 			for (int i = 0; i < UnitList.Count; i++)
 				UnitList[i].ComponentPassiveSkill.SetTalentFormationBonus(UnitTalentFormationBonusDictionary);
 			UnitUiCtrl.SetTalentFormationBonus(UnitTalentFormationBonusDictionary);
+			calcAndApplyUnitPartyEnhanceParameter();
 			yield return InitializeEnemyFirst();
-			// Pure wave viewport scale output is omitted.
+			changeCameraWaveScale();
 			IsEnemyCreated = true;
 			stageBgTex.SetActiveWithCheck(true);
 			sortAndSetPositionOneWave(currentEnemyUnitCtrlDictionary);
@@ -3862,8 +3955,8 @@ namespace Elements.Battle
 				{
 					if (unit == null) continue;
 					int unitId = unit.OriginalUnitId;
-					long viewerId = BattleUtil.IsQuestSupportUnit(BattleCategory, unitId)
-						? tempData.SupportQuestStartParam.ViewerId
+					long viewerId = BattleUtil.TryGetSupportOwnerViewerId(BattleCategory, unitId, out var supportOwner)
+						? supportOwner
 						: battleProcessor.GetMainPlayerViewerId(mainPlayerViewerId, unitId);
 					UnitComponentDamageControl damageControl = unit.ComponentDamageControl;
 					damageControl.UnitDamageInfo = tempData.CreateDamageData(unitId, viewerId,
@@ -4116,7 +4209,7 @@ namespace Elements.Battle
 					extraEnemyList.Add(unit);
 				}, true, true);
 			});
-			if (IsLabyrinth)
+			if (isRelicContent())
 			{
 				UnitParameter relic = UnitUtility.CreateUnitParameterFromEnemyParameter(770999901);
 				convertedEnemyDeck.Add(UnitUtility.MightConvertRarity6Unit(in relic));
@@ -4282,7 +4375,8 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("ccc7a574-1bf3-4aac-9110-c46198234326")]
 		private void addLoadLandscapeResources(int _bgId)
 		{
-			global::OpenPCR.Presentation.Noop();
+			// Texture assignments and standalone landscape animations have no battle callbacks.
+			stageBgTex.SetActiveWithCheck(false);
 		}
 
 		[global::OpenPCR.Migration("cc3f302c-8bf1-4106-bccb-86bd80ad8931")]
@@ -4511,61 +4605,7 @@ namespace Elements.Battle
 		[global::OpenPCR.Migration("b1cb365c-b627-4343-beed-6ed217a7e5de")]
 		public IEnumerator StoryBattleAnimationUpdate()
 		{
-			UnitCtrl unitCtrl = EnemyList[0];
-			UnitCtrl unitCtrl2 = UnitList[0];
-			UnitCtrl unitCtrl3 = ((unitCtrl.ComponentSearchArea.SearchAreaSize < unitCtrl2.ComponentSearchArea.SearchAreaSize) ? unitCtrl2 : unitCtrl);
-			unitCtrl3.SetLocalPosX(storyBattleDataPrefab.StartPosition);
-			if (storyBattleDataPrefab.IsUseVoiceTimeLine)
-			{
-				StartCoroutine(storyBattleVoiceTimeLineUpdate());
-			}
-
-			if (unitCtrl3.IsOther)
-			{
-				float num = storyBattleDataPrefab.StartPosition - unitCtrl3.BodyWidth / 2f;
-				int i = 0;
-				for (int count = UnitList.Count; i < count; i++)
-				{
-					UnitList[i].SetLocalPosX(num - UnitList[i].ComponentSearchArea.SearchAreaSize - UnitList[i].BodyWidth / 2f);
-				}
-
-				num = UnitList[0].transform.localPosition.x + UnitList[0].BodyWidth / 2f;
-				int j = 1;
-				for (int count2 = EnemyList.Count; j < count2; j++)
-				{
-					EnemyList[j].SetLocalPosX(num + EnemyList[j].ComponentSearchArea.SearchAreaSize + EnemyList[j].BodyWidth / 2f);
-				}
-			}
-			else
-			{
-				float num2 = storyBattleDataPrefab.StartPosition + unitCtrl3.BodyWidth / 2f;
-				int k = 0;
-				for (int count3 = EnemyList.Count; k < count3; k++)
-				{
-					EnemyList[k].SetLocalPosX(num2 + EnemyList[k].ComponentSearchArea.SearchAreaSize + EnemyList[k].BodyWidth / 2f);
-				}
-
-				num2 = EnemyList[0].transform.localPosition.x - EnemyList[0].BodyWidth / 2f;
-				int l = 1;
-				for (int count4 = UnitList.Count; l < count4; l++)
-				{
-					UnitList[l].SetLocalPosX(num2 - UnitList[l].ComponentSearchArea.SearchAreaSize - UnitList[l].BodyWidth / 2f);
-				}
-			}
-
-			int index = 0;
-			List<StoryBattleTimeLineData> timeLineData = new List<StoryBattleTimeLineData>(storyBattleDataPrefab.TimeLineData);
-			timeLineData.Sort((StoryBattleTimeLineData IPJGCOBNHLB, StoryBattleTimeLineData IMMPDMOKFGC) => IPJGCOBNHLB.Time.CompareTo(IMMPDMOKFGC.Time));
-			while (index != timeLineData.Count)
-			{
-				if ((float)FrameCount * DeltaTime > timeLineData[index].Time)
-				{
-					execTimeLineData(timeLineData[index]);
-					index++;
-				}
-
-				yield return null;
-			}
+			throw new global::OpenPCR.OutOfBoundaryException("BattleManager.StoryBattleAnimationUpdate: story battles");
 		}
 
 		[global::OpenPCR.Migration("2b1c1d81-27a8-4a60-b6fe-a5c77a4dd107")]
@@ -4636,17 +4676,18 @@ namespace Elements.Battle
 				unitCtrl.StateBone = JPBMABCKONG.skeleton.FindBone("State");
 				unitCtrl.Initialize(unitParameter, flag2, true, false, flag2 ? EnemyExtraEnhanceInfo : UnitExtraEnhanceInfo, JPBMABCKONG, cutInPlaybackType, _summonData.SummonType);
 				unitCtrl.ComponentParameter.InitParamValue(true);
+				var passive = unitCtrl.ComponentPassiveSkill;
+				passive.SetTalentFormationBonus(flag2 ? null : UnitTalentFormationBonusDictionary);
+				passive.SetPartyEnhance(flag2 ? enemyPartyEnhanceParameter : unitPartyEnhanceParameter);
+				passive.SetConnectRankStatus(_summonData.Owner.UnitParameter, GetSystemId(), IsEnhanceTargetUnit);
+				passive.ApplyPassiveSkill(true, _summonData.ConsiderEquipmentAndBonus);
 				if (flag2)
 				{
-					unitCtrl.ComponentPassiveSkill.SetTalentFormationBonus(null);
-					unitCtrl.ComponentPassiveSkill.ApplyPassiveSkill(true, _summonData.ConsiderEquipmentAndBonus);
-					// onDieEnemy gold/treasure presentation excluded; core death state remains above.
+					unitCtrl.ComponentState.OnDieForZeroHp += onDieEnemy;
 					EnemyList.Add(unitCtrl);
 				}
 				else
 				{
-					unitCtrl.ComponentPassiveSkill.SetTalentFormationBonus(UnitTalentFormationBonusDictionary);
-					unitCtrl.ComponentPassiveSkill.ApplyPassiveSkill(true, _summonData.ConsiderEquipmentAndBonus);
 					UnitList.Add(unitCtrl);
 				}
 				unitCtrl.ExecActionOnStartAndDetermineInstanceID();
@@ -4756,16 +4797,19 @@ namespace Elements.Battle
 			return base.StartCoroutine(_routine);
 		}
 
+		[global::OpenPCR.Migration("dbf17f98-56e1-4e26-bd46-8beb63638048")]
 		Coroutine IBattleManagerForAbromalStateIconController.StartCoroutine(IEnumerator _routine)
 		{
 			return base.StartCoroutine(_routine);
 		}
 
+		[global::OpenPCR.Migration("c876eefc-f41a-4ea7-bed7-893db377e5a5")]
 		void IBattleManagerForAbromalStateIconController.StopCoroutine(IEnumerator _routine)
 		{
 			base.StopCoroutine(_routine);
 		}
 
+		[global::OpenPCR.Migration("4f56602a-91f7-4892-a109-434f90bbebf4")]
 		Coroutine IBattleManagerForLifeGaugeController.StartCoroutine(IEnumerator _routine)
 		{
 			return base.StartCoroutine(_routine);
@@ -4938,11 +4982,33 @@ namespace Elements.Battle
 			for (int i = 0; i < UnitList.Count; i++)
 				UnitList[i].ComponentUnionBurst.ThanksTargetUnitId = 0;
 		}
+
+		[global::OpenPCR.Migration("723260ab-e473-486a-8352-8117ceb668d2")]
+		public void SetBossCameraScale(float _scale)
+		{
+			battleCameraEffect.BossBattleScale = _scale;
+		}
+
+		[global::OpenPCR.Migration("9cfa2c1c-604e-462e-a717-e3b6f3d13175")]
+		private void changeCameraWaveScale()
+		{
+			battleCameraEffect.BattleCameraWaveScale = battleProcessor.GetCameraWaveScale(CurrentWave);
+			battleCameraEffect.BattleCameraUbScale = battleCameraEffect.GetCameraUbScale();
+			onChangeBattleCameraScale(false);
+		}
+
 		[global::OpenPCR.Migration("96e9dc58-5d80-4654-b24c-7217904dbdfc")]
 		private void onChangeBattleCameraScale(bool _cameraOnly)
 		{
-			global::OpenPCR.Presentation.Noop();
+			battleCameraEffect.CurrentZoom = Screen.height * 2.0444443f / Screen.width * battleCameraEffect.BattleCameraWaveScale;
+			playCamera.orthographicSize = battleCameraEffect.CurrentZoom;
+			if (!_cameraOnly)
+			{
+				float scale = battleCameraEffect.BattleCameraWaveScale;
+				stageBgTex.transform.localScale = new Vector3(scale, scale, 0f);
+			}
 		}
+
 		public bool IsPlayedFirstWaveStartStory;
 	}
 }

@@ -214,7 +214,7 @@ v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全�
 
 ### Settings
 
-设备本地设置，没有对应的服务器字段。除 `PlayMultiTargetAppearance` 外都必须写出。
+设备本地设置，没有对应的服务器字段。`PlayMultiTargetAppearance` 和 `UbSkipMode` 可省略，其余字段必须写出。
 
 | 字段 | 说明 |
 | --- | --- |
@@ -223,6 +223,7 @@ v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全�
 | `ResetSkillReserveEveryTime` | 每场重置 SET 预约 |
 | `AdvantageAndBreakdownBonusShows`、`MultiTargetFirst`、`TalentFormationBonusFirst` | 战斗设置页的对应开关 |
 | `PlayMultiTargetAppearance` | 本场是否播放多目标登场动画，缺省为 false |
+| `UbSkipMode` | 跳过己方 UB 演出，缺省为 false。开启后，黑幕期间一次 Update 可推进多个战斗帧。同一请求的各局沿用该设置。 |
 
 ### Battles
 

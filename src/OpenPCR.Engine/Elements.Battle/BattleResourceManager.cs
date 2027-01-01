@@ -16,6 +16,7 @@ namespace Elements.Battle
 			abnormalEffectPrefabDic[1].Add((eAbnormalState)77, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CHAINED_ACN, eResourceId.FX_STATE_CHAINED_ACN_L, false, 0));
 		}
 
+		[global::OpenPCR.Migration("06cedfd0-5c88-428e-9b5f-b59fbb2a0243")]
 		public void Init()
 		{
 			resourceMgr = ManagerSingleton<ResourceManager>.Instance;
@@ -188,44 +189,46 @@ namespace Elements.Battle
 		{
 			abnormalEffectPrefabDic[1] = new Dictionary<eAbnormalState, AbnormalStateEffectPrefabData>();
 			Dictionary<eAbnormalState, AbnormalStateEffectPrefabData> dictionary = abnormalEffectPrefabDic[1];
-			dictionary.Add((eAbnormalState)14, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_HEART, eResourceId.FX_STATE_HEART_L, true, 0));
-			dictionary.Add((eAbnormalState)31, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CONFUSION, eResourceId.FX_STATE_CONFUSION_L, true, 0));
-			dictionary.Add((eAbnormalState)11, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SLOW, eResourceId.FX_STATE_SLOW_L, false, 0));
-			dictionary.Add((eAbnormalState)65, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SLOW, eResourceId.FX_STATE_SLOW_L, false, 0));
-			dictionary.Add((eAbnormalState)8, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_POISON, eResourceId.FX_STATE_POISON, true, 0));
-			dictionary.Add((eAbnormalState)26, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_DECOY, eResourceId.FX_STATE_DECOY_L, false, 0));
-			dictionary.Add((eAbnormalState)10, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CURSE, eResourceId.FX_STATE_CURSE_L, false, 0));
-			dictionary.Add((eAbnormalState)12, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_PARALYSIS, eResourceId.FX_STATE_PARALYSIS_L, false, 0));
-			dictionary.Add((eAbnormalState)19, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_STUN, eResourceId.FX_STATE_STUN_L, false, 0));
-			dictionary.Add((eAbnormalState)58, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_STUN2, eResourceId.FX_STATE_STUN2_L, false, 0));
-			dictionary.Add((eAbnormalState)51, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_NPC_STUN, eResourceId.FX_STATE_NPC_STUN_L, false, 0));
-			dictionary.Add((eAbnormalState)54, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CRYSTALIZE, eResourceId.FX_STATE_CRYSTALIZE_L, false, 0));
-			dictionary.Add((eAbnormalState)20, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_DETAIN, eResourceId.FX_STATE_DETAIN_L, false, 0));
-			dictionary.Add((eAbnormalState)17, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_BONDAGE, eResourceId.FX_STATE_BONDAGE_L, false, 0));
-			dictionary.Add((eAbnormalState)18, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SLEEP, eResourceId.FX_STATE_SLEEP_L, false, 0));
-			dictionary.Add((eAbnormalState)13, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_FREEZE, eResourceId.FX_STATE_FREEZE_L, false, 0));
-			dictionary.Add((eAbnormalState)16, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SILENCE, eResourceId.FX_STATE_SILENCE_L, false, 0));
-			dictionary.Add((eAbnormalState)15, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_DARK, eResourceId.FX_STATE_DARK_L, false, 0));
-			dictionary.Add((eAbnormalState)49, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_MAGIC_DARK, eResourceId.FX_STATE_MAGIC_DARK_L, false, 0));
-			dictionary.Add((eAbnormalState)1, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_GUARD, eResourceId.FX_STATE_GUARD_L, false, 0));
-			dictionary.Add((eAbnormalState)32, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_VENOM, eResourceId.FX_STATE_VENOM_L, true, 0));
-			dictionary.Add((eAbnormalState)37, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_HEX, eResourceId.FX_STATE_HEX_L, true, 0));
-			dictionary.Add((eAbnormalState)38, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_FAINT, eResourceId.FX_STATE_FAINT_L, false, 0));
-			dictionary.Add((eAbnormalState)40, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_COMPENSATION, eResourceId.FX_STATE_COMPENSATION_L, false, 0));
-			dictionary.Add((eAbnormalState)41, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CUT_ATK_DAMAGE, eResourceId.FX_STATE_CUT_ATK_DAMAGE_L, false, 0));
-			dictionary.Add((eAbnormalState)42, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CUT_MGC_DAMAGE, eResourceId.FX_STATE_CUT_MGC_DAMAGE_L, false, 0));
-			dictionary.Add((eAbnormalState)43, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CUT_ALL_DAMAGE, eResourceId.FX_STATE_CUT_ALL_DAMAGE_L, false, 0));
-			dictionary.Add((eAbnormalState)9, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_BURN, eResourceId.FX_STATE_BURN_L, true, 0));
-			dictionary.Add((eAbnormalState)48, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_UB_SILENCE, eResourceId.FX_STATE_UB_SILENCE_L, true, 0));
-			dictionary.Add((eAbnormalState)53, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_POISON, eResourceId.FX_STATE_POISON, true, 0));
-			dictionary.Add((eAbnormalState)59, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_POISON2, eResourceId.FX_STATE_POISON2_L, true, 0));
-			dictionary.Add((eAbnormalState)60, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CURSE2, eResourceId.FX_STATE_CURSE2_L, false, 0));
-			dictionary.Add((eAbnormalState)61, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CONFUSION2, eResourceId.FX_STATE_CONFUSION2_L, true, 0));
-			dictionary.Add((eAbnormalState)67, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SPY, eResourceId.FX_STATE_SPY_L, true, 0));
-			dictionary.Add((eAbnormalState)69, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_BLACK_FRAME, eResourceId.FX_STATE_BLACK_FRAME_L, true, 0));
-			dictionary.Add((eAbnormalState)71, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_FLIGHT, eResourceId.FX_STATE_FLIGHT_L, false, 0));
-			dictionary.Add((eAbnormalState)75, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_TAUNT, eResourceId.FX_STATE_TAUNT_L, true, 0));
-			dictionary.Add((eAbnormalState)80, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_RATIO_SLIP, eResourceId.FX_STATE_RATIO_SLIP_L, false, 0));
+			dictionary.Add(eAbnormalState.CONVERT, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_HEART, eResourceId.FX_STATE_HEART_L, true, 0));
+			dictionary.Add(eAbnormalState.CONFUSION, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CONFUSION, eResourceId.FX_STATE_CONFUSION_L, true, 0));
+			dictionary.Add(eAbnormalState.SLOW, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SLOW, eResourceId.FX_STATE_SLOW_L, false, 0));
+			dictionary.Add(eAbnormalState.SLOW_OVERLAP, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SLOW, eResourceId.FX_STATE_SLOW_L, false, 0));
+			dictionary.Add(eAbnormalState.POISON, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_POISON, eResourceId.FX_STATE_POISON, true, 0));
+			dictionary.Add(eAbnormalState.DECOY, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_DECOY, eResourceId.FX_STATE_DECOY_L, false, 0));
+			dictionary.Add(eAbnormalState.CURSE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CURSE, eResourceId.FX_STATE_CURSE_L, false, 0));
+			dictionary.Add(eAbnormalState.PARALYSIS, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_PARALYSIS, eResourceId.FX_STATE_PARALYSIS_L, false, 0));
+			dictionary.Add(eAbnormalState.STUN, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_STUN, eResourceId.FX_STATE_STUN_L, false, 0));
+			dictionary.Add(eAbnormalState.STUN2, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_STUN2, eResourceId.FX_STATE_STUN2_L, false, 0));
+			dictionary.Add(eAbnormalState.NPC_STUN, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_NPC_STUN, eResourceId.FX_STATE_NPC_STUN_L, false, 0));
+			dictionary.Add(eAbnormalState.CRYSTALIZE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CRYSTALIZE, eResourceId.FX_STATE_CRYSTALIZE_L, false, 0));
+			dictionary.Add(eAbnormalState.DETAIN, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_DETAIN, eResourceId.FX_STATE_DETAIN_L, false, 0));
+			dictionary.Add(eAbnormalState.CHAINED, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_BONDAGE, eResourceId.FX_STATE_BONDAGE_L, false, 0));
+			dictionary.Add(eAbnormalState.SLEEP, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SLEEP, eResourceId.FX_STATE_SLEEP_L, false, 0));
+			dictionary.Add(eAbnormalState.FREEZE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_FREEZE, eResourceId.FX_STATE_FREEZE_L, false, 0));
+			dictionary.Add(eAbnormalState.SILENCE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SILENCE, eResourceId.FX_STATE_SILENCE_L, false, 0));
+			dictionary.Add(eAbnormalState.PHYSICS_DARK, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_DARK, eResourceId.FX_STATE_DARK_L, false, 0));
+			dictionary.Add(eAbnormalState.MAGIC_DARK, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_MAGIC_DARK, eResourceId.FX_STATE_MAGIC_DARK_L, false, 0));
+			dictionary.Add(eAbnormalState.GUARD_ATK, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_GUARD, eResourceId.FX_STATE_GUARD_L, false, 0));
+			dictionary.Add(eAbnormalState.VENOM, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_VENOM, eResourceId.FX_STATE_VENOM_L, true, 0));
+			dictionary.Add(eAbnormalState.HEX, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_HEX, eResourceId.FX_STATE_HEX_L, true, 0));
+			dictionary.Add(eAbnormalState.FAINT, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_FAINT, eResourceId.FX_STATE_FAINT_L, false, 0));
+			dictionary.Add(eAbnormalState.COMPENSATION, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_COMPENSATION, eResourceId.FX_STATE_COMPENSATION_L, false, 0));
+			dictionary.Add(eAbnormalState.CUT_ATK_DAMAGE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CUT_ATK_DAMAGE, eResourceId.FX_STATE_CUT_ATK_DAMAGE_L, false, 0));
+			dictionary.Add(eAbnormalState.CUT_MGC_DAMAGE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CUT_MGC_DAMAGE, eResourceId.FX_STATE_CUT_MGC_DAMAGE_L, false, 0));
+			dictionary.Add(eAbnormalState.CUT_ALL_DAMAGE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CUT_ALL_DAMAGE, eResourceId.FX_STATE_CUT_ALL_DAMAGE_L, false, 0));
+			dictionary.Add(eAbnormalState.BURN, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_BURN, eResourceId.FX_STATE_BURN_L, true, 0));
+			dictionary.Add(eAbnormalState.UB_SILENCE, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_UB_SILENCE, eResourceId.FX_STATE_UB_SILENCE_L, true, 0));
+			dictionary.Add(eAbnormalState.POISON_BY_BEHAVIOUR, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_POISON, eResourceId.FX_STATE_POISON, true, 0));
+			dictionary.Add(eAbnormalState.POISON2, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_POISON2, eResourceId.FX_STATE_POISON2_L, true, 0));
+			dictionary.Add(eAbnormalState.CURSE2, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CURSE2, eResourceId.FX_STATE_CURSE2_L, false, 0));
+			dictionary.Add(eAbnormalState.CONFUSION2, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_CONFUSION2, eResourceId.FX_STATE_CONFUSION2_L, true, 0));
+			dictionary.Add(eAbnormalState.SPY, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_SPY, eResourceId.FX_STATE_SPY_L, true, 0));
+			dictionary.Add(eAbnormalState.BLACK_FRAME, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_BLACK_FRAME, eResourceId.FX_STATE_BLACK_FRAME_L, true, 0));
+			dictionary.Add(eAbnormalState.FLIGHT, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_FLIGHT, eResourceId.FX_STATE_FLIGHT_L, false, 0));
+			dictionary.Add(eAbnormalState.TAUNT, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_TAUNT, eResourceId.FX_STATE_TAUNT_L, true, 0));
+			dictionary.Add(eAbnormalState.RATIO_SLIP, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_RATIO_SLIP, eResourceId.FX_STATE_RATIO_SLIP_L, false, 0));
+			dictionary.Add(eAbnormalState.BERSERK, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_BERSERK, eResourceId.FX_STATE_BERSERK_L, false, 0));
+			dictionary.Add(eAbnormalState.STACKABLE_SLIP, createAbnormalStateEffectPrefab(eResourceId.FX_STATE_STACKABLE_SLIP, eResourceId.FX_STATE_STACKABLE_SLIP_L, true, 0));
 		}
 
 		[global::OpenPCR.Migration("677e2e97-19cb-4c77-afee-8ad3d7e169ef")]

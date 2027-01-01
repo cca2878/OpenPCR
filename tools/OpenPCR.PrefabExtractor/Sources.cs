@@ -92,6 +92,17 @@ internal static class Sources
 		var objects = GameObjects(bundle); var positions = Positions(bundle);
 		var behaviours = bundle.OfType(AssetClassID.MonoBehaviour).ToDictionary(o => o.Id);
 		var particles = bundle.OfType(AssetClassID.ParticleSystem).ToDictionary(o => o.Id);
+		var ignoreUbSkip = behaviours.Values.Where(obj => obj.ClassName == "IgnoreUbSkipEffect")
+			.Select(obj => obj.Tree.Path("m_GameObject")).ToHashSet();
+		var meshObjects = bundle.OfType(AssetClassID.SkinnedMeshRenderer).Select(obj => obj.Tree.Path("m_GameObject")).ToHashSet();
+		if (meshObjects.Count != 0)
+		{
+			var transforms = bundle.OfType(AssetClassID.Transform).Concat(bundle.OfType(AssetClassID.RectTransform))
+				.ToDictionary(obj => obj.Id, obj => obj.Tree);
+			var parents = transforms.Values.ToDictionary(t => t.Path("m_GameObject"),
+				t => t.Path("m_Father") == 0 ? 0L : transforms[t.Path("m_Father")].Path("m_GameObject"));
+			meshObjects = MeshRoots(meshObjects, parents, go => objects[go].Bool("m_IsActive"));
+		}
 		var referencedParticles = new SortedSet<long>(); var tweeners = new SortedSet<long>(); var components = new List<EffectComponentRow>();
 		static byte[] F64(double value) { var bytes = new byte[8]; System.Buffers.Binary.BinaryPrimitives.WriteDoubleLittleEndian(bytes, value); return bytes; }
 		foreach (var obj in behaviours.Values)
@@ -121,12 +132,27 @@ internal static class Sources
 			string className = obj.ClassName ?? throw new InvalidDataException("Effect component has a null script");
 			components.Add(new EffectComponentRow(key, go, index, className, gameObject.Text("m_Name"), t.Bool("isRepeat"), particle.Long("m_PathID"), F64(position.Number("x")), F64(position.Number("y")), F64(position.Number("z")), Tree.Json(t)));
 		}
-		foreach (var row in EffectComponentRow.Effects(components)) rows.AddRow("effect", row);
+		foreach (var row in EffectComponentRow.Effects(components, ignoreUbSkip, meshObjects)) rows.AddRow("effect", row);
 		foreach (long id in referencedParticles) rows.AddRow("effect_particle", key, id, particles[id].Tree.Number("lengthInSec"));
 		foreach (long id in tweeners) rows.AddRow("effect_tweener", key, id, behaviours[id].ClassName, Products.Tweener(Products.Json(Tree.Json(behaviours[id].Tree))));
 		foreach (var (path, obj) in bundle.Container) rows.AddRow("effect_asset", key, path, obj.Id);
 		rows.AddRow("effect_bundle", key);
 	}
+
+	// GetComponentInChildren always examines the receiver itself. An inactive child ends the
+	// walk towards its ancestors, even if a renderer further down the hierarchy is active.
+	internal static HashSet<long> MeshRoots(IEnumerable<long> renderers, IReadOnlyDictionary<long, long> parents, Func<long, bool> active)
+	{
+		var roots = new HashSet<long>();
+		foreach (long renderer in renderers)
+		{
+			long current = renderer;
+			while (current != 0 && roots.Add(current) && active(current))
+				current = parents[current];
+		}
+		return roots;
+	}
+
 	private static void Circles(string key, UnityBundle bundle, Rows rows)
 	{
 		var objects = GameObjects(bundle); var positions = Positions(bundle); var behaviours = bundle.OfType(AssetClassID.MonoBehaviour).ToDictionary(o => o.Id);

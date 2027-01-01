@@ -47,7 +47,6 @@ internal static class ScriptCallbackTests
 		}
 		var uninitialized = (BattleManager)RuntimeHelpers.GetUninitializedObject(typeof(BattleManager));
 		Reject(uninitialized.StartCoroutineBossLose, typeof(OutOfBoundaryException));
-		Reject(() => throw new MigrationPendingException("fixture", "missing"), typeof(MigrationPendingException));
 		Reject(() => RuntimeBinding.Get(manager, "missing_member"), typeof(MissingMemberException));
 		Reject(() => ThrowAdapterFailure(manager), typeof(NullReferenceException));
 		Reject(() => throw new OperationCanceledException(), typeof(OperationCanceledException));

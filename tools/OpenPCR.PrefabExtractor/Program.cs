@@ -204,7 +204,7 @@ internal static class Program
 				}
 				else
 				{
-					var plan = Update.For(source, keys, database.SourceBundles(source), resources);
+					var plan = database.PlanUpdate(source, keys, resources);
 					foreach (string key in plan.Removed) database.Write(source, key, new Rows(source));
 					Console.WriteLine(source + ": " + plan.Changed.Count + " to extract, " + plan.Removed.Count + " removed, " + (keys.Count - plan.Changed.Count) + " unchanged");
 					removed += plan.Removed.Count; keys = plan.Changed;
@@ -261,6 +261,11 @@ internal static class Program
 		{
 			var counts = Query("SELECT source,COUNT(DISTINCT scope_key) FROM source_bundle GROUP BY source").ToDictionary(row => row.Item1, row => row.Item2, StringComparer.Ordinal);
 			foreach (string source in Sources.Names) Console.WriteLine(("  " + source).PadRight(18) + counts.GetValueOrDefault(source) + " keys");
+		}
+		if (schema == Database.SchemaVersion && Has("effect") && Database.OutdatedEffectBundles(connection).Count != 0)
+		{
+			Console.Error.WriteLine("Skill effect component data is outdated. Run sync to refresh skill_effect bundles.");
+			return 1;
 		}
 		if (schema == Database.SchemaVersion && unity == UnitPrefabBuilder.UnityVersion && recorded == version) { Console.WriteLine("Usable by this build."); return 0; }
 		if (schema == Database.SchemaVersion && unity == UnitPrefabBuilder.UnityVersion && recorded != version)
