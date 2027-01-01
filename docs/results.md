@@ -1,6 +1,6 @@
 # 战斗结果
 
-结果的版本与请求相同：v3 请求得到 `openpcr-battle-result/v3`，v2 请求得到 `openpcr-battle-result/v2`。Runner 的 `run` 把结果写到 stdout，Worker 的 `result` 命令返回同一结构。下文的 [Battle](#battle)、[Settlement](#settlement) 和帧预算等说明两个版本共用。
+结果的版本与请求相同：v3 请求得到 `openpcr-battle-result/v3`，v2 请求得到 `openpcr-battle-result/v2`。Runner 的 `run` 把结果写到 stdout，Worker 的 `result` 命令返回同一结构。v2 的部分枚举编码取决于调用入口。下文的 [Battle](#battle)、[Settlement](#settlement) 和帧预算等说明两个版本共用。
 
 ## v3
 
@@ -37,7 +37,7 @@ Runner 的退出码：0 序列完成，3 某场用完帧预算，1 其它状态�
 }
 ```
 
-`Battles` 每场一项。`Next` 只用于黎明界 EX，见 [黎明界](labyrinth.md#结果)。v2 结果的枚举写数字，`Next` 内层沿用服务器字段名。
+`Battles` 每场一项。`Next` 只用于黎明界 EX，见 [黎明界](labyrinth.md#结果)。`Next` 内层沿用服务器字段名。竞技场结算的 `Result` 写名称。黎明界 EX 的 `ClearTypes` 在 Runner 的 v2 输出中为数字，在 Worker 的 `result` 和 `sequence-state` 中为名称。
 
 ## Battle
 
@@ -66,11 +66,11 @@ Runner 的退出码：0 序列完成，3 某场用完帧预算，1 其它状态�
 | 黎明界 EX | `openpcr-labyrinth-ex-settlement/v2`：本队的队号、是否最终队、敌我状态 |
 | 竞技场／公主竞技场 | `WaveNumber`（1 起始）、`Result`、`RemainTime`（毫秒）、逐单位 `Hp` 与 `Damage`。以 `Side`（attacker／defender）和 `UnitId` 区分镜像角色 |
 
-公主竞技场决胜后，`Outcome` 为 `{AttackerWins, DefenderWins}`。每局的数值结算止于客户端收集结果数据的位置，不模拟结果页面或服务器回执。竞技场在写入胜负前恢复本局播种前暂存的 Unity RNG。此后读取的 `RandomState` 是恢复后的宿主状态；运行途中读取则反映当时的状态。
+公主竞技场决胜后，`Outcome` 包含 `AttackerWins` 和 `DefenderWins`。每局的数值结算止于客户端收集结果数据的位置，不模拟结果页面或服务器回执。
 
-`Hp` 列表不含召唤单位。
-
-结果中的 `ViewerId` 是归属标记：己方为 1，训练场支援为 2。
+- 公会战的 `TotalDamage` 按首领开战与结算的 HP 差计算。训练场按首领最大 HP 与剩余 HP 的差计算，不死模式取首领累计伤害。攻击其它敌人时，逐角色 `Damage` 之和可能与 `TotalDamage` 不同。
+- 公会战与训练场的 `Hp` 和 `Damage` 使用角色原始 ID，`Battle.Units` 使用战斗中的 ID。己方 `ViewerId` 为 1。训练场支援在 `Hp` 中为 1，在 `Damage` 中为 2。
+- 黎明界普通和困难关卡的 `Hp` 依次列出己方（`ViewerId=1`）和敌方（`ViewerId=0`），排除召唤物、幻影和奖励敌人。
 
 ## 帧预算与完成
 
@@ -88,4 +88,4 @@ Runner 的退出码：0 序列完成，3 某场用完帧预算，1 其它状态�
 
 ## 确定性
 
-给定相同的请求、资源、运行设置和时钟，战斗日志与数值结算可重复。比较包含 `RandomState` 的完整竞技场结果时，双方还需要相同的播种前 RNG 状态。公主竞技场每局独立使用该局的 `Seed`。
+给定相同的请求、资源、运行设置和时钟，战斗日志与数值结算可重复。正常结算时，客户端在写入胜负前恢复本局播种前保存的随机数状态。此后读取的 `RandomState` 是恢复后的宿主状态，运行途中读取则反映当时的状态。比较包含该字段的完整结果时，还需要相同的播种前随机数状态。公主竞技场每局独立使用该局的 `Seed`。

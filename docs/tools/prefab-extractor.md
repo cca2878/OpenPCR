@@ -49,7 +49,7 @@ extractor masterdata --resources /data/openpcr-resources --version 202612302145 
 
 需要十二位资源版本号。工具读取 `masterdata_master.unity3d` 中唯一的 TextAsset，修改临时 SQLite 文件的表、列和索引名称，重建统计信息并执行 `PRAGMA integrity_check`。已有库通过检查后直接复用。若已有文件损坏或需要应用新映射，核对版本并备份后，显式传入 `--rebuild`。单独生成 masterdata 不读取或修改 prefab 库。
 
-`status --with-masterdata` 和建库使用相同的主库检查。工具按当前内置映射检查战斗、养成等数据表的具名列及敌人查询键，缺失、名称冲突或数据库损坏时失败。剩余的哈希表名、列名原样保留并输出数量。通过检查后仍可用 `runner validate` 检查具体场景。
+`status --with-masterdata` 和建库使用相同的主库检查。工具按当前内置映射检查战斗和养成表的具名列，包括骑士与队伍技能强化、黎明界 NPC 配方及 Connect Rank 档位。备用敌人表只需提供相应的查询键。缺表、缺列、名称冲突或数据库损坏时检查失败。剩余的哈希表名、列名原样保留并输出数量。通过检查后仍可用 `runner validate` 检查具体场景。
 
 ## Rainbow 映射
 

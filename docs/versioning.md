@@ -27,6 +27,8 @@ MAJOR 只因更换游戏目标而增加，OpenPCR 自身的 API 不兼容改动�
 
 ## 构建版本
 
+当前目标为国服 12.6.1，详见 [2.0.0 版本说明](upgrade-2.md)。
+
 NuGet 包 `OpenPCR.Host` 与直接从源码构建的程序用版本后缀区分，程序集的 InformationalVersion 带有同样的后缀。
 
 | 来源 | 版本格式 | 示例 |

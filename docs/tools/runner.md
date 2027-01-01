@@ -23,7 +23,7 @@ runner run --resources /data/openpcr-resources --request examples/battles/trial.
   [--csv-dir /tmp/logs] [--clock clock.json]
 ```
 
-`--csv-dir` 为每场写出 `battle-<序号>.csv`，`--clock` 指定 [Update 时钟](../schemas/battle-clock.schema.json)。进度逐行写到 stderr。v3 请求在任何状态下都写出结果，序列未完成时退出码为 3（用完帧预算）或 1。
+`--csv-dir` 为每场写出 `battle-<序号>.csv`，`--clock` 指定 [Update 时钟](../schemas/battle-clock.schema.json)。进度逐行写到 stderr。公主竞技场在两局打平且缺少第三队时，v3 写出 `Status=MissingParty` 的结果，v2 只报告错误。两者都以 1 退出。
 
 ## validate
 
@@ -39,7 +39,7 @@ runner validate --resources /data/openpcr-resources --request examples/battles/g
 runner resolve --resources /data/openpcr-resources --request request.json [--output resolved.json]
 ```
 
-读取 v3 或 v2 请求，输出只含具体值的 v3 文档：[声明](../requests.md#声明)（`"Max"`、`SkillLevels`）按请求的资源版本展开，其余字段不变。用于查看声明取到的值、存档，或重写 v3 文档。
+读取 v3 或 v2 请求，按请求的资源版本展开[声明](../requests.md#声明)（`"Max"`、`SkillLevels`），输出只含具体值的 v3 文档。`resolve` 和 `upgrade` 均按当前契约重新序列化，省略[退役开关](../requests.md#releases)和指定为默认不写出的字段。
 
 ## upgrade
 
@@ -47,7 +47,7 @@ runner resolve --resources /data/openpcr-resources --request request.json [--out
 runner upgrade old-request.json > request.json
 ```
 
-输出与 v2 请求运行结果相同的 v3 文档。只接受 v2；v3 文档用 `resolve` 重写。
+将 v2 请求转换为等价的 v3 请求。v3 文档用 `resolve` 重写。
 
 ## import
 

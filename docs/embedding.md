@@ -77,7 +77,13 @@ PJJC 的 `ArenaDuel` 分别接收双方的 `BattleParty`、seed 和速度，对�
 
 ## 从服务器响应生成输入
 
-`src/OpenPCR.ServerImport` 把游戏服务器的响应转换为请求的组成部分：账号输入、持有角色、黎明界上下文、各队 seed、竞技场对手和训练场支援。它不参与准备和运行；编成、开场设置和设备设置由调用方决定。
+服务器导入组件把响应转换为账号、角色、黎明界上下文、各队 seed、竞技场对手和训练场支援。编成、开场设置和设备设置由调用方决定。使用下例时，在源码项目中额外引用 [OpenPCR.ServerImport](../src/OpenPCR.ServerImport/OpenPCR.ServerImport.csproj)。`OpenPCR.Host` 包只包含推演所需的程序集。也可用 [Runner import](tools/runner.md#import) 先转换响应。
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="../OpenPCR/src/OpenPCR.ServerImport/OpenPCR.ServerImport.csproj" />
+</ItemGroup>
+```
 
 ```csharp
 using OpenPCR.ServerImport;
@@ -210,10 +216,10 @@ session.EndUbExploration();
 | 成员 | 说明 |
 | --- | --- |
 | `BeginUbExploration()` | 清空未来操作并进入探索模式 |
-| `AdvanceToUbDecision(frames)` | 停在下一个决策点之前的完整帧边界；`Decision` 为 null 时检查 `Completed` 和 `Exhausted` |
+| `AdvanceToUbDecision(frames)` | 以宿主帧为预算，停在下一个决策点之前的完整宿主帧边界。`Decision` 为 null 时检查 `Completed` 和 `Exhausted` |
 | `Decision.UnitIds` | 此刻可以放 UB 的角色 |
 | `Decision.BattleFrame`、`Decision.TimeRemaining` | 这个决策所在那一帧的帧号和扣过本帧之后的剩余时限；选择放 UB 时，日志里这发 UB 就记在这一帧 |
-| `ChooseUb(id, unitId)` | 对当前决策作出选择并推进一帧；`unitId` 为 0 表示等待，之后仍可选择 |
+| `ChooseUb(id, unitId)` | 选择后推进一个宿主帧。`unitId` 为 0 表示等待。启用 `UbSkipMode` 时，一个宿主帧可能推进多个战斗帧 |
 | `CaptureUbDecision()` | 保存当前决策点，返回普通检查点，用 `Restore` 恢复 |
 | `EndUbExploration()` | 回到普通推进，未来操作为空 |
 

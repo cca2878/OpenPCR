@@ -28,7 +28,7 @@ v2 请求使用 [战斗请求](requests.md) 的 `Labyrinth` 段；`Player`、`Se
 
 USER 角色的养成取 `Player.unit_list` 中的同 ID 角色，必须存在。NPC 的 `unit_data` 原样使用服务器对象：
 
-- 缺失字段取 0 或 null；`battle_rarity` 为 0 时按 `unit_rarity` 计算。
+- `id` 必须等于成员的 `unit_id`。还需提供 `unit_rarity`、`unit_level`、`promotion_level`、`union_burst`、`main_skill`、`ex_skill`、`free_skill` 和 `equip_slot`。可选字段见[角色输入](requests.md#player)。`battle_rarity` 为 0 时按 `unit_rarity` 计算。
 - `bonus_param` 缺失或为 null 时没有加成，为空表 `[]` 时是全零加成，为对象时按服务器字段名读取。
 - `unit_param`、`power` 等计算结果不读取，属性和技能按 masterdata 重新计算。
 - NPC 不受公会战限级影响。同 ID 的 USER 与 NPC 各自独立计算。
@@ -69,7 +69,7 @@ v3 请求的 `Labyrinth` 与 `Battles` 如下，`Roster` 中的角色直接写�
 ]
 ```
 
-EX 请求把 `QuestId` 换成 EX 关卡，并按队列出 `Battles`：
+EX 请求把 `QuestId` 换成 EX 关卡，在 `Roster` 中补入第 2 队使用的角色，例如 `{ "Source": "Player", "Character": { "Id": 100201, "Level": 100, "Rarity": 3, "Rank": 1, "SkillLevels": { "UnionBurst": 100 } } }`。然后按队列出 `Battles`。
 
 ```json
 "Battles": [
@@ -85,7 +85,7 @@ EX 请求把 `QuestId` 换成 EX 关卡，并按队列出 `Battles`：
 
 运行方式与其它玩法相同。结果的公共部分见 [战斗结果](results.md)，黎明界特有的部分：
 
-- 普通／困难关卡：`Battles[0].Settlement` 为 `openpcr-labyrinth-settlement/v2`（v3 结果中 `Kind` 为 `Labyrinth`），包含 `QuestId`、`RemainTime`（毫秒）、`AutoClear`、己方 `Hp` 列表。
+- 普通／困难关卡：`Battles[0].Settlement` 为 `openpcr-labyrinth-settlement/v2`（v3 结果中 `Kind` 为 `Labyrinth`），包含 `QuestId`、`RemainTime`（毫秒）、`AutoClear`和双方 `Hp` 列表。己方 `ViewerId` 为 1，敌方为 0，按先己方后敌方的顺序列出。
 - EX：每队一项，`Settlement` 为 `openpcr-labyrinth-ex-settlement/v2`（v3 结果中 `Kind` 为 `LabyrinthEx`），包含队号、是否最终队和敌我状态；`Next` 是下一队的开始状态。整场结束后，`Outcome` 是整场的最终结算：`QuestId`、`Waves`、`Enemies`、`AutoClear`。
 - 某队用完帧预算时，该队 `Completed` 为 false，序列停在该队。
 

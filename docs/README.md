@@ -4,6 +4,7 @@
 
 | 我要 | 阅读 |
 | --- | --- |
+| 从 1.x 升级到 2.0.0 | [2.0.0 版本说明](upgrade-2.md) |
 | 跑通第一场战斗 | [入门](getting-started.md) |
 | 准备 masterdata 和 prefab 库，检查部署 | [资源准备](resources.md) |
 | 用自己的账号数据写战斗请求 | [战斗请求](requests.md) |

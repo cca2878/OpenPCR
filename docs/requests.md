@@ -150,7 +150,8 @@ EX 部位 → EX 装备 → EX 点数
 | `ClanBattle.support` 与 `Party` 中的 1 | `Party.SupportSlot` 与 `Party.Support` |
 | `ClanBattle.kind` 为 `clan`／`trial` | `Mode` 为 `ClanBattle`／`ClanTrial`；`ClanBattle` 段的字段直接写在场景上 |
 | `ClanBattle.boss_hp`、`limit_time`、`lap_num`、`quad_speed`、`infinity_hp` | `BossHp`、`LimitTime`、`LapNum`、`QuadSpeed`、`InfinityHp` |
-| `Labyrinth.unit_list` | `Labyrinth.Roster`：`{Character, Source}`，`Source` 为 `Player` 或 `Npc` |
+| `Labyrinth.unit_list` | `Labyrinth.Roster`，每项包含 `Character` 和 `Source`（`Player` 或 `Npc`） |
+| NPC 的 `unit_data.connect_rank_limit` | `Labyrinth.Roster[].ConnectRankLimit`，与 `Character` 同级 |
 | `Labyrinth.relic_list`、`labyrinth_enhance_node_list`、`start_state` | `Labyrinth.Relics`、`EnhanceNodes`、`StartState` |
 | `Arena`／`GrandArena` 的 `opponent_team_level`、`versus_*` 与每局 `Opponent` | `OpponentTeamLevel`、`OpponentEnhancements` 与每局 `Defenders` |
 
@@ -188,14 +189,14 @@ v2 写法的完整请求见 [tests/data/v2](../tests/data/v2/)，JSON Schema 见
 | `errm` | 是 | `load/index` | TP 回复上限 |
 | `Releases` | 是 | 由调用方给出 | 骑士强化、会战等级限制与职能伤害提升开关，见 [Releases](#releases) |
 | `princess_knight_info` | 否 | `load/index` | 天赋与队伍技能；省略时没有天赋加成 |
-| `user_ex_equip[]` | 装了 EX 装备时 | `load/index` | 按 `serial_id` 解析角色的 EX 装备 |
+| `user_ex_equip[]` | 有非零 EX 装备序号时 | `load/index` | 按 `serial_id` 查库存。序号为 0 时直接使用槽内的装备数据 |
 
 `unit_list[]` 的角色字段：
 
 | 字段 | 必需 | 说明 |
 | --- | --- | --- |
 | `id`、`unit_rarity`、`unit_level`、`promotion_level` | 是 | |
-| `union_burst`、`main_skill`、`ex_skill`、`free_skill` | 是 | 技能条目 `{skill_id, skill_level, slot_number}`，可为空表 |
+| `union_burst`、`main_skill`、`ex_skill`、`free_skill` | 是 | 技能条目 `{skill_id, skill_level, slot_number}`，槽号缺省为 0。公会战和训练场自有角色的 `union_burst` 至少有一项 |
 | `equip_slot` | 是 | `{is_slot, id, enhancement_level, enhancement_pt, rank}`；`is_slot` 接受布尔或 0／1 |
 | `battle_rarity`、`exceed_stage`、`resist_status_id`、`resist_variation_id` | 否 | 缺省为 0 |
 | `unique_equip_slot`、`ex_equip_slot`、`cb_ex_equip_slot` | 否 | 缺省为空 |
@@ -213,7 +214,7 @@ v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全�
 
 [服务器导入](embedding.md#从服务器响应生成输入)根据 `load/index` 中的开放时间 `crcb` 计算 `ConnectRankForClanBattle`。`crcb` 为正且服务器时间已达到该值时开启，两者的单位都是 Unix 秒。`crcb` 缺失或非正时关闭。直接提交战斗请求时由调用方给出开关。
 
-读取旧请求时忽略 `ChangeRarity`、`SkillLevelSync` 和 `SlipDamageLogBarrier`，写出时省略这三项。旧 `BattleEnvironment` 中的 `SlipDamageLogBarrierReleaseUnixTime` 也会忽略。对数盾仍使用 `DamageBarrier` 的系数和阈值。
+v2 和 v3 的输入 Schema 将 `ChangeRarity`、`SkillLevelSync` 和 `SlipDamageLogBarrier` 标为弃用。读取时忽略这三个键的值，写出时省略。`Releases` 中其它未知键仍会被拒绝。旧 `BattleEnvironment` 中的 `SlipDamageLogBarrierReleaseUnixTime` 也会忽略。对数盾仍使用 `DamageBarrier` 的系数和阈值。
 
 ### Settings
 
@@ -245,7 +246,7 @@ v2 的 `Player.Releases` 和 v3 的 `Scenario.Player.Releases` 对双方和全�
 
 开场设置的含义：
 
-- `Speed` 为 1 不加速，2 加速，4 选择四倍速。四倍速只在允许时生效：黎明界允许，公会战按 `quad_speed`，训练场不允许。
+- `Speed` 为 1 不加速，2 加速，4 选择四倍速。训练场、黎明界和竞技场允许四倍速。公会战由 `quad_speed` 决定是否允许。
 - 竞技场按处理器规定的 30 帧运行。其它玩法在四倍速生效时按 30 帧运行，否则按 `Settings.FrameRate`。
 - 允许 SET 的玩法用 `SetUnits` 指定开场就开启 SET 的角色；竞技场必须为空。
 

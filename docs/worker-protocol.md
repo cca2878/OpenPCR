@@ -43,10 +43,10 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 | `version` | | `{version, gameTarget}`：OpenPCR 版本和游戏目标，见 [版本](versioning.md)。不需要会话 |
 | `status` | | `{faulted, progress, completed, exhausted, index, runCompleted}`：当前场的进度、是否结束、是否用完预算、当前场序号、整个序列是否结束 |
 | `step` | `frames`（正整数） | 推进至多指定的宿主帧数，返回状态。黎明界 EX／公主竞技场在本局已结束、整场未决时先切到下一队 |
-| `run` | | 运行到序列结束或当前场用完预算，返回状态 |
+| `run` | | 运行到序列结束或当前场用完预算，返回状态。公主竞技场两局打平且缺少第三队时返回错误，仍可用 `result` 读取已完成的两局 |
 | `result` | | 整份请求的 [战斗结果](results.md)，版本与请求相同；序列未结束时 v3 的 `Status` 不是 `Completed`，v2 的 `Completed` 为 false |
 | `battle-result` | | 当前场的 `Battle` 部分，含日志和随机数状态 |
-| `sequence-state` | | 黎明界 EX 当前队开始时的状态（`LabyrinthExState`），字段名随请求版本 |
+| `sequence-state` | | 黎明界 EX 当前队开始时的状态（`LabyrinthExState`），字段名随请求版本。`ClearTypes` 元素写枚举名称 |
 | `terminal-trace` | | 当前场结束流程中各事件发生时的帧号、波次和剩余时间，用于判断结算在哪一帧产生 |
 | `inputs` | | 当前允许的目标角色、可写入的最早时点和尚未执行的操作 |
 | `replace-operations` | `operations`（完整的未来操作数组） | 整体替换尚未执行的操作，返回更新后的 `inputs` |
@@ -70,8 +70,8 @@ stdin 每行一个请求，stdout 每行一个响应。进度和诊断写到 std
 | --- | --- | --- |
 | `begin-ub-exploration` | | 清空未来操作并进入探索模式 |
 | `ub-status` | | 探索状态，含当前决策 |
-| `advance-ub-decision` | `frames`（正整数） | 推进到下一个决策点或用完给定帧数；`Decision` 可以为 null，此时检查完成与预算状态 |
-| `choose-ub` | `decisionId`；`unitId` | 作出选择并推进一帧；`unitId` 必须来自 `Decision.UnitIds`，0 表示等待 |
+| `advance-ub-decision` | `frames`（正整数） | 推进到下一个决策点或用完给定宿主帧数。`Decision` 可以为 null，此时检查完成与预算状态 |
+| `choose-ub` | `decisionId`；`unitId` | 推进一个宿主帧。开启 `UbSkipMode` 时可能推进多个战斗帧。`unitId` 取 `Decision.UnitIds` 中的值或 0，0 表示等待 |
 | `end-ub-exploration` | | 回到普通推进，未来操作为空 |
 
 探索模式下不能使用 `step`、`run` 和 `replace-operations`。`capture` 只能在已取得决策的时点调用，返回的检查点用 `restore` 恢复。
