@@ -68,6 +68,33 @@ internal static class GrowthFormulaTests
 			wide.SetUnitParam(parameter);
 			Check(fixture.Calculator().GetTotalParam(wide, 1), 4500000007L, "Unlock levels must be looked up as a byte.");
 		}
+		using (var fixture = new Fixture())
+		{
+			fixture.Table("unit_data", "unit_id", "prefab_id"); fixture.Row("unit_data", ("unit_id", UnitId), ("prefab_id", UnitId));
+			fixture.Table("unit_skill_data", ["unit_id", "union_burst", "union_burst_evolution", "main_skill_evolution_1", "main_skill_evolution_2", "ex_skill_evolution_1", .. Enumerable.Range(1, 10).Select(i => "main_skill_" + i), .. Enumerable.Range(1, 5).Select(i => "ex_skill_" + i)]);
+			fixture.Row("unit_skill_data", ("unit_id", UnitId), ("union_burst", 1), ("main_skill_1", 2), ("main_skill_2", 3), ("main_skill_evolution_1", 12), ("main_skill_evolution_2", 13), ("ex_skill_1", 501), ("ex_skill_evolution_1", 511));
+			fixture.Table("unit_promotion", ["unit_id", "promotion_level", .. Enumerable.Range(1, 6).Select(i => "equip_slot_" + i)]);
+			fixture.Row("unit_promotion", ("unit_id", UnitId), ("promotion_level", 1), ("equip_slot_1", 104001), ("equip_slot_2", 103001), ("equip_slot_3", 999999));
+			fixture.Row("unit_promotion_status", ("unit_id", UnitId), ("promotion_level", 1)); fixture.Row("unit_rarity", ("unit_id", UnitId), ("rarity", 5));
+			fixture.Row("equipment_data", ("equipment_id", 104001), ("promotion_level", 4)); fixture.Row("equipment_data", ("equipment_id", 103001), ("promotion_level", 3));
+			fixture.Table("equipment_enhance_data", "promotion_level", "equipment_enhance_level", "total_point");
+			foreach (var (promotion, level, point) in new[] { (2, 1, 20), (3, 1, 30), (3, 3, 160), (4, 3, 300), (4, 5, 1200) })
+				fixture.Row("equipment_enhance_data", ("promotion_level", promotion), ("equipment_enhance_level", level), ("total_point", point));
+			fixture.Table("unit_unique_equipment", "unit_id", "equip_slot", "equip_id");
+			fixture.Row("unit_unique_equipment", ("unit_id", UnitId), ("equip_slot", 1), ("equip_id", EquipmentId)); fixture.Row("unit_unique_equipment", ("unit_id", UnitId), ("equip_slot", 2), ("equip_id", EquipmentId + 1));
+			fixture.Table("unique_equipment_enhance_data", "equip_slot", "enhance_level", "total_point"); fixture.Row("unique_equipment_enhance_data", ("equip_slot", 1), ("enhance_level", 30), ("total_point", 100));
+			UnitData Support(params RawSupportEquipSlot[] unique) => fixture.Calculator(new RawSupportUnit(UnitId, 10, 5, 5, 1, 0, 0, null, [10], [10, 10], [10],
+				[new(true, 1200, 0), new(true, 30, 0), new(false, 0, 0)], unique, [], [], null, null)).CalculateSupport(UnitId).Unique;
+			string Slots(IEnumerable<EquipSlot> slots) => string.Join(" ", slots.Select(slot => $"{(int)slot.Id}:{(bool)slot.IsSlot}:{(int)slot.EnhancementLevel}"));
+			string Skills(UnitData unit) => string.Join(" ", unit.MainSkill.Select(skill => (int)skill.SkillId));
+			var both = Support(new(true, 100, 1), new(true, 0, 1));
+			Check(Slots(both.EquipSlot), "104001:True:5 103001:True:1 999999:False:0", "Support equipment levels must come from the rows of the equipment's own promotion level.");
+			Check(Slots(both.UniqueEquipSlot), $"{EquipmentId}:True:30 {EquipmentId + 1}:True:0", "Support unique equipment must come from unit_unique_equipment for both slots.");
+			Check(Skills(both), "12 13", "Each equipped unique slot must evolve its main skill.");
+			var first = Support(new(true, 0, 1), new(false, 100, 1));
+			Check(Slots(first.UniqueEquipSlot), $"{EquipmentId}:True:1 {EquipmentId + 1}:False:0", "An empty unique slot must keep its ID without a level.");
+			Check(Skills(first), "12 3", "An empty unique slot must not evolve its main skill.");
+		}
 		{
 			// A zero base ID can still have an evolved skill. Unlock ranks belong to the original slots.
 			var owner = new UnitParameter { UniqueData = new UnitData(), SkillData = new Elements.Data.MasterUnitSkillData.UnitSkillData() };
@@ -103,7 +130,7 @@ internal static class GrowthFormulaTests
 			["unit_promotion_status"] = ["unit_id", "promotion_level"],
 			["unit_rarity"] = ["unit_id", "rarity"],
 			["promotion_bonus"] = ["unit_id", "promotion_level"],
-			["equipment_data"] = ["equipment_id"],
+			["equipment_data"] = ["equipment_id", "promotion_level"],
 			["equipment_enhance_rate"] = ["equipment_id"],
 			["unique_equipment_data"] = ["equipment_id"],
 			["unique_equip_enhance_rate"] = ["equipment_id", "min_lv", "max_lv"],
@@ -125,7 +152,9 @@ internal static class GrowthFormulaTests
 		}
 		internal void Row(string table, params (string Column, object Value)[] values) => Execute(
 			$"INSERT INTO {table} ({string.Join(", ", values.Select(value => value.Column))}) VALUES ({string.Join(", ", values.Select(value => Convert.ToString(value.Value, CultureInfo.InvariantCulture)))})");
-		internal GrowthCalculator Calculator() => new(new GrowthInputs(Version, 1, false, false, [], new Dictionary<int, RawUnit>(), new Dictionary<int, RawExEquipment>(), null, null), connection, Version);
+		/// <summary>An extra table of integer columns that default to zero.</summary>
+		internal void Table(string table, params string[] columns) => Execute($"CREATE TABLE {table} ({string.Join(", ", columns.Select(column => column + " INTEGER NOT NULL DEFAULT 0"))})");
+		internal GrowthCalculator Calculator(RawSupportUnit? support = null) => new(new GrowthInputs(Version, 1, false, false, [], new Dictionary<int, RawUnit>(), new Dictionary<int, RawExEquipment>(), null, null, support), connection, Version);
 		private void Execute(string sql)
 		{
 			using var command = connection.CreateCommand();
